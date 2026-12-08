@@ -3,7 +3,7 @@ banner and usage. The socket headers the resident code needs. The globals make's
 files and amk's modules share, among them make's own bsd_signal. The star and question
 mark join the function-name characters. Usage lists amk's flags. Ahead of option decoding,
 main settles the profile flag, the multi-call names and engine flags, --ape-list,
---ape-unpack, the payload's verbs that begin with --bundle, the payload's tools and boot, and the resident roles. The feature
+--ape-unpack, the payload's verbs that begin with --bundle, the payload's tools, a parser run, and boot, and the resident roles. The feature
 list, the engines and their versions, and the bindings ledgers become variables. The call
 channel opens and the engines' init chunks run before the makefiles are read. The goal
 references settle before the dependencies are snapped. A re-exec keeps the serve words. The
@@ -114,7 +114,7 @@ the profile, and answers a served request.
 
    stopchar_map[(int)' '] = MAP_BLANK;
    stopchar_map[(int)'\t'] = MAP_BLANK;
-@@ -887,6 +947,48 @@
+@@ -887,6 +947,50 @@
  #endif
  }
 
@@ -136,6 +136,8 @@ the profile, and answers a served request.
 +    N_("  --bundle-strip              Remove every payload member but the program's own and the tools under bin/.\n"),
 +    N_("  --out DEST, --in-place      Where a flag that changes the payload writes: a new copy, or this program itself.\n"),
 +    N_("  --preprocessor [FILE]       Print the makefile, or stdin, with its decorators rewritten, and do nothing else.\n"),
++    N_("  --parse ARGS...             Run the parser with ARGS unread; mkparse reads a file, - or ./Makefile, first.\n"),
++    N_("  --parser NAME               Before --parse, the parser: amk/NAME.mk on AMK_PATH or the payload, or a path; mkparse by default.\n"),
 +    N_("  --profile[=FILE]            Time every function, call macro and recursive variable by name; the table goes to FILE, or to stderr.\n"),
 +    NULL
 +  };
@@ -182,7 +184,7 @@ the profile, and answers a served request.
    die (bad ? MAKE_FAILURE : MAKE_SUCCESS);
  }
 
-@@ -1194,6 +1286,128 @@
+@@ -1194,6 +1288,131 @@
    /* Useful for attaching debuggers, etc.  */
    SPIN ("main-entry");
 
@@ -274,6 +276,9 @@ the profile, and answers a served request.
 +    exit (amk_preprocess_main (argc - 2, argv + 2));
 +
 +  amk_payload_path ();
++  /* A parser run is settled before a bundle's entry could take the line, and its variables join the environment make reads.  */
++  amk_parse_main (&argc, &argv);
++  envp = environ;
 +  amk_payload_boot (argc, argv);
 +
 +  /* Settle the resident role before any option decoding, since a client hands

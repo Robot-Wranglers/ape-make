@@ -173,3 +173,20 @@ define _mkp.dispatch
   *) printf 'mk.parse: unknown subcommand: %s\n' "$sub" >&2; exit 1 ;;
   esac
 endef
+
+# The parser contract amk --parse runs: the words arrive in AMK_PARSE_*, the first names the file unless it is an option, and the rest go to the dispatcher.
+amk.parse: export MKP_JQ = jq
+amk.parse: export MKP_JESC = $(value _mkp.awk.jesc)
+amk.parse: export MKP_FULL = $(value _mkp.awk.full)
+amk.parse: export MKP_CBLOCKS = $(value _mkp.awk.cblocks)
+amk.parse: export MKP_JQ_TARGETS = $(value _mkp.jq.targets)
+amk.parse: export MKP_JQ_CBLOCKS = $(value _mkp.jq.cblocks)
+amk.parse: export MKP_JQ_GEDGES = $(value _mkp.jq.graph.edges)
+amk.parse: export MKP_JQ_GDOT = $(value _mkp.jq.graph.dot)
+amk.parse: export MKP_DISPATCH = $(value _mkp.dispatch)
+amk.parse:
+	@set --; i=1; while [ $$i -le $${AMK_PARSE_ARGC:-0} ]; do eval "set -- \"\$$@\" \"\$${AMK_PARSE_ARG_$$i}\""; i=$$((i+1)); done; \
+	case "$${1:-}" in -) f=-; shift;; -*|'') f=;; *) f=$$1; shift;; esac; \
+	if [ -z "$$f" ]; then [ -f Makefile ] || { echo 'amk: --parse: no file, and no Makefile here' >&2; exit 2; }; f=Makefile; fi; \
+	if [ "$$f" = - ]; then t=$$(mktemp); trap 'rm -f "$$t"' EXIT; cat > "$$t"; f=$$t; fi; \
+	sh -c "$$MKP_DISPATCH" mkparse "$$@" "$$f"

@@ -159,6 +159,8 @@ payload.gmsl = $(if $(filter gmsl,$(libs)),payload/lib/gmsl/init.amk)
 payload.m5 = payload/lib/amk/m5.mk
 # flux's safe core reads only make and m5, so every build ships it too.
 payload.flux = payload/lib/amk/flux.mk
+# mkparse is the default parser behind --parse, and its programs run on awk and jq.
+payload.mkparse = $(if $(filter jq,$(engines)),payload/lib/amk/mkparse.mk)
 # The wasm library builds modules through docker or the host and imports them, so it ships only with the wasm3 engine.
 payload.wasm = $(if $(filter wasm3,$(engines)),$(addprefix payload/lib/amk/,wasm.mk zig.amk wat.amk golang.amk))
 # Every payload.<name> above is a library, and a topic folder with an init.amk and no gate of its own ships whole.

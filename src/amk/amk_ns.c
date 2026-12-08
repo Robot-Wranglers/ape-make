@@ -238,7 +238,7 @@ static int amk_load_qualified (const char *path);
 static char *amk_load_find (const floc *flocp, const char *lib, const char *path);
 
 /* The library roots a payload name is looked up in, in order: each colon-separated entry of the path variable, spelled as python spells its own or as AMK_PATH, then the payload's own lib, so an entry shadows the payload as python's path shadows its stdlib.  */
-static const char **
+const char **
 amk_load_roots (size_t *n)
 {
   static const char **roots;

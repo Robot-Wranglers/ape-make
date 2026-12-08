@@ -399,6 +399,10 @@ char *amk_preprocess (const char *text, const char *filenm, int *status);
 char *amk_preprocess_file (FILE *fp, const char *filenm);
 char *amk_preprocess_text (const char *text, const floc *flocp);
 int amk_preprocess_main (int argc, char **argv);
+/* The library roots a payload name is looked up in, AMK_PATH's entries then the payload's lib.  */
+const char **amk_load_roots (size_t *n);
+/* The parser front end: --parser and --parse lead argv, and the line becomes the parser's run.  */
+void amk_parse_main (int *argc, char ***argv);
 /* The kept-state interface a row has, if any, the operation words that interface takes on a namespace, and whether a word is one of them; every engine registers the names of all of them.  */
 #define AMK_OPS_ALL "exec import get update load"
 const struct amk_kept_ops *amk_engine_kept (const struct amk_engine *e);
