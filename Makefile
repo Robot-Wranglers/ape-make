@@ -302,6 +302,8 @@ deps.files   = $(foreach n,$(deps.names),$(call dep.file,$(n)))
 # The toolchain unpacks beside the downloads; name an installed copy here to skip that.
 cosmocc.dir ?= $(HERE)cosmocc
 cosmocc.env = PATH="$(cosmocc.dir)/bin:$$PATH" CC=cosmocc AR=cosmoar RANLIB=cosmoranlib
+# The arm64 image links here, 480 GiB up: above everything macOS reserves for its allocator, and inside a 39-bit address space; the collision at the stock address is described in https://github.com/sntran/cosmopolitan/pull/1
+aarch64.base := 0x7800000000
 sha256   := $(shell command -v sha256sum 2>/dev/null || echo 'shasum -a 256')
 # GNU patch everywhere, strict: macOS names it gpatch, and a hunk that needs fuzz fails instead of landing near its mark.
 PATCH    ?= $(shell command -v gpatch 2>/dev/null || echo patch) --fuzz=0
@@ -936,6 +938,14 @@ $(compiled.ape): $(make.src) $(cosmocc.dir)/bin/cosmocc build/.engines$(suffix) 
 	  && export MAKEFLAGS=-s \
 	  && env $(cosmocc.env) $(HERE)$(make.src)/configure --disable-dependency-tracking --disable-load CPPFLAGS="$(engines.defs) $(version.defs)" \
 	  && env $(cosmocc.env) make -j$(jobs) LIBS="$(foreach e,$(engines.linked),$(HERE)$(guests.ape)/$(e).o) -lm"
+	@# cosmocc links both images with one set of flags, so the arm64 image is linked again by its own compiler at its own address, and the two are joined as cosmocc joins them.
+	$(call log, build, linking the arm64 image at $(aarch64.base))
+	cd build/ape$(suffix) \
+	  && $(cosmocc.dir)/bin/aarch64-unknown-cosmo-cc -Wl,-Ttext-segment=$(aarch64.base) -o make.aarch64.elf \
+	       src/.aarch64/*.o lib/.aarch64/libgnu.a $(foreach e,$(engines.linked),$(HERE)$(guests.ape)/.aarch64/$(e).o) -lm \
+	  && $(cosmocc.dir)/bin/apelink -l $(cosmocc.dir)/bin/ape-x86_64.elf -l $(cosmocc.dir)/bin/ape-aarch64.elf -M $(cosmocc.dir)/bin/ape-m1.c \
+	       -o make make.com.dbg make.aarch64.elf \
+	  && $(cosmocc.dir)/bin/pecheck make
 
 repack:
 	@# The artifact from the engine already compiled: the payload staged and zipped over it, seconds; a change to the prelude, a library, a tool or amk.sh needs no compile.

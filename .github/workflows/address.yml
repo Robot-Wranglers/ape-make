@@ -1,0 +1,77 @@
+# A manual spot check of where the arm64 image loads on hosts this repo has no machine for: it builds the omnibus distribution through build.yml, then on each arm64 runner starts it, prints its address map, and forks from many starts.
+name: Image address
+on:
+  workflow_dispatch:
+    inputs:
+      starts:
+        description: Starts of the fork probe on each host
+        type: number
+        default: 3000
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      dist: omnibus
+
+  probe:
+    name: Probe on ${{ matrix.os }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-22.04-arm, ubuntu-24.04-arm, ubuntu-26.04-arm, macos-15, macos-26 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Download amk
+        uses: actions/download-artifact@v8
+        with:
+          name: amk-omnibus
+      - name: Restore the exec bit
+        run: chmod +x amk
+      - name: Host
+        run: |
+          uname -srm
+          if [ "$(uname)" = Darwin ]; then sw_vers; fi
+      # A refused or unusable address fails here, on the first start.
+      - name: Version
+        run: sh ./amk --version
+      # The map of one live process: the image, and what the host put around it.
+      - name: Address map
+        run: |
+          sh ./amk --cpython 'import time; time.sleep(20)' &
+          sleep 5
+          pid=$(pgrep -f 'time.sleep\(20\)' | tail -1)
+          if [ "$(uname)" = Darwin ]; then
+            vmmap "$pid" | grep -E '^(MALLOC|VM_ALLOCATE|mapped file|Stack)' | grep -v 'guard page'
+          else
+            cat "/proc/$pid/maps"
+          fi
+          wait
+      # Four forks from each start; a child that never exits is killed after three seconds and counted as a spin.
+      - name: Fork probe
+        run: |
+          cat > forkprobe.py <<'EOF'
+          import os, time
+
+          def child_exits():
+              pid = os.fork()
+              if pid == 0:
+                  os._exit(0)
+              start = time.time()
+              while time.time() - start < 3:
+                  if os.waitpid(pid, os.WNOHANG)[0]:
+                      return True
+                  time.sleep(0.01)
+              os.kill(pid, 9)
+              os.waitpid(pid, 0)
+              return False
+
+          results = [child_exits() for _ in range(4)]
+          print("ok" if all(results) else "spin " + "".join("." if r else "X" for r in results))
+          EOF
+          seq "${{ inputs.starts }}" | xargs -P 4 -I{} sh ./amk --cpython forkprobe.py 2>&1 | sort | uniq -c | tee probe.txt
+          test "$(wc -l < probe.txt)" -eq 1
+          grep -q ' ok$' probe.txt
