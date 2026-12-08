@@ -12,8 +12,37 @@
 ##
 ## awk extracts scalar-only JSONL (docs joined by a 0x1f sentinel); jq reshapes,
 ## derives booleans, filters, and renders.  The shallow path reuses
-## `.awk.completion.scan -v emit=jsonl` (one scanner for help + completion).
+## `_mkp.awk.scan -v emit=jsonl` (one scanner for help + completion).
 ##░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+
+# One pass over the source, no make run: public base names, `-v param=keep` keeps `foo/%`, `-v emit=jsonl` gives one shallow record per name.
+define _mkp.awk.scan
+  function jrep(s, fs, rep,   n, p, i, r) { n = split(s, p, fs); r = p[1]; for (i = 2; i <= n; i++) r = r rep p[i]; return r }
+  function jesc(s) { s = jrep(s, "\\\\", "\\\\"); s = jrep(s, "\"", "\\\""); s = jrep(s, "\t", "\\t"); s = jrep(s, "\r", "\\r"); return "\"" s "\"" }
+  /^define[ \t]+__hosted__([ \t]|$)/ { ind=0; next }
+  /^define[ \t]/      { ind=1; next }
+  /^endef([ \t]|$)/   { ind=0; next }
+  /^('''|""")[ \t]*$/ { tq=!tq; next }
+  ind                 { next }
+  tq                  { next }
+  /^[ \t#]/           { next }
+  {
+    ci=index($0,":"); if (ci==0) next
+    head=substr($0,1,ci-1); rest=substr($0,ci)
+    if (rest ~ /^:[=:]/) next
+    if (head !~ /^[A-Za-z0-9._%\/! -]+$/) next
+    n=split(head,toks,/[ \t]+/)
+    for (i=1;i<=n;i++){ t=toks[i]; if(t=="") continue
+      if (emit=="jsonl") {
+        printf "{\"name\":%s,\"file\":%s,\"lineno\":%d,\"header\":%s,\"prereqs\":\"\",\"docs\":\"\",\"type\":\"file\"}\n", jesc(t), jesc(FILENAME), FNR, jesc($0)
+        continue }
+      s=index(t,"/"); base=(s>0)?substr(t,1,s-1):t
+      c=substr(base,1,1); if(c=="."||c=="_"||c=="-") continue
+      if(index(base,"%")>0||base=="") continue
+      out=(param=="keep")?t:base
+      if(!(seen[out]++)) print out }
+  }
+endef
 define _mkp.awk.jesc
   function jrep(s, fs, rep,   n, p, i, r) {
     n = split(s, p, fs); r = p[1]
@@ -178,6 +207,7 @@ endef
 amk.parse: export MKP_JQ = jq
 amk.parse: export MKP_JESC = $(value _mkp.awk.jesc)
 amk.parse: export MKP_FULL = $(value _mkp.awk.full)
+amk.parse: export MKP_SCAN = $(value _mkp.awk.scan)
 amk.parse: export MKP_CBLOCKS = $(value _mkp.awk.cblocks)
 amk.parse: export MKP_JQ_TARGETS = $(value _mkp.jq.targets)
 amk.parse: export MKP_JQ_CBLOCKS = $(value _mkp.jq.cblocks)

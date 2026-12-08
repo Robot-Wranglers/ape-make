@@ -2,7 +2,7 @@
 after --parse untouched; mkparse reads the first word as the file.
 
 Pinned: mkparse's file rules (named, `-` for stdin, `./Makefile` by default, missing), mkparse
-as the default and its views, pass-through order and quoting, parser lookup by path and
+as the default and its views, the shallow scan that reads the source without make, pass-through order and quoting, parser lookup by path and
 AMK_PATH, a non-makefile parser exec'd directly, and the refusals.
 """
 
@@ -111,12 +111,26 @@ def test_cblocks_view_passes_through(amk, tmp_path):
   assert isinstance(json.loads(r.stdout), dict), r.stdout
 
 
-@pytest.mark.xfail(reason="ticket 04b32f5b03: the completion scanner is not in the payload", strict=True)
-def test_shallow_lists_names_without_running_make(amk, tmp_path):
+def test_shallow_lists_public_names(amk, tmp_path):
   f = write(tmp_path)
   r = parse(amk, tmp_path, "--parse", str(f), "--shallow")
   assert r.returncode == 0, r.stderr
+  got = json.loads(r.stdout)
+  assert "build" in got and "dep" in got and ".hidden" not in got, r.stdout
+
+
+def test_shallow_never_runs_make(amk, tmp_path):
+  f = write(tmp_path, text="$(error parsed)\n" + source)
+  r = parse(amk, tmp_path, "--parse", str(f), "--shallow")
+  assert r.returncode == 0, r.stderr
   assert "build" in json.loads(r.stdout), r.stdout
+
+
+def test_shallow_skips_define_bodies(amk, tmp_path):
+  f = write(tmp_path, text=source + "define body\nfake: thing\nendef\n")
+  r = parse(amk, tmp_path, "--parse", str(f), "--shallow")
+  assert r.returncode == 0, r.stderr
+  assert "fake" not in json.loads(r.stdout), r.stdout
 
 
 def test_a_parser_by_path_gets_every_word_verbatim(amk, tmp_path):
