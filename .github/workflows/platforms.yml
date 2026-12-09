@@ -1,0 +1,64 @@
+# A wider spread of hosts than any push or release tests, and only ever by hand: one build through build.yml, then the unit suite against that binary on every hosted Linux and macOS runner, both architectures.
+name: Platforms
+on:
+  workflow_dispatch:
+    inputs:
+      dist:
+        description: The distribution to build and test
+        type: choice
+        options: [ default, omnibus ]
+        default: default
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      dist: ${{ inputs.dist != 'default' && inputs.dist || '' }}
+
+  # The labels are the ones the runner-images README lists; a host it drops has to leave this list too.
+  unit:
+    name: Unit tests on ${{ matrix.os }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-22.04
+          - ubuntu-24.04
+          - ubuntu-26.04
+          - ubuntu-22.04-arm
+          - ubuntu-24.04-arm
+          - ubuntu-26.04-arm
+          - macos-15
+          - macos-26
+          - macos-15-intel
+          - macos-26-intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Download amk
+        uses: actions/download-artifact@v8
+        with:
+          name: amk-${{ inputs.dist }}
+      - name: Restore the exec bit
+        run: chmod +x amk
+      - name: Host
+        run: |
+          uname -srm
+          if [ "$(uname)" = Darwin ]; then sw_vers; fi
+      # A host that cannot load the binary at all fails here, before the suite hides it in a wall of failures.
+      - name: Version
+        run: sh ./amk --version
+      # One way to get pytest on every host; the suite needs it and the binary, nothing else.
+      - name: Set up python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Install pytest
+        run: python -m pip install pytest
+      # The suite is run directly, as the test target runs it, since the make on a macOS host is too old for the Makefile.
+      - name: Unit
+        run: env AMK_BIN="$PWD/amk" python -m pytest tests
