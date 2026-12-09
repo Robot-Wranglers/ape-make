@@ -174,6 +174,35 @@ def test_a_non_makefile_parser_is_execd_with_the_words(amk, tmp_path):
   assert r.stdout.splitlines() == ["[build.mk]", "[a b]", "[--help]"], r.stdout
 
 
+@pytest.fixture(scope="module")
+def bundled(amk, tmp_path_factory):
+  src = tmp_path_factory.mktemp("bundled")
+  (src / "main.sh").write_text('echo "entry ran: $*"\n')
+  out = src / "app"
+  r = sh(amk, ["--bundle-main", "main.sh", "--out", str(out)], cwd=src)
+  assert r.returncode == 0, r.stderr
+  return out
+
+
+def test_parse_skips_a_bundled_entry(bundled, tmp_path):
+  f = write(tmp_path)
+  r = parse(bundled, tmp_path, "--parse", str(f), "--names-only")
+  assert r.returncode == 0, r.stdout + r.stderr
+  assert "entry ran" not in r.stdout and "build" in r.stdout.split(), r.stdout
+
+
+def test_a_parser_run_in_a_bundle_skips_the_entry(bundled, tmp_path):
+  p = write(tmp_path, "echo.mk", echo_parser)
+  r = parse(bundled, tmp_path, "--parser", str(p), "--parse", "x")
+  assert r.returncode == 0, r.stdout + r.stderr
+  assert echoed(r) == ["x"], r.stdout
+
+
+def test_a_bundled_entry_still_runs_without_parse(bundled, tmp_path):
+  r = parse(bundled, tmp_path, "one")
+  assert r.stdout.strip() == "entry ran: one", r.stdout + r.stderr
+
+
 def test_an_unknown_parser_is_refused(amk, tmp_path):
   f = write(tmp_path)
   r = parse(amk, tmp_path, "--parser", "no-such-parser", "--parse", str(f))

@@ -55,6 +55,8 @@ amk_parse_main (int *argcp, char ***argvp)
       fprintf (stderr, "amk: --parser: cannot run %s\n", parser);
       exit (MAKE_FAILURE);
     }
+  /* A parser run is a make run, so a bundle's entry stays out of it as it does for any booted run.  */
+  setenv ("AMK_BOOTED", "1", 1);
   sprintf (var, "%d", argc - i);
   setenv ("AMK_PARSE_ARGC", var, 1);
   for (j = i; j < argc; ++j)
