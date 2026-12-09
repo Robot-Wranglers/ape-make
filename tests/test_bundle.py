@@ -59,9 +59,10 @@ def test_a_bundle_runs_with_nothing_on_the_path(bundle, tmp_path):
   """The distribution case: only the binary, so its recipes run on the payload's own bash and tools."""
   cache = tmp_path / "cache"
   probe = 'probe: ; echo "shell=$${BASH_VERSION:+bash} sed=$$(command -v sed)"'
-  # HOME stays real, since the ape loader a portable binary needs on macOS was unpacked there once with host tools.
+  # The home and temp folders stay real, since the ape loader a portable binary needs was unpacked under one of them once with host tools.
+  kept = [f"{name}={os.environ[name]}" for name in ("HOME", "TMPDIR") if name in os.environ]
   r = subprocess.run(
-    ["env", "-i", f"HOME={os.environ['HOME']}", f"XDG_CACHE_HOME={cache}", "PATH=/nonexistent",
+    ["env", "-i", *kept, f"XDG_CACHE_HOME={cache}", "PATH=/nonexistent",
      "/bin/sh", "-c", '"$0" -s --eval "$1" entry probe', str(bundle), probe],
     capture_output=True, text=True, cwd=tmp_path, timeout=300,
   )

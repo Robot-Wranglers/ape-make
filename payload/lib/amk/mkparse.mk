@@ -182,7 +182,7 @@ define _mkp.dispatch
   [ -f "$file" ] || { printf 'mk.parse: no such file: %s\n' "$file" >&2; exit 2; }
   base=$(basename "$file"); HOSTED='\.tmp\.hosted\.'
   jsonl(){ if [ -n "$SHALLOW" ]; then awk -v emit=jsonl "$MKP_SCAN" "$file"
-    else { env -u MAKEFILE -u __file__ -u MAKEFILE_LIST MAKEFLAGS= LC_ALL=C make -pRrq -f "$file" : 2>/dev/null || true; } | awk "$MKP_JESC
+    else { env -u MAKEFILE -u __file__ -u MAKEFILE_LIST MAKEFLAGS= LC_ALL=C "$MKP_MAKE" -pRrq -f "$file" : 2>/dev/null || true; } | awk "$MKP_JESC
   $MKP_FULL"; fi; }
   tjq(){ $MKP_JQ -rs --arg prefix "$PREFIX" --arg localfile "$base" --arg hosted "$HOSTED" \
     --arg target "$TARGET" --arg output "$1" --arg public "$PUBLIC" --arg private "$PRIVATE" \
@@ -205,6 +205,7 @@ endef
 
 # The parser contract amk --parse runs: the words arrive in AMK_PARSE_*, the first names the file unless it is an option, and the rest go to the dispatcher.
 amk.parse: export MKP_JQ = jq
+amk.parse: export MKP_MAKE = $(MAKE)
 amk.parse: export MKP_JESC = $(value _mkp.awk.jesc)
 amk.parse: export MKP_FULL = $(value _mkp.awk.full)
 amk.parse: export MKP_SCAN = $(value _mkp.awk.scan)
