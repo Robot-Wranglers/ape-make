@@ -34,7 +34,7 @@ define _mkp.awk.scan
     n=split(head,toks,/[ \t]+/)
     for (i=1;i<=n;i++){ t=toks[i]; if(t=="") continue
       if (emit=="jsonl") {
-        printf "{\"name\":%s,\"file\":%s,\"lineno\":%d,\"header\":%s,\"prereqs\":\"\",\"docs\":\"\",\"type\":\"file\"}\n", jesc(t), jesc(FILENAME), FNR, jesc($0)
+        printf "{\"name\":%s,\"file\":%s,\"lineno\":%d,\"header\":%s,\"prereqs\":\"\",\"docs\":\"\",\"type\":\"file\"%s}\n", jesc(t), jesc(FILENAME), FNR, jesc($0), (loc ? ",\"loc\":true" : "")
         continue }
       s=index(t,"/"); base=(s>0)?substr(t,1,s-1):t
       c=substr(base,1,1); if(c=="."||c=="_"||c=="-") continue
@@ -114,7 +114,11 @@ endef
 define _mkp.jq.targets
   def bn: (. // "") | split("/") | last;
   def arr($s): if ($s // "")=="" then [] else ($s|split("\u001f")) end;
-  map( . + {
+  ( map(select(.loc and ((.header|sub("^[^:]*:";""))|test("=")|not)))
+    | reduce .[] as $l ({}; if has($l.name) then . else .[$l.name] = {file: $l.file, lineno: $l.lineno} end) ) as $at
+  | map(select(.loc|not))
+  | map(if (.lineno // 0) == 0 and $at[.name] then . + $at[.name] else . end)
+  | map( . + {
     docs:    arr(.docs),
     prereqs: (if (.prereqs // "")=="" then [] else (.prereqs|split(" ")|map(select(length>0))) end),
     private: (.name|test("^[.]")),
@@ -187,7 +191,7 @@ define _mkp.dispatch
   base=$(basename "$file"); HOSTED='\.tmp\.hosted\.'
   jsonl(){ if [ -n "$SHALLOW" ]; then awk -v emit=jsonl "$MKP_SCAN" "$file"
     else { env -u MAKEFILE -u __file__ -u MAKEFILE_LIST MAKEFLAGS= LC_ALL=C "$MKP_MAKE" -pRrq -f "$file" : 2>/dev/null || true; } | awk "$MKP_JESC
-  $MKP_FULL"; fi; }
+  $MKP_FULL"; awk -v emit=jsonl -v loc=1 "$MKP_SCAN" "$file"; fi; }
   tjq(){ $MKP_JQ -rs --arg prefix "$PREFIX" --arg localfile "$base" --arg hosted "$HOSTED" \
     --arg target "$TARGET" --arg output "$1" --arg public "$PUBLIC" --arg private "$PRIVATE" \
     --arg local "$LOCAL" --arg parametrics "$PARAMETRICS" "$MKP_JQ_TARGETS"; }

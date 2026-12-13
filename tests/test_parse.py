@@ -122,6 +122,15 @@ def test_a_file_with_no_targets_parses_to_an_empty_object(amk, tmp_path):
   assert json.loads(r.stdout) == {}, r.stdout
 
 
+def test_a_rule_without_a_recipe_keeps_its_file_and_line(amk, tmp_path):
+  text = ".PHONY: all b\nall: what := x\nall: b\nb:\n\t@echo b\n"
+  f = write(tmp_path, text=text)
+  r = parse(amk, tmp_path, "--parse", str(f))
+  assert r.returncode == 0, r.stderr
+  got = json.loads(r.stdout)["all"]
+  assert got["lineno"] == 3 and got["file"].endswith("Makefile") and got["local"], r.stdout
+
+
 def test_graph_view_passes_through(amk, tmp_path):
   f = write(tmp_path)
   r = parse(amk, tmp_path, "--parse", str(f), "graph", "--dot")
