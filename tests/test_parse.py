@@ -97,6 +97,31 @@ def test_public_drops_dotted_targets(amk, tmp_path):
   assert "build" in got and ".hidden" not in got, r.stdout
 
 
+def test_a_target_with_a_target_specific_variable_parses(amk, tmp_path):
+  f = write(tmp_path, text="one: what := first\n\none:\n\t@# the doc\n\techo $(what)\n")
+  r = parse(amk, tmp_path, "--parse", str(f))
+  assert r.returncode == 0, r.stderr
+  got = json.loads(r.stdout)
+  assert got["one"]["docs"] == ["the doc"] and got["one"]["lineno"] == 4, r.stdout
+
+
+def test_a_shared_rule_with_target_specific_variables_keeps_both_targets(amk, tmp_path):
+  text = "one: what := first\ntwo: what := second\n\none two:\n\t@# the doc\n\techo $(what)\n\nother:\n\t@true\n"
+  f = write(tmp_path, text=text)
+  r = parse(amk, tmp_path, "--parse", str(f))
+  assert r.returncode == 0, r.stderr
+  got = json.loads(r.stdout)
+  assert {"one", "two", "other"} <= set(got), r.stdout
+  assert got["one"]["docs"] == got["two"]["docs"] == ["the doc"], r.stdout
+
+
+def test_a_file_with_no_targets_parses_to_an_empty_object(amk, tmp_path):
+  f = write(tmp_path, text="x := 1\n")
+  r = parse(amk, tmp_path, "--parse", str(f))
+  assert r.returncode == 0, r.stderr
+  assert json.loads(r.stdout) == {}, r.stdout
+
+
 def test_graph_view_passes_through(amk, tmp_path):
   f = write(tmp_path)
   r = parse(amk, tmp_path, "--parse", str(f), "graph", "--dot")

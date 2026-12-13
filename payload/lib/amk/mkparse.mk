@@ -56,9 +56,7 @@ define _mkp.awk.jesc
   BEGIN{ SEP=sprintf("%c",31) }
 endef
 
-# full parse of `make -pRrq` output.  Paragraph mode (RS="", FS="\n") so $1 is the
-# stanza header; both rule sections are scanned (`# Implicit Rules` = pattern
-# targets, `# Files` = explicit).
+# full parse of `make -pRrq` output, a stanza per paragraph, its header after any comments and target-specific variables; both rule sections are scanned (`# Implicit Rules` = pattern targets, `# Files` = explicit).
 define _mkp.awk.full
   BEGIN{ RS=""; FS="\n"; Q=sprintf("%c",39) }
   /(^|\n)# Implicit Rules(\n|$)/          { infiles=1; next }
@@ -66,14 +64,20 @@ define _mkp.awk.full
   /(^|\n)# Finished Make data base/       { infiles=0; next }
   !infiles { next }
   {
-    line1=$1
+    h=0
+    for(i=1;i<=NF;i++){ l=$i
+      if(substr(l,1,1)=="#") continue
+      ci=index(l,":"); if(ci>0 && index(substr(l,ci+1),"=")>0) continue
+      h=i; break }
+    if(h==0) next
+    line1=$h
     ci=index(line1,":"); if(ci==0) next
     head=substr(line1,1,ci-1)
     if(substr(line1,ci+1,1)=="=" || substr(line1,ci+1,1)==":") next
     if(head !~ /^[A-Za-z0-9._%\/!][A-Za-z0-9._%\/! -]*$/) next
     prereqs=substr(line1,ci+1); gsub(/^[ \t]+/,"",prereqs); gsub(/[ \t]+$/,"",prereqs)
     file=""; lineno=0; typ="file"; docs=""; hasrecipe=0
-    for(i=2;i<=NF;i++){ l=$i
+    for(i=h+1;i<=NF;i++){ l=$i
       if(l ~ /^#  recipe to execute \(from /){
         hasrecipe=1
         if(match(l,/line [0-9]+/)){ ln=substr(l,RSTART); sub(/line /,"",ln); lineno=ln+0 }
@@ -122,7 +126,7 @@ define _mkp.jq.targets
              then ( (sort_by([(.name|length), .name]) | .[0].name) as $prim
                     | map(.primary = $prim | .alias = (.name != $prim)) )
              else map(.primary = .name | .alias = false) end )
-      | add )
+      | add // [] )
   | map(select( ($public=="")      or (.private|not) ))
   | map(select( ($private=="")     or (.private) ))
   | map(select( ($local=="")       or (.local) ))
