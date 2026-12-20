@@ -11,6 +11,8 @@ The `@fsm` syntax declares a finite state machine as data.  The interesting part
 
 FSM support is one part of the broader [dsys](dsys.md) toolkit, which covers various use-cases in distributed systems and discrete-event systems.
 
+<a id="example"></a>
+
 ## Example
 
 ```Makefile
@@ -44,7 +46,9 @@ Each entry action sends the event that moves the machine on, while the machine r
 
 The define block holds a data-driven machine specification, but individual actions can reference the target graph, and can use any guest language that amk has an engine for.  See the full config details under [syntax](#syntax), and the JSON schema [here](#schema).  
 
-## Background 
+<a id="background"></a>
+
+## Background
 
 FSM support is backed by State Chart XML[^scxml] (SCXML), a standard notation from W3C, which supports state machines extended with nesting, parallel regions and history. An SCXML document names:
 

@@ -14,7 +14,7 @@ load utmpl
 It builds on:
 
 * upstream utemplate library[^utemplate] (1.4.1 bundled by default)
-* amk's [micropy engine](../README.md#micropy)
+* amk's [micropy engine](overview.md#micropy)
 * utmpl [module source](../payload/lib/amk/utmpl.amk), a thin wrapper on the above, providing the grammar
 
 <a id="concepts"></a>
@@ -76,7 +76,7 @@ working directory, and the included file is used as written, not dedented.
 ## API
 
 The render forms are make functions. utmpl has no guest binding: it runs in the
-[micropy engine](../README.md#micropy), and a guest reaches these through `amk.call` like
+[micropy engine](overview.md#micropy), and a guest reaches these through `amk.call` like
 any make function.
 
 <a id="api-make"></a>
@@ -173,7 +173,7 @@ One per use case; each section of [usage](#usage) embeds one of them.
 
 ## References
 
-- [micropy](../README.md#micropy), the engine templates render in.
+- [micropy](overview.md#micropy), the engine templates render in.
 - [Dataflow](dataflow.md#dataflow), for a document target that re-renders when its data changes.
 - [Grammar](grammar.md#goal-substitution), for goal substitution in a target's name.
 - [Template processors](https://en.wikipedia.org/wiki/Template_processor) and [Jinja](https://en.wikipedia.org/wiki/Jinja_(template_engine)), whose syntax utemplate follows, on Wikipedia.

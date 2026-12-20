@@ -1,0 +1,68 @@
+site_name: amk
+site_url: https://robot-wranglers.github.io/ape-make
+repo_url: https://github.com/Robot-Wranglers/ape-make
+remote_branch: gh-pages
+# tools/render.py stages pages and img here; mkdocs won't use its own folder as docs_dir
+docs_dir: .stage
+site_dir: site
+# index.md includes it, so the site lands on the overview without a second copy
+exclude_docs: overview.md
+theme:
+  name: readthedocs
+  custom_dir: theme
+  logo: img/icon.svg
+  highlightjs: false
+  navigation_depth: 3
+extra:
+  nav_expanded: []
+nav:
+  - Overview:
+    - Introduction: index.md
+    - Payloads: payloads.md
+    - Zygote: zygote.md
+    - Grammar: grammar.md
+    - Syntax highlighting: syntax-hl.md
+  - Engines:
+    - FFI: FFI.md
+    - Data engines: data-engines.md
+    - WASM: wasm.md
+  - Runtime:
+    - Runtime: runtime.md
+    - Dataflow: dataflow.md
+    - plex: plex.md
+    - actor: actor.md
+    - pool: pool.md
+  - dsys:
+    - dsys: dsys.md
+    - fsm: fsm.md
+    - job: job.md
+    - jobman: jobman.md
+    - kahn: kahn.md
+    - petri: petri.md
+    - workflow: workflow.md
+    - mip: mip.md
+  - Modules:
+    - io: io.md
+    - amb: amb.md
+    - json: json.md
+    - tspace: tspace.md
+    - utmpl: utmpl.md
+  - Development:
+    - Developers: dev.md
+markdown_extensions:
+  - footnotes
+  - admonition
+  - pymdownx.details
+  - pymdownx.highlight:
+      use_pygments: false
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_div_format
+  - abbr
+  - def_list
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true

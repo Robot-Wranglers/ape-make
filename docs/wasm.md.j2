@@ -1,4 +1,4 @@
-<!-- header # wasm "WebAssembly Engine" | ^ ../README.md#wasm | Engine API #engine-api | Engine #engine | Zig #zig | Wat #wat | Go #golang | Cache #cache | Errors #errors | Refs #references -->
+<!-- header # wasm "WebAssembly Engine" | ^ overview.md#wasm | Engine API #engine-api | Engine #engine | Zig #zig | Wat #wat | Go #golang | Cache #cache | Errors #errors | Refs #references -->
 <!-- /header -->
 
 WASM support in `amk` is via an interface that follows the [language engine API](#engine-api), using a cosmo'd wasm3 interpreter[^wasm3], bundled by default at 0.9.0.
@@ -6,16 +6,16 @@ Since WASM itself is effectively polyglot, we can build on top of this engine to
 
 To put it another way: WASM is a *backup plan for any missing engine*, or what you might call a *factory for engines*.  Raw WASM can come from disk precompiled, or you can setup a bit of plumbing to specify a cross-compilation procedure that generates WASM on-demand.  
 
-Either way.. guests can run in-process through wasm3, enjoy the [usual FFI](FFI.md#ffi), use [imports](../README.md#import-mode) to lift whole namespaces to be accessed by the amk runtime, or accessed guest-to-guest as usual.
+Either way.. guests can run in-process through wasm3, enjoy the [usual FFI](FFI.md#ffi), use [imports](overview.md#import-mode) to lift whole namespaces to be accessed by the amk runtime, or accessed guest-to-guest as usual.
 
-You could also think of the wasm support as generalizing make's own `load`[^make-load], and serving a similar purpose.  In amk, `load module.wasm` just works the way you'd expect.  This is the file-backed alternative to the inline-and-import approach, and uses the usual [module search order](../README.md#modules).
+You could also think of the wasm support as generalizing make's own `load`[^make-load], and serving a similar purpose.  In amk, `load module.wasm` just works the way you'd expect.  This is the file-backed alternative to the inline-and-import approach, and uses the usual [module search order](overview.md#modules).
 
 <a id="see-also"></a>
 
 ## See Also
 
 * upstream wasm3 interpreter[^wasm3] (0.9.0 bundled by default)
-* main README's [basic overview](../README.md#wasm) of the wasm engine
+* the main [overview](overview.md#wasm) of the wasm engine
 * more detailed [capabilities table](FFI.md#capabilities-by-engine)
 * amk's [wasm module](../payload/lib/amk/wasm.mk), wrapping the above into a toolkit and compilation pipeline over the engine
 * Demos: [zig](../demos/wasm-zig.amk), [wasm text](../demos/wasm-wat.amk), and [golang](../demos/wasm-golang.amk); each usage section below is one of them
@@ -133,9 +133,9 @@ Each stops make at the line.
 
 ## References
 
-- [The engine table](../README.md#wasm), where wasm sits among the engines.
-- [Modules](../README.md#modules), for `load` across every engine.
-- [Import mode](../README.md#import-mode), what `load` and `import` share.
+- [The engine table](overview.md#wasm), where wasm sits among the engines.
+- [Modules](overview.md#modules), for `load` across every engine.
+- [Import mode](overview.md#import-mode), what `load` and `import` share.
 - [WebAssembly](https://en.wikipedia.org/wiki/WebAssembly), on Wikipedia.
 
 [^wasm3]: wasm3, a fast WebAssembly interpreter, [gh://wasm3/wasm3](https://github.com/wasm3/wasm3).

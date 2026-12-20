@@ -1,43 +1,17 @@
 #!/usr/bin/env -S amk -f
 #
 # docs/docs.amk:
-#  via/amk docs: templated pages, in-place section headers, and
+#  via/amk docs: the mkdocs site, its permalink check, and
 #  GitHub-faithful local previews. Run it from via/amk, or through the
-#  project Makefile's docs.* goals, which forward here.
+#  project Makefile's docs, docs.* and serve goals, which forward here.
 #
-$(amk.include utmpl)
-
-# The header and preview tools are uv-run stdlib scripts in docs/tools.
-docs.pages     ?= $(sort README.md $(wildcard docs/*.md) $(docs.rendered))
-docs.img       ?= docs/img/hdr
 docs.repo      ?= Robot-Wranglers/ape-make
 docs.port      ?= 6419
-docs.index     ?= README.md\#module-index
-mdheaders.py    = docs/tools/mdheaders.py
-mdheaders.tool  = uv run --quiet --script $(mdheaders.py) --index $(docs.index)
+docs.site.port ?= 8418
+render          = uv run --quiet --script docs/tools/render.py
+docs.mkdocs     = cd docs && uv run --quiet --with mkdocs==1.6.1 \
+  --with pymdown-extensions==10.16 mkdocs
 log             = printf 'via/amk %s: %s\n' '$1' '$2' >&2
-
-# A page below docs/ keeps its header images in its own folder's img/hdr.
-docs.nested     = $(sort $(filter-out ./ docs/,$(dir $(1))))
-docs.top        = $(filter-out $(addsuffix %,$(call docs.nested,$(1))),$(1))
-mdheaders       = true$(if $(call docs.top,$(1)), \
-  && $(mdheaders.tool) --img $(docs.img) $(2) $(call docs.top,$(1))) \
-  $(foreach d,$(call docs.nested,$(1)), \
-    && $(mdheaders.tool) --img $(d)img/hdr $(2) $(filter $(d)%,$(1)))
-
-# Templated pages: each .md.j2, the README's too, renders to its .md beside it.
-docs.templates ?= README.md.j2 $(shell find docs -name '*.md.j2' \
-  -not -path 'docs/tools/*' | sort)
-docs.rendered  := $(docs.templates:.md.j2=.md)
-docs.data      := {}
-
-# Each template's text is held as utmpl's template for its own path.
-@micropy.exec
-define docs.load
-  import amk
-  for t in amk.var["docs.templates"].split():
-    amk.var.raw[t + ".tpl"] = open(t).read()
-endef
 
 # Diagrams: rendered by a parent compose.mk's drawio plugin, if there is one.
 docs.drawio     = $(sort $(wildcard docs/img/*.drawio))
@@ -47,23 +21,33 @@ docs.drawio.dir = $(patsubst $(docs.parent)/%,%,$(CURDIR))/docs/img
 docs.drawio.old = $(foreach f,$(docs.drawio), \
   $(if $(shell test $(f:.drawio=.png) -nt $(f) && echo ok),,$(f)))
 
-.PHONY: docs docs.render $(docs.rendered) docs.drawio
-.PHONY: docs.headers docs.check docs.test docs.serve
+.PHONY: docs docs.stage docs.build docs.deploy docs.check
+.PHONY: docs.drawio docs.serve serve
 
-docs: docs.render
-	@# Render templated pages, regenerate every page's headers, then the diagrams.
-	$(call log,docs,headers for $(words $(docs.pages)) pages)
-	$(call mdheaders,$(docs.pages))
+docs: docs.build
+	@# Build the site, then the diagrams.
 	$(MAKE) -f docs/docs.amk docs.drawio
 
-docs.render: $(docs.rendered)
-	@# Render each docs.templates page to its .md, then redo its headers.
-	$(call log,docs.render,headers for $(words $(docs.rendered)) rendered pages)
-	$(call mdheaders,$(docs.rendered))
+docs.check:
+	@# Fail on a heading in any page without a permalink; writes nothing.
+	$(render) --check .
 
-$(docs.rendered): %.md: %.md.j2
-	$(file > $@,$(utmpl.render $<, docs.data))
-	$(call log,docs.render,rendered $< to $@)
+docs.stage: docs.check
+	@# Render the docs pages into docs/.stage for the site.
+	$(render) . docs/.stage
+
+docs.build: docs.stage
+	@# Build the site into docs/site, failing on a broken link.
+	$(docs.mkdocs) build --clean --quiet --strict
+	$(call log,docs.build,site built in docs/site)
+
+serve: docs.stage
+	@# Serve the site live; a template edit needs another docs.stage.
+	$(docs.mkdocs) serve --open --dev-addr 127.0.0.1:$(docs.site.port)
+
+docs.deploy: docs.build
+	@# Publish docs/site to the gh-pages branch of origin.
+	$(docs.mkdocs) gh-deploy --no-history
 
 docs.drawio:
 	@# Render docs/img/*.drawio to pngs, through compose.mk when nested in it.
@@ -72,21 +56,6 @@ docs.drawio:
 	  $(call log,docs.drawio,no parent compose.mk; keeping the committed pngs) \
 	  $(if $(strip $(docs.drawio.old)), \
 	    && $(call log,docs.drawio,stale or missing png for$(docs.drawio.old))))
-
-docs.headers:
-	@# Regenerate every page's header block and each folder's images.
-	$(call mdheaders,$(docs.pages))
-
-docs.check:
-	@# Fail when a header block or image is out of date; writes nothing.
-	$(call mdheaders,$(docs.pages),--check) \
-	  || { echo "docs.check: a header is out of date" \
-	    "-- run make docs.headers" >&2; exit 1; }
-
-docs.test:
-	@# The header tool's own tests, in a throwaway environment with pytest.
-	uv run --quiet --with pytest --with fonttools \
-	  pytest -q -p no:cacheprovider docs/tools
 
 docs.serve:
 	@# Serve pages as github.com renders them; ?theme=dark or =light pins one.

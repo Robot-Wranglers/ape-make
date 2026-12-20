@@ -3,7 +3,7 @@
 <!-- /header -->
 
 <a id="overview"></a>
-The `mip.amk` module installs pinned packages for the [micropy guest](../README.md#micropy). A define under `@mip.install` names the packages as JSON; the define's name becomes the target that fetches whatever is missing, and every package lands on the guest's import path.
+The `mip.amk` module installs pinned packages for the [micropy guest](overview.md#micropy). A define under `@mip.install` names the packages as JSON; the define's name becomes the target that fetches whatever is missing, and every package lands on the guest's import path.
 
 ```Makefile
 load mip
@@ -21,7 +21,7 @@ endef
 It builds on:
 
 * micropython's own package installer, `mip`[^mip], bundled from micropython-lib
-* amk's [micropy engine](../README.md#micropy) and jq
+* amk's [micropy engine](overview.md#micropy) and jq
 * mip [module source](../payload/lib/amk/mip.amk), a thin wrapper on the above, providing the grammar
 
 <a id="concepts"></a>
@@ -88,8 +88,8 @@ serve: deps
 
 ## References
 
-- [The micropy engine](../README.md#micropy), the guest these packages are for.
-- [Bundled libraries](../README.md#libraries), where mip sits among the payload's libraries.
+- [The micropy engine](overview.md#micropy), the guest these packages are for.
+- [Bundled libraries](overview.md#libraries), where mip sits among the payload's libraries.
 - [io](io.md), the JSON5 reading every JSON define shares.
 
 [^mip]: micropython-lib, "mip", [gh://micropython/micropython-lib](https://github.com/micropython/micropython-lib).

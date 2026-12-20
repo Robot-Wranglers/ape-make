@@ -1,0 +1,113 @@
+/* a plugin's config and config schema on its docs page, folded until opened */
+details.schema, details.config {
+  margin: 1em 0 1.5em;
+  border: 1px solid rgba(128, 128, 128, .35);
+  border-radius: 4px;
+}
+
+details.schema > summary, details.config > summary {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  padding: .45em .8em;
+  cursor: pointer;
+  font-family: monospace;
+  font-size: .9em;
+  list-style: none;
+  user-select: none;
+}
+
+details.schema > summary::-webkit-details-marker, details.config > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.schema > summary::before, details.config > summary::before {
+  content: "";
+  width: .55em;
+  height: .55em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform .15s ease;
+  opacity: .7;
+}
+
+details.schema[open] > summary::before, details.config[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+details.schema[open] > summary, details.config[open] > summary {
+  border-bottom: 1px solid rgba(128, 128, 128, .35);
+}
+
+details.schema > :not(summary), details.config > :not(summary) {
+  margin: 0;
+}
+
+/* the schema reference: compact, framed property tables under small labels */
+.schema-ref {
+  margin: 1em 0 1.5em;
+  padding: .2em .9em .6em;
+  border-left: 3px solid rgba(128, 128, 128, .35);
+  font-size: .88em;
+}
+
+.schema-ref p.schema-def {
+  margin: 1.1em 0 .3em;
+  font-family: monospace;
+  font-weight: 600;
+  font-size: 1.05em;
+}
+
+.schema-ref p {
+  margin: .2em 0 .5em;
+}
+
+.schema-ref ul {
+  margin: .2em 0 .6em;
+}
+
+.schema-ref table {
+  width: 100%;
+  margin: .3em 0 .8em;
+  border-collapse: collapse;
+  box-shadow: none;
+  font-size: .95em;
+  line-height: 1.35;
+}
+
+/* the theme's own table selector, so these outrank its rules inside the reference only */
+.rst-content .schema-ref table:not(.quickref):not(.api_docs):not(.field-list) th,
+.rst-content .schema-ref table:not(.quickref):not(.api_docs):not(.field-list) td {
+  padding: .2em .5em;
+  border: 0;
+  border-bottom: 1px solid rgba(128, 128, 128, .2);
+  vertical-align: top;
+  text-align: left;
+}
+
+.rst-content .schema-ref table:not(.quickref):not(.api_docs):not(.field-list) th {
+  font-weight: 600;
+  opacity: .75;
+}
+
+.rst-content .schema-ref table:not(.quickref):not(.api_docs):not(.field-list) :is(td, th):nth-child(-n+3),
+.rst-content .schema-ref table:not(.quickref):not(.api_docs):not(.field-list) :is(td:nth-child(1), td:nth-child(3)),
+.rst-content .schema-ref table:not(.quickref):not(.api_docs):not(.field-list) :is(td:nth-child(1), td:nth-child(3)) code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.rst-content .schema-ref table:not(.quickref):not(.api_docs):not(.field-list) td:nth-child(2) {
+  min-width: 8em;
+}
+
+.rst-content .schema-ref table:not(.quickref):not(.api_docs):not(.field-list) td:nth-child(4) {
+  width: 100%;
+}
+
+.schema-ref code {
+  padding: 0 .15em;
+  font-size: .95em;
+}

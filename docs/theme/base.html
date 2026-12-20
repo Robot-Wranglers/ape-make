@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="{{ config.theme.locale|default('en') }}" >
+<head>
+  {%- block site_meta %}
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {%- if page and page.is_homepage %}<meta name="description" content="{{ config.site_description }}" />{%- endif %}
+    {%- if config.site_author %}<meta name="author" content="{{ config.site_author }}" />{%- endif %}
+    {%- if page and page.canonical_url %}<link rel="canonical" href="{{ page.canonical_url }}" />{%- endif %}
+    {%- if config.site_favicon %}
+      <link rel="shortcut icon" href="{{ config.site_favicon|url }}" />
+    {%- elif config.theme.logo %}
+      <link rel="icon" type="image/svg+xml" href="{{ config.theme.logo|replace('.svg', '-dark.svg')|url }}?v={{ build_date_utc.strftime('%Y%m%d%H%M%S') }}" />
+    {%- else %}
+      <link rel="shortcut icon" href="{{ 'img/favicon.ico'|url }}" />
+    {%- endif %}
+  {%- endblock %}
+
+  {%- block htmltitle %}
+    <title>{% if page and page.title and not page.is_homepage %}{{ page.title }} - {% endif %}{{ config.site_name }}</title>
+  {%- endblock %}
+
+  {%- block styles %}
+    <link rel="stylesheet" href="{{ 'css/theme.css'|url }}" />
+    <link rel="stylesheet" href="{{ 'css/theme_extra.css'|url }}" />
+    <link rel="stylesheet" href="{{ ('css/'+config.site_name+'.css')|url }}?v={{ build_date_utc.strftime('%Y%m%d%H%M%S') }}" />
+    <link rel="stylesheet" href="{{ 'css/admonitions.css'|url }}" />
+    <link rel="stylesheet" href="{{ 'css/schema.css'|url }}" />
+    <link href="{{ 'css/prism.css'|url }}" rel="stylesheet" />
+    <link href="{{ 'css/prism.site.css'|url }}" rel="stylesheet" />
+    <!-- day/night toggle: set data-theme ASAP (before paint) to avoid a flash -->
+    <script>{% include "js/theme-toggle.js" %}</script>
+    {#- Highlighting is Prism-only (loaded below); highlight.js is disabled
+        (`highlightjs:false` in mkdocs.yml) -- no hljs stylesheet. #}
+    {%- for path in config.extra_css %}
+        <link href="{{ path|url }}" rel="stylesheet" />
+    {%- endfor %}
+    {#- No-JS fallback: the chapter collapse/expand, the day-night + color-scheme
+        controls, and the mobile hamburger are all JS-only.  Without JS, reveal the
+        whole nav tree, drop the inert controls, and dock the sidebar in-flow on
+        mobile so it can't strand no-JS / crawler visitors. #}
+    <noscript>
+      <style>
+        /* reveal every collapsed chapter (matches the collapsing selector's
+           specificity; placed later so it wins) */
+        .wy-menu-vertical ul.nav-chapter-items.collapsed { max-height: none; }
+        /* the per-chapter triangle toggle does nothing without JS */
+        .wy-menu-vertical .nav-chapter-toggle { display: none; }
+        /* inert affordances: syntax color-scheme picker + day/night toggle */
+        #my-toggle-id { display: none; }
+        /* mobile: hamburger is JS-only -> dock the sidebar in normal flow at the
+           top of the page (content follows below it) and hide the dead toggle bar */
+        @media screen and (max-width: 768px) {
+          .wy-nav-side { position: static; left: 0; width: auto; min-height: 0;
+                         overflow-y: visible; padding-bottom: 1em; }
+          .wy-side-scroll { width: auto; }
+          .wy-nav-content-wrap { margin-left: 0; }
+          .wy-nav-top { display: none; }
+          .wy-breadcrumbs-menu { display: none !important; }
+        }
+      </style>
+    </noscript>
+  {%- endblock %}
+
+  {%- block libs %}
+    {% if page %}
+      <script>
+        // Current page data
+        var mkdocs_page_name = {{ page.title|tojson }};
+        var mkdocs_page_input_path = {{ page.file.src_path|string|tojson }};
+        var mkdocs_page_url = {{ page.abs_url|tojson }};
+      </script>
+    {% endif %}
+    <!--[if lt IE 9]>
+      <script src="{{ 'js/html5shiv.min.js'|url }}"></script>
+    <![endif]-->
+  {%- endblock %}
+
+  {%- block extrahead %} {% endblock %}
+
+  {%- block analytics %}
+    <!-- {%- if config.theme.analytics.gtag %}
+      <script async src="https://www.googletagmanager.com/gtag/js?id={{ config.theme.analytics.gtag }}"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', {{ config.theme.analytics.gtag|tojson }}{%- if config.theme.analytics.anonymize_ip %}, {'anonymize_ip': true}{%- endif %});
+      </script>
+    {%- elif config.google_analytics %}
+      <script>
+        (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+        (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+        m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+        })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+
+        ga('create', {{ config.google_analytics[0]|tojson }}, {{ config.google_analytics[1]|tojson }});
+        {%- if config.theme.analytics.anonymize_ip %}ga('set', 'anonymizeIp', true);{%- endif %}
+        ga('send', 'pageview');
+      </script>
+    {% endif %} -->
+  {%- endblock %}
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+
+    {#- SIDE NAV, TOGGLES ON MOBILE.  `nav-init` hard-disables every nav transition
+        for the first paint so the load-time state reconciliation (chapter restore,
+        subtree clamp, deep-link reveal) snaps into place instead of animating --
+        theme_extra.js removes it after the first frame so USER toggles still glide.
+        This is what stops the "rapid rejigger" when a nav click reloads the page. #}
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav nav-init">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+      {%- block site_name %}
+        {% include "logo.html" %}
+      {%- endblock %}
+      {%- if config.extra.version %}
+        <div class="version">
+          {{ config.extra.version }}
+        </div>
+      {%- endif %}
+      {%- block search_button %}
+        {%- if 'search' in config.plugins %}{%- include "searchbox.html" %}{%- endif %}
+      {%- endblock %}
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="{% trans %}Navigation menu{% endtrans %}">
+        {%- block site_nav %}
+          {%- set navlevel = 1 %}
+          {#- All chapters start COLLAPSED except those listed under the parallel
+              `extra.nav_expanded` key (mkdocs.yml); a chapter containing the active page
+              also stays open so the current item is never hidden.  The triangle
+              toggle + live collapse are wired in theme_extra.js, keyed on the shared
+              `data-nav-chapter` index. #}
+          {%- set nav_expanded = config.extra.nav_expanded or [] %}
+          {%- for nav_item in nav %}
+            {%- if nav_item.is_section %}
+              {%- set chapter_idx = loop.index %}
+              {%- set is_collapsed = (nav_item.title not in nav_expanded) and not nav_item.active %}
+              {%- if nav_item.is_page %}
+                <ul><li{% if nav_item == page %} class="current-section"{% endif %}>
+                    <a href="{% if nav_item == page %}#{% else %}{{ nav_item.url|url }}{% endif %}" style="padding: 0; font-size: inherit; line-height: inherit">
+              {%- endif %}
+              {%- set lead = nav_item.children[0] if nav_item.children and nav_item.children[0].is_page else none %}
+              <p class="caption nav-chapter{% if is_collapsed %} collapsed{% endif %}" data-nav-chapter="{{ chapter_idx }}"{% if lead and lead != page %} data-href="{{ lead.url|url }}"{% endif %}><span class="caption-text">{{ nav_item.title }}</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle {{ nav_item.title }} section" aria-expanded="{{ 'false' if is_collapsed else 'true' }}">&#9656;</span></p>
+              {%- if nav_item.is_page %}
+                    </a>
+                </li></ul>
+              {%- endif %}
+              <ul class="nav-chapter-items{% if nav_item.active %} current{% endif %}{% if is_collapsed %} collapsed{% endif %}" data-nav-chapter="{{ chapter_idx }}">
+                {#- a chapter holding one page lists that page's headings as its own items #}
+                {%- set only = nav_item.children[0] if nav_item.children|length == 1 and nav_item.children[0].is_page else none %}
+                {%- if only and only.toc.items %}
+                  {%- set nav_item = only %}
+                  {%- set toc_item = only.toc.items[0] %}
+                  {%- include 'toc.html' %}
+                {%- endif %}
+                {#- a chapter with several pages leaves out its first, which the chapter's title opens #}
+                {%- set skip = lead if lead and not only else none %}
+                {%- for nav_item in (nav_item.children if not (only and only.toc.items) else []) if nav_item != skip %}
+                  <li class="toctree-l{{ navlevel }}{% if nav_item.active %} current{% endif %}">
+                    {%- include 'nav.html' %}
+                  </li>
+                {%- endfor %}
+              </ul>
+            {%- elif config.theme.include_homepage_in_sidebar or (not nav_item == nav.homepage) %}
+              <ul{% if nav_item.active %} class="current"{% endif %}>
+                <li class="toctree-l{{ navlevel }}{% if nav_item.active %} current{% endif %}">
+                  {%- include 'nav.html' %}
+                </li>
+              </ul>
+            {%- endif %}
+          {%- endfor %}
+        {%- endblock %}
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+
+      {#- MOBILE NAV, TRIGGLES SIDE NAV ON TOGGLE #}
+      <nav class="wy-nav-top" role="navigation" aria-label="{% trans %}Mobile navigation menu{% endtrans %}">
+        {%- block mobile_nav %}
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="{{ nav.homepage.url|url }}">{{ config.site_name }}</a>
+        {% endblock %}
+      </nav>
+
+      {#- PAGE CONTENT #}
+      <div class="wy-nav-content">
+        {#- breadcrumbs nav lives outside rst-content so it can span full-width with no top margin #}
+        {%- include "breadcrumbs.html" %}
+        <div class="rst-content">
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              {% block content %}
+                {{ page.content }}
+              {% endblock %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  {%- block scripts %}
+    <script src="{{ 'js/jquery-3.6.0.min.js'|url }}"></script>
+    <script>var base_url = {{ base_url|tojson }};</script>
+    {# <script src="{{ 'js/theme_extra.js'|url }}"></script> #}
+    <script>{% include "js/theme_base.js" %}</script>
+    <script>{% include "js/sidebar-resize.js" %}</script>
+    <script>{% include "js/theme_extra.js" %}</script>
+    {#- Sidebar nav controller: the SOLE authority over the tree's open/closed state.
+        Replaces RTD's stock theme.js nav behaviour (no longer loaded) AND the former
+        stateful handlers in theme_extra.js.  Non-nav RTD services it reproduces:
+        dot injection + mobile shift (nav.js), table-wrapping (theme_base.js). #}
+    <script>{% include "js/nav.js" %}</script>
+    <script>{% include "js/marked.min.js" %}</script>
+    <script>
+      window.Prism = window.Prism || {};
+      Prism.manual = true; // prevents auto highlighting
+    </script>
+    <script src="{{ 'js/prism.js'|url }}" data-manual></script>
+    {#- Prism `markdown` grammar (official component, PrismJS 1.30.0) -- registers
+        Prism.languages.markdown so the api-help fences (```markdown```) highlight and the
+        autolinker turns URLs into anchors.  Self-contained: extends `markup`, touches no
+        other grammar, runs once at load. #}
+    <script src="{{ 'js/prism-markdown.js'|url }}" data-manual></script>
+    {#- json and python grammars, which the bundle above lacks #}
+    <script src="{{ 'js/prism-json-python.js'|url }}" data-manual></script>
+    {#- mermaid fences become div.mermaid; the library loads only on a page that has one, in the page's theme #}
+    <script type="module">
+      if (document.querySelector('.mermaid')) {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs');
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });
+        // a frontmatter title moves out of the diagram onto its wrapper, which shows it as a caption
+        document.querySelectorAll('.mermaid').forEach((el) => {
+          const src = el.textContent, m = src.match(/^\s*---\n([\s\S]*?)\n---\n/);
+          const t = m && m[1].match(/^title:\s*(.+)$/m);
+          if (!t) return;
+          el.dataset.title = t[1].trim().replace(/^["']|["']$/g, '');
+          const rest = m[1].replace(/^title:.*$\n?/m, '').trim();
+          el.textContent = (rest ? '---\n' + rest + '\n---\n' : '') + src.slice(m[0].length);
+        });
+        await mermaid.run({ querySelector: '.mermaid' });
+      }
+    </script>
+    {#- Permalinkable admonitions: give every TITLED admonition a stable id (slugified from its
+        title, deduped against the page) and a clickable title bar that drops the anchor into the
+        URL, then smooth-scrolls it to center + flashes it (the same `nav-target` highlight the
+        section headers use).  Arriving via a permalink flashes it too.  Skips <details>/<summary>
+        admonitions and their inner links.  Self-contained; runs once on load. #}
+    <script>
+    (function () {
+      function slugify(t){
+        return t.toLowerCase().trim().replace(/[^\w\s-]/g,'').replace(/[\s-]+/g,'-').replace(/^-+|-+$/g,'');
+      }
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      function flash(box){
+        box.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+        box.classList.remove('nav-target');
+        void box.offsetWidth;                                          // restart the flash on a repeat hit
+        box.classList.add('nav-target');
+      }
+      function init(){
+        document.querySelectorAll('.rst-content .admonition').forEach(function(box){
+          var title = box.querySelector(':scope > .admonition-title');
+          if(!title || title.tagName === 'SUMMARY') return;            // skip untitled + <details>
+          if(title.classList.contains('admonition-clickable')) return; // already wired
+          var id = box.id;
+          if(!id){
+            var base = slugify(Array.prototype.filter.call(title.childNodes, function(n){
+              return !(n.nodeType === 1 && n.tagName === 'A');         // exclude inner links (e.g. the doclink)
+            }).map(function(n){ return n.textContent; }).join('')) || 'note';
+            id = base; var i = 2;
+            while(document.getElementById(id)){ id = base + '-' + (i++); }
+            box.id = id;
+          }
+          title.classList.add('admonition-clickable');
+          title.addEventListener('click', function(e){
+            if(e.target.closest('a')) return;                          // let real links act
+            if(history.pushState) history.pushState(null, '', '#' + id);
+            flash(box);
+          });
+        });
+        function flashFromHash(){
+          if(!location.hash) return;
+          var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+          if(el && el.classList.contains('admonition')) flash(el);
+        }
+        flashFromHash();
+        window.addEventListener('hashchange', flashFromHash);
+      }
+      if(document.readyState !== 'loading') init();
+      else document.addEventListener('DOMContentLoaded', init);
+    })();
+    </script>
+    {#- Footnotes: clicking a reference marker (the superscript [^n] link) smooth-scrolls its
+        matching entry in the References list to center and flashes it with the same `nav-target`
+        highlight the section headers and admonitions use, so the eye finds the right one among
+        many.  python-markdown owns the markup (sup > a.footnote-ref -> li#fn:<id> inside
+        div.footnote); we only own the click.  Arriving via a #fn: hash flashes it too.
+        Self-contained; runs once on load. #}
+    <script>
+    (function () {
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      function flash(li){
+        li.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+        li.classList.remove('nav-target');
+        void li.offsetWidth;                                         // restart the flash on a repeat click
+        li.classList.add('nav-target');
+      }
+      function init(){
+        document.querySelectorAll('.rst-content a.footnote-ref').forEach(function(a){
+          a.addEventListener('click', function(e){
+            var hash = a.getAttribute('href') || '';
+            if(hash.charAt(0) !== '#') return;                       // only in-page refs
+            var li = document.getElementById(decodeURIComponent(hash.slice(1)));
+            if(!li) return;                                          // unknown id -> let the browser handle it
+            e.preventDefault();
+            if(history.pushState) history.pushState(null, '', hash);
+            flash(li);
+          });
+        });
+        function flashFromHash(){
+          if(!location.hash) return;
+          var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+          if(el && el.closest('div.footnote')) flash(el);
+        }
+        flashFromHash();
+        window.addEventListener('hashchange', flashFromHash);
+      }
+      if(document.readyState !== 'loading') init();
+      else document.addEventListener('DOMContentLoaded', init);
+    })();
+    </script>
+    {#- Deep-linkable <details>: when the URL hash targets a <details> (or any element nested in
+        one), force the enclosing <details> open so a fragment link never lands on collapsed
+        content -- e.g. the summary-table keys that deep-link into the collapsed pragma reference
+        cards.  Runs on load and on every hashchange.  Self-contained. #}
+    <script>
+    (function () {
+      function openFromHash(){
+        if(!location.hash) return;
+        var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if(!el) return;
+        var d = el.closest('details');
+        if(d && !d.open){
+          d.open = true;
+          el.scrollIntoView({ block: 'start' });   // realign now that the body has expanded
+        }
+      }
+      if(document.readyState !== 'loading') openFromHash();
+      else document.addEventListener('DOMContentLoaded', openFromHash);
+      window.addEventListener('hashchange', openFromHash);
+    })();
+    </script>
+    {%- for script in config.extra_javascript %}
+      {{ script|script_tag }}
+    {%- endfor %}
+  {%- endblock %}
+
+</body>
+</html>
+{% if page and page.is_homepage %}
+<!--
+MkDocs version : {{ mkdocs_version }}
+Build Date UTC : {{ build_date_utc }}
+-->
+{% endif %}

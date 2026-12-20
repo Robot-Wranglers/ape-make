@@ -1,4 +1,4 @@
-<!-- header # data-engines "Data Engines" | ^ ../README.md#engines | Workspaces #creating-a-workspace | CRUD #workspace-CRUD | Failures #failures | Deadlines #deadlines | Backings #backings | jq #jq-workspaces | sqlite #sqlite-workspaces | cypher #cypher-workspaces | graph #graph-workspaces | trilog #trilog-workspaces | Refs #references -->
+<!-- header # data-engines "Data Engines" | ^ overview.md#engines | Workspaces #creating-a-workspace | CRUD #workspace-CRUD | Failures #failures | Deadlines #deadlines | Backings #backings | jq #jq-workspaces | sqlite #sqlite-workspaces | cypher #cypher-workspaces | graph #graph-workspaces | trilog #trilog-workspaces | Refs #references -->
 <!-- /header -->
 
 **Language Engines vs Data Engines.** Both involve wrapping and running a guest language, but whereas language-engines involve [namespaces](FFI.md#namespaces), data-engines get that plus [workspaces](#creating-a-workspace), and some differences with [import mode](#import-mode). 
@@ -68,7 +68,7 @@ $(jq.import cfg, {"name": "amk", "jobs": 1})
 ```
 
 A language engine's `import` is different: it runs code and lifts what the code defines.
-See [import mode](../README.md#import-mode) in the README.
+See [import mode](overview.md#import-mode) in the overview.
 
 <a id="workspace-CRUD"></a>
 
