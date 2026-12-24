@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://robot-wranglers.github.io/ape-make/data-engines/" />
+      <link rel="icon" type="image/svg+xml" href="../img/icon-dark.svg?v=20261224135132" />
+    <title>Overview - amk</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+    <link rel="stylesheet" href="../css/amk.css?v=20261224135132" />
+    <link rel="stylesheet" href="../css/admonitions.css" />
+    <link rel="stylesheet" href="../css/kinds.css" />
+    <link rel="stylesheet" href="../css/breadcrumbs.css" />
+    <link rel="stylesheet" href="../css/cli.css" />
+    <link rel="stylesheet" href="../css/code-links.css" />
+    <link rel="stylesheet" href="../css/embed.css" />
+    <link rel="stylesheet" href="../css/headings.css" />
+    <link rel="stylesheet" href="../css/images.css" />
+    <link rel="stylesheet" href="../css/schema.css" />
+    <link href="../css/prism.css" rel="stylesheet" />
+    <link href="../css/prism.site.css" rel="stylesheet" />
+    <!-- day/night toggle: set data-theme ASAP (before paint) to avoid a flash -->
+    <script>/* Day / night mode toggle for the breadcrumbs bar (#my-toggle-id).
+ * Persists the choice in localStorage and reflects the OS preference on first
+ * visit; flips `data-theme` on <html>, which the Nord night-mode CSS keys off.
+ * Tabler icons: moon-stars (switch to night) / brightness-up (switch to day).
+ * Ported from ~/code/mattvonrocketstein/heredoc (js/theme-toggle.js). */
+(function () {
+  // shown in LIGHT mode -> click goes to night
+  const moonIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-moon-stars"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008" /><path d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" /><path d="M19 11h2m-1 -1v2" /></svg>`;
+  // shown in NIGHT mode -> click goes to day
+  const sunIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-brightness-up"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M12 5l0 .01" /><path d="M17 7l0 .01" /><path d="M19 12l0 .01" /><path d="M17 17l0 .01" /><path d="M12 19l0 .01" /><path d="M7 17l0 .01" /><path d="M5 12l0 .01" /><path d="M7 7l0 .01" /></svg>`;
+
+  // default to DAY when the user has expressed no preference (ignore OS setting)
+  const saved = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const btn = document.getElementById('my-toggle-id');
+    if (!btn) return;
+    btn.innerHTML = saved === 'dark' ? sunIcon : moonIcon;
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      btn.innerHTML = next === 'dark' ? sunIcon : moonIcon;
+    });
+  });
+})();</script>
+    <noscript>
+      <style>
+        /* reveal every collapsed chapter (matches the collapsing selector's
+           specificity; placed later so it wins) */
+        .wy-menu-vertical ul.nav-chapter-items.collapsed { max-height: none; }
+        /* the per-chapter triangle toggle does nothing without JS */
+        .wy-menu-vertical .nav-chapter-toggle { display: none; }
+        /* inert affordances: syntax color-scheme picker + day/night toggle */
+        #my-toggle-id { display: none; }
+        /* mobile: hamburger is JS-only -> dock the sidebar in normal flow at the
+           top of the page (content follows below it) and hide the dead toggle bar */
+        @media screen and (max-width: 768px) {
+          .wy-nav-side { position: static; left: 0; width: auto; min-height: 0;
+                         overflow-y: visible; padding-bottom: 1em; }
+          .wy-side-scroll { width: auto; }
+          .wy-nav-content-wrap { margin-left: 0; }
+          .wy-nav-top { display: none; }
+          .wy-breadcrumbs-menu { display: none !important; }
+        }
+      </style>
+    </noscript>
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Overview";
+        var mkdocs_page_input_path = "data-engines.md";
+        var mkdocs_page_url = "/ape-make/data-engines/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]--> 
+    <!-- -->
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav nav-init">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+        
+          <a href="..">
+          <img src="../img/icon-dark.svg?v=20261224135132" class="logo" alt="Logo"/>
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption nav-chapter collapsed" data-nav-chapter="1" data-href=".."><span class="caption-text">Overview</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Overview section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="1">
+    <li class="toctree-l1"><a class="reference internal" href="..#introducing">Introducing</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="..#just-show-me">Just Show Me</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="..#features">Features</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="..#install">Quick Start</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="..#docker">Docker</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="..#batteries-included">Batteries Included</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="..#tools">Bundled Tools</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="..#libraries">Bundled Libs</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="..#modules">Modules &amp; Standard Lib</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="..#load-directive">Load Directive</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="..#qualified-paths">Qualified Paths</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="..#unqualified-paths">Unqualified Paths</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="..#recursive-descent">Recursive Descent</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="..#best-effort">Best Effort</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="..#module-path">Module Path</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="..#load-guest-standard-library">Module Index</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="..#engines">Engines</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="..#references">References</a>
+    </li>
+              </ul>
+              <p class="caption nav-chapter" data-nav-chapter="2" data-href="../engines/"><span class="caption-text">Engines</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Engines section" aria-expanded="true">&#9656;</span></p>
+              <ul class="nav-chapter-items current" data-nav-chapter="2">
+                  <li class="toctree-l1">
+<a class="reference internal" href="../engines/">Overview</a>
+                  </li>
+                  <li class="toctree-l1 current">
+<a class="reference internal current" href="#">Data Engines</a>
+    <ul class="current">
+                <li class="toctree-l2 current">
+<a class="reference internal current current-page" href="./">Overview</a>
+    <ul class="current">
+    <li class="toctree-l3"><a class="reference internal" href="#creating-a-workspace">Workspaces</a>
+        <ul>
+    <li class="toctree-l4"><a class="reference internal" href="#import-mode">Import Mode</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#workspace-CRUD">Workspace CRUD</a>
+        <ul>
+    <li class="toctree-l4"><a class="reference internal" href="#version-and-wait">Version and Wait</a>
+    </li>
+    <li class="toctree-l4"><a class="reference internal" href="#workspace-pools">Workspace Pools</a>
+    </li>
+    <li class="toctree-l4"><a class="reference internal" href="#made-on-first-use">Ready on Demand</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#failures">Failures</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#deadlines">Deadlines</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#backings">Backings</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#graph-workspaces">graph</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#trilog-workspaces">trilog</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#references">References</a>
+    </li>
+    </ul>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../jq/">JQ</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../sqlite/">SQLite</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../cypher/">Cypher</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../trilog/">Trilog</a>
+                </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="#">Language Engines</a>
+    <ul>
+                <li class="toctree-l2">
+<a class="reference internal" href="../python/">Python</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../lisp/">Lisp</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../lua/">Lua</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../js/">Javascript</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../awk/">Awk</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../tcc/">C (tcc)</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../wasm/">WASM</a>
+                </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="#">Stacked Engines</a>
+    <ul>
+                <li class="toctree-l2">
+<a class="reference internal" href="../go/">Golang</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../zig/">Zig</a>
+                </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="../FFI/">Details & FFI</a>
+                  </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="3" data-href="../bundling/"><span class="caption-text">Bundling</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Bundling section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="3">
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#overview">Overview</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#basic-example">Basic Example</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#usage">Usage</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#tools">Tools</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#payload-operations">Payload Ops</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#copy">Copy</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#unpack">Unpack</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#remove">Remove and Strip</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#reading-in-place">Reading in Place</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#in-place">Writing in Place</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#bootstrapping">Bootstrapping</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#engine-init">Engine Init</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#main-entry">Main Entry</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#library-directory">Modules</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#dialect">Dialect</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#prelude">Prelude</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#limits">Limits</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#running-an-ape">Startup</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../bundling/#references">References</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../bundling/#demos">Demos</a>
+    </li>
+        </ul>
+    </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="4" data-href="../runtime/"><span class="caption-text">Runtime</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Runtime section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="4">
+                  <li class="toctree-l1">
+<a class="reference internal" href="../runtime/">Overview</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="#">Concepts</a>
+    <ul>
+                <li class="toctree-l2">
+<a class="reference internal" href="../runtime-concepts/">Pools</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../runtime-modes/">Modes</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../zygote/">Zygote</a>
+                </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="../concurrency/">Models</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="#">Modules</a>
+    <ul>
+                <li class="toctree-l2">
+<a class="reference internal" href="../plex/">plex</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../actor/">actor</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../pool/">pool</a>
+                </li>
+    </ul>
+                  </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="5" data-href="../grammar/"><span class="caption-text">Grammar</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Grammar section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="5">
+    <li class="toctree-l1"><a class="reference internal" href="../grammar/#define-block-decorators">Define Block Decorators</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../grammar/#decorator-arguments">Decorator Arguments</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../grammar/#writing-a-decorator">Writing a Decorator</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../grammar/#goal-substitution">Goal Substitution</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../grammar/#abbreviated-define-blocks">Abbreviated Define Blocks</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../grammar/#references">References</a>
+    </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="6" data-href="../cli/"><span class="caption-text">Command Line</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Command Line section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="6">
+    <li class="toctree-l1"><a class="reference internal" href="../cli/#general">General</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../cli/#zygote">Zygote</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../cli/#bundling">Bundling</a>
+    </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="7" data-href="../functions/"><span class="caption-text">Functions</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Functions section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="7">
+    <li class="toctree-l1"><a class="reference internal" href="../functions/#builtins">Built-in Functions</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../functions/#cksum">Checksums</a>
+    </li>
+        </ul>
+    </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="8" data-href="../dataflow/"><span class="caption-text">Dataflow</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Dataflow section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="8">
+    <li class="toctree-l1"><a class="reference internal" href="../dataflow/#example">Example</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dataflow/#values">Values Between Goals</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../dataflow/#references-between-goals">Goal Substitution</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../dataflow/#kept-values">Kept Values</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../dataflow/#value-jobs">How a Value Runs</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="../dataflow/#marks">Marks</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dataflow/#dataflow-mode">Dataflow Mode</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../dataflow/#value-directory">Values Directory</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dataflow/#bash-values">Command Values</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dataflow/#references">References</a>
+    </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="9" data-href="../modules/"><span class="caption-text">Modules</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Modules section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="9">
+                  <li class="toctree-l1">
+<a class="reference internal" href="../modules/">Overview</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="../io/">io</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="../amb/">amb</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="../json/">json</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="../mip/">mip</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="../tspace/">tspace</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="../utmpl/">utmpl</a>
+                  </li>
+                  <li class="toctree-l1">
+<a class="reference internal" href="#">dsys</a>
+    <ul>
+                <li class="toctree-l2">
+<a class="reference internal" href="../dsys/">Overview</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../fsm/">fsm</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../job/">job</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../jobman/">jobman</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../kahn/">kahn</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../petri/">petri</a>
+                </li>
+                <li class="toctree-l2">
+<a class="reference internal" href="../workflow/">workflow</a>
+                </li>
+    </ul>
+                  </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="10" data-href="../config/"><span class="caption-text">Configuration</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Configuration section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="10">
+    <li class="toctree-l1"><a class="reference internal" href="../config/#environment">Environment</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../config/#bundling">Bundling</a>
+    </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="11" data-href="../syntax-hl/"><span class="caption-text">Syntax Highlighting</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle Syntax Highlighting section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="11">
+    <li class="toctree-l1"><a class="reference internal" href="../syntax-hl/#what-it-highlights">What It Highlights</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../syntax-hl/#installing">Installing</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../syntax-hl/#engines-and-grammars">Engines and Grammars</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../syntax-hl/#testing-the-grammars">Testing the Grammars</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../syntax-hl/#references">References</a>
+    </li>
+              </ul>
+              <p class="caption nav-chapter collapsed" data-nav-chapter="12" data-href="../dev/"><span class="caption-text">For Developers</span><span class="nav-chapter-toggle" role="button" tabindex="0" aria-label="Toggle For Developers section" aria-expanded="false">&#9656;</span></p>
+              <ul class="nav-chapter-items collapsed" data-nav-chapter="12">
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#building">Building</a>
+        <ul>
+    <li class="toctree-l2"><a class="reference internal" href="../dev/#distributions">Distributions</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#testing">Testing</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#profiling">Profiling</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#dependencies">Dependencies</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#patches">Patches</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#releases">Releases</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#layout">Layout</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#ffi-sources">FFI Sources</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#payload-internals">Payload Internals</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#ape-loader">APE Loader</a>
+    </li>
+    <li class="toctree-l1"><a class="reference internal" href="../dev/#references">References</a>
+    </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">amk</a>
+        
+      </nav>
+      <div class="wy-nav-content wy-nav-crumbs"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li class="wy-breadcrumbs-menu">
+      <a data-toggle="crumb-toc" role="button" tabindex="0" title="On this page" aria-label="On this page" aria-expanded="false">
+        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 6l11 0" /><path d="M9 12l11 0" /><path d="M9 18l11 0" /><path d="M5 6l0 .01" /><path d="M5 12l0 .01" /><path d="M5 18l0 .01" /></svg>
+      </a>
+      <nav class="crumb-toc" hidden aria-label="On this page">
+        <ul>
+          <li><a href="#creating-a-workspace">Workspaces</a>
+            <ul>
+              <li><a href="#import-mode">Import Mode</a></li>
+            </ul>
+          </li>
+          <li><a href="#workspace-CRUD">Workspace CRUD</a>
+            <ul>
+              <li><a href="#version-and-wait">Version and Wait</a></li>
+              <li><a href="#workspace-pools">Workspace Pools</a></li>
+              <li><a href="#made-on-first-use">Ready on Demand</a></li>
+            </ul>
+          </li>
+          <li><a href="#failures">Failures</a>
+          </li>
+          <li><a href="#deadlines">Deadlines</a>
+          </li>
+          <li><a href="#backings">Backings</a>
+          </li>
+          <li><a href="#graph-workspaces">graph</a>
+          </li>
+          <li><a href="#trilog-workspaces">trilog</a>
+          </li>
+          <li><a href="#references">References</a>
+          </li>
+        </ul>
+      </nav>
+    </li>
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item"><a href="../engines/">Engines</a></li>
+          <li class="breadcrumb-item"><a href="./">Data Engines</a></li>
+      <li class="breadcrumb-item active">Overview</li>
+    <li class="wy-breadcrumbs-aside">
+      <a title="Toggle day / night mode" id="my-toggle-id" style="border-bottom:unset;cursor:pointer;"></a>
+    </li>
+    <li class="wy-breadcrumbs-aside">
+      <a class="breadcrumb-source-link" href="https://github.com/Robot-Wranglers/ape-make" title="Project Source" target="_blank" rel="noopener" style="border-bottom:unset;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-brand-github"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
+      </a>
+    </li>
+    <li class="wy-breadcrumbs-aside wy-breadcrumbs-scrolljump">
+      <span class="crumb-scrolljump">
+        <a class="crumb-scroll" role="button" tabindex="0" title="Jump to top" aria-label="Jump to top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 15l6 -6l6 6" /></svg>
+        </a>
+        <a class="crumb-scroll" role="button" tabindex="0" title="Jump to bottom" aria-label="Jump to bottom" onclick="window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'});return false;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg>
+        </a>
+      </span>
+    </li>
+  </ul>
+</div>
+      </div>
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="data-engines">Data Engines<a class="headerlink" href="#data-engines" title="Permanent link">&para;</a></h1>
+<p>Data engines are one of the <a href="../engines/#language-vs-data">engine kinds</a>.  They are interesting because besides the <a href="#creating-a-workspace">simple stuff</a>, amk also leverages them into <strong>collaborative concurrent datastructures</strong>, including garden variety <a href="../dsys/#locks">locking and horcrux</a> but also <a id="jq-workspaces"></a><a href="../jq/#jq-workspaces">smart stacks</a> and <a href="../runtime/#tuplespace-reactor">reactive</a> <a href="../tspace/">tuplespaces</a>, all of which can allow for guest interop without the host in the middle.</p>
+<p>The core data-engines are <code>jq</code> and <code>sqlite</code>, both embedded/linked into the <code>amk</code> binary with no need for external prerequisites.  Derived datastructures might <em>just</em> be datastructures, but might also be a <a href="../FFI/#stacked-engines">stacked engine</a> in their own right.  For example the tuplespace <em>does</em> support it's own concept of <a href="#creating-a-workspace">workspace</a> and despite having an <a href="../tspace/#operations">instruction set</a> of its own, it supports raw SQL like the <a id="sqlite-workspaces"></a><a href="../sqlite/#sqlite-workspaces">sqlite engine</a> that it extends.</p>
+<p class="img_container" align="center"><a href="../img/data-engines.png"><img src="../img/data-engines.png" width="444" alt="The data engines as a tree: petri under jq, with fsm, kahn and workflow under petri, tuple spaces under sqlite, and trilog"></a></p>
+
+<!--Engines derived from these  their state is a workspace, a jq value or a sqlite
+database, that programs read and change through a fixed set of verbs. The verbs and the
+forms every engine shares are in [the FFI](FFI.md#data-engines); this page covers what is
+particular to workspaces and to each engine.
+
+But whereas language-engines bring callables and values, and data-engines bring data stores which are (optionally) initialized with a value. -->
+
+<h2 id="creating-a-workspace">Workspaces<a class="headerlink" href="#creating-a-workspace" title="Permanent link">&para;</a></h2>
+<p>A workspace is a named store a data engine holds: one JSON value for jq, one database for
+sqlite and cypher, one clause database for trilog. It lives in the make process for the whole run, so a makefile, every guest and
+every recipe reach the same one, each change lands in turn, and each moves its
+<a href="#version-and-wait">version</a>. It is created empty or seeded:</p>
+<details class="code-embed" open="open">
+<summary class="code-embed-bar"><span class="code-embed-lang">amk-lang</span><a class="code-embed-src" href="https://github.com/Robot-Wranglers/ape-make/blob/main/demos/workspace-create.amk" title="Project Source: demos/workspace-create.amk" target="_blank" rel="noopener">workspace-create.amk</a><a class="code-link" href="#demos-workspace-create-amk" title="Click to copy a permalink to this code" aria-label="Permalink to this code">&para;</a></summary>
+<pre class="highlight"><code id="demos-workspace-create-amk" class="language-Makefile code-embed"># empty, then filled
+$(jq.ns.create jobs)
+$(jobs.update ["build", "test"])
+
+# seeded by a call
+$(jq.import config, {"retries": 3})
+
+# seeded by a define
+@jq.import
+define limits
+  {"max": 10}
+endef
+
+__main__:
+    test $(jobs.get length) = 2
+    test $(config.get .retries) = 3
+    test $(limits.get .max) = 10
+    echo '$(jobs.get .) $(config.get .) $(limits.get .)'</code></pre>
+</details>
+<p><pre class="highlight"><code id="creating-a-workspace-code-1" class="language-bash cli_example">$ ./demos/workspace-create.amk</code></pre>
+<pre class="highlight"><code id="creating-a-workspace-code-2" class="language-text cli_output">["build","test"] {"retries":3} {"max":10}</code></pre></p>
+<p>Any data engine takes the place of <code>jq</code> or <code>sqlite</code>. A create takes an optional
+<a href="#backings">backing</a>, and an import <a href="#import-mode">loads the text</a> it is given.</p>
+<h3 id="import-mode">Import Mode<a class="headerlink" href="#import-mode" title="Permanent link">&para;</a></h3>
+<p>A data engine's <code>import</code> creates a workspace and seeds it. It only loads data, the text
+<code>load</code> takes: one JSON text for jq, statements for sqlite. Nothing in it becomes a make
+function. The define's name is the workspace's name, and importing a name again replaces
+its value and keeps its handles.</p>
+<pre class="highlight"><code id="import-mode-code-1" class="language-Makefile amk-snippet">@jq.import
+define cfg
+  {"name": "amk", "engines": ["lua", "s7"], "jobs": 2}
+endef
+
+$(cfg.update .engines += ["js"] | .jobs += 1)
+$(jq.import cfg, {"name": "amk", "jobs": 1})</code></pre>
+<p>A language engine's <code>import</code> is different: it runs code and lifts what the code defines.
+See <a href="../engines/#import-mode">import mode</a> in the overview.</p>
+<h2 id="workspace-CRUD">Workspace CRUD<a class="headerlink" href="#workspace-CRUD" title="Permanent link">&para;</a></h2>
+<p>A makefile reaches a workspace through its handles, one per verb:</p>
+<pre class="highlight"><code id="workspace-CRUD-code-1" class="language-Makefile">$(jq.ns.create stack)
+seed  := $(stack.update [1, 2])
+depth := $(stack.get length)</code></pre>
+<p>Library code takes the workspace's name as an argument, which a handle cannot, so it
+spells the operation with the name first.
+<a href="https://github.com/Robot-Wranglers/ape-make/blob/main/demos/jq-stack.amk">demos/jq-stack.amk</a> builds a stack this way, and the tuple-space and actor
+libraries reach their workspaces only through it.</p>
+<pre class="highlight"><code id="workspace-CRUD-code-2" class="language-Makefile">stack.push  = $(jq.ns $1, update, . + [$2])
+stack.depth = $(jq.ns $1, get, length)</code></pre>
+<h3 id="version-and-wait">Version and Wait<a class="headerlink" href="#version-and-wait" title="Permanent link">&para;</a></h3>
+<p>Beside the engine's verbs, the up-call channel answers two ops on every workspace. Each
+<code>update</code> or <code>load</code> that changes the workspace moves its version.</p>
+<table>
+<thead>
+<tr>
+<th>Op</th>
+<th>From a recipe</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td><code>amk.ns version jobs</code></td>
+<td>The workspace's version</td>
+</tr>
+<tr>
+<td><code>wait</code></td>
+<td><code>amk.ns wait jobs -- 7</code></td>
+<td>The version, once it is past 7; status 3 when the owner exits first</td>
+</tr>
+</tbody>
+</table>
+<p><code>wait</code> blocks, so it runs from a recipe, a target or a spawned job; from the makefile
+itself, the owner would wait on itself and make stops.</p>
+<p>A stacked engine of the <a href="../FFI/#data-variety">data variety</a> answers the same two ops on
+its stores, which are its guest's workspaces: the <a href="../dsys/">dsys forms</a> keep a net, a
+workflow, a Kahn network or a state machine in a jq workspace, and <code>&lt;name&gt;.version</code> moves
+when a <code>petri.update</code> changes it.</p>
+<h3 id="workspace-pools">Workspace Pools<a class="headerlink" href="#workspace-pools" title="Permanent link">&para;</a></h3>
+<p>A workspace can stand in for a <a href="../pool/">pool</a>. In the <a href="../tspace/">tuple space</a>, a
+sqlite workspace, n identical tuples are a semaphore of size n: a blocking <code>in</code> takes one
+and <code>out</code> puts it back, and the owner parks a taker until one lands. The two differ by
+reach. A pool lives in a pipe, so any process holding its descriptor takes a token with no
+owner in the middle; a workspace's tokens are typed, matched by pattern and inspectable, and
+every take goes through the owner. <a href="../dsys/#pool-users">dsys</a> lists both beside the other
+flavors' holders, and the <a href="../runtime/#reactor-workers">reactor's workers</a> take work this way.</p>
+<h3 id="made-on-first-use">Ready on Demand<a class="headerlink" href="#made-on-first-use" title="Permanent link">&para;</a></h3>
+<p>An <a href="../FFI/#up-calls">up-call</a> on a name no engine holds makes a workspace on first
+use, in the first data engine of the build, which is jq. A workspace made this way has no
+handles:</p>
+<pre class="highlight"><code id="made-on-first-use-code-1" class="language-Makefile">SHELL := bash
+# 1
+tally:
+    source amk.sh; amk.ns update tally -- '.n += 1'
+    source amk.sh; amk.ns get tally -- '.n'</code></pre>
+<h2 id="failures">Failures<a class="headerlink" href="#failures" title="Permanent link">&para;</a></h2>
+<p>An operation that fails stops the run at the expansion, as any engine's call does
+(<a href="../FFI/#failures">failures</a>), after the engine's own message, such as
+<code>w.get: jq get exited with status 5</code>. Two nonzero statuses are answers, not failures: jq's
+<code>-e</code> status for a false, null or missing last output, and a <code>--deadline</code> that ran out,
+which answers empty.</p>
+<h2 id="deadlines">Deadlines<a class="headerlink" href="#deadlines" title="Permanent link">&para;</a></h2>
+<p>sqlite has no guest handle, so it takes <code>--deadline ms</code> among its leading options. The
+call reports <code>deadline: &lt;ms&gt; ms</code> on stderr and answers empty, and the workspace keeps its
+state. jq has no check, so a call into it ends only when it returns. A guest bounds its own
+calls with <code>amk.deadline</code>, in <a href="../runtime/#deadlines">the runtime's deadlines</a>.</p>
+<pre class="highlight"><code id="deadlines-code-1" class="language-Makefile">$(sqlite.ns.create w)
+rows := $(w.get --deadline 100 SELECT count(*) AS n FROM big)</code></pre>
+<h2 id="backings">Backings<a class="headerlink" href="#backings" title="Permanent link">&para;</a></h2>
+<p>A backing says where a workspace lives besides the make process. A workspace has at most
+one, declared at <code>create</code>; a repeat must match.</p>
+<table>
+<thead>
+<tr>
+<th>Backing</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run</code></td>
+<td>Default, in-memory, workspace lives in the host process</td>
+</tr>
+<tr>
+<td><code>owned=&lt;path&gt;</code></td>
+<td>File-system backed workspace, loaded at use, flushed after write</td>
+</tr>
+<tr>
+<td><code>shared=&lt;path&gt;</code></td>
+<td>Like owned, but auto reloads on version changes, picking up peer edits</td>
+</tr>
+</tbody>
+</table>
+<p>An engine with <code>open</code> uses the file as its store directly, held alone when owned. Each
+engine reads a backing its own way:</p>
+<table>
+<thead>
+<tr>
+<th>Backing</th>
+<th>jq</th>
+<th>sqlite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>owned=&lt;path&gt;</code></td>
+<td>Loads the file at first use, writes it after every <code>update</code> and <code>load</code></td>
+<td>File <em>is</em> the database, held by this process alone</td>
+</tr>
+<tr>
+<td><code>shared=&lt;path&gt;</code></td>
+<td>File-backed, automatically reloading when version moves</td>
+<td>The file is the database, and owners on one host take turns, each <code>update</code> one transaction</td>
+</tr>
+</tbody>
+</table>
+<p>A sqlite workspace owning its file:</p>
+<pre class="highlight"><code id="backings-code-1" class="language-Makefile">$(sqlite.ns.create edges, owned=edges.db)
+$(edges.update CREATE TABLE IF NOT EXISTS e(a, b))</code></pre>
+<h2 id="graph-workspaces">graph<a class="headerlink" href="#graph-workspaces" title="Permanent link">&para;</a></h2>
+<p>graph is a <a href="../FFI/#stacked-engines">stacked engine</a> of the data variety on <a id="cypher-workspaces"></a><a href="../cypher/#cypher-workspaces">cypher</a>: a
+cypher workspace declared from a JSON document rather than from Cypher. <code>load graph</code>, then
+<code>@graph</code> above a define compiles the document and loads it. After that the workspace is
+cypher's, with its verbs and handles.</p>
+<p>The document is nodes keyed by id and edges by source and target. A node's <code>label</code> is a
+string or a list; every other key is a property. An edge's <code>source</code>, <code>target</code> and <code>type</code>
+name its ends and its relationship type; every other key is a property. Labels, types and
+property keys are identifiers. A bare map with no <code>nodes</code> key is read as the nodes, and a
+key whose value is a list of node ids is an edge type with no properties.</p>
+<pre class="highlight"><code id="graph-workspaces-code-1" class="language-Makefile amk-snippet">load graph
+
+@graph
+define org
+  {"nodes": {"ann": {"label": "Person", "age": 30}, "bo": {"label": "Person", "age": 41}},
+   "edges": [{"source": "ann", "target": "bo", "type": "REPORTS_TO", "since": 2019}]}
+endef
+
+boss := $(org.match (p {id: "ann"})-[:REPORTS_TO]-&gt;(m) RETURN m.id AS id)
+
+# A second document merges in by id; it rides in a variable,
+# since a callform splits inline json at its commas.
+more   := {"nodes": {"cy": {"label": "Person"}}, \
+           "edges": [{"source": "bo", "target": "cy", "type": "REPORTS_TO"}]}
+merged := $(org.update $(graph.compile $(more)))
+doc    := $(graph.dump org)</code></pre>
+<p>The functions <code>load graph</code> adds:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$(graph.compile doc)</code></td>
+<td>The document as SQL calling the cypher function, one merge per set of labels and per edge type, every value a parameter; an update of it merges the document in by id</td>
+</tr>
+<tr>
+<td><code>$(graph.normalize doc)</code></td>
+<td>The document with its sugar expanded and its keys sorted, as dump gives it</td>
+</tr>
+<tr>
+<td><code>$(graph.dump name)</code></td>
+<td>The document back from the graph, through standard Cypher</td>
+</tr>
+<tr>
+<td><code>$(graph.create name[, backing])</code></td>
+<td>A cypher workspace; <code>@graph {owned=path}</code> passes a backing the same way</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/Robot-Wranglers/ape-make/blob/main/demos/graph-org.amk">demos/graph-org.amk</a> declares an org chart as a bare map, merges a second document, and dumps the result.</p>
+<h2 id="trilog-workspaces">trilog<a class="headerlink" href="#trilog-workspaces" title="Permanent link">&para;</a></h2>
+<p>trilog is a Prolog engine whose workspace is one clause database; it is on the
+<a href="../trilog/">trilog page</a>.</p>
+<p>A goal over a workspace <code>family</code>:</p>
+<pre class="highlight"><code id="trilog-workspaces-code-1" class="language-Makefile">pairs := $(family.get grandparent(G, C))</code></pre>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../FFI/#data-engines">The FFI</a>, the verbs and forms every data engine shares.</li>
+<li><a href="../tspace/">tspace</a>, the tuple space built on a sqlite workspace.</li>
+<li><a href="../pool/">Pool</a>, and <a href="#workspace-pools">workspace pools</a> for when a workspace is one.</li>
+<li><a href="../runtime/#tuplespace-reactor">The runtime</a>, where a workspace's owner is the reactor.</li>
+<li><a href="https://en.wikipedia.org/wiki/Jq_(programming_language)">jq</a> and <a href="https://en.wikipedia.org/wiki/SQLite">SQLite</a>, on Wikipedia.</li>
+</ul>
+              
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    
+    <script>function toggle_id(id, link,close="⮝", open="⮟") {
+  const codeBlock = document.getElementById(id);
+  const isHidden = codeBlock.style.display === "none";
+  codeBlock.style.display = isHidden ? "block" : "none";
+  link.textContent = isHidden ? open: close; 
+}
+
+function addImageToHeader(headerId, imgSrc,style="") {
+    if (!imgSrc.endsWith('.svg') && !imgSrc.endsWith('.png')  && !imgSrc.endsWith('.jpg') ) { imgSrc += '.svg'; }
+    // Convert spaces to dashes in header-id
+    const processedHeaderId = headerId.toLowerCase().replace(/\s+/g, '-').replace('?','-');
+    const headers = document.querySelectorAll('h1, h2, h3, h4, h5, h6, h7');
+    // First try exact match (case-insensitive)
+    heading = Array.from(headers).find(h => 
+      h.id && h.id.toLowerCase() === processedHeaderId.toLowerCase()
+    );
+    // If no exact match, try startsWith (case-insensitive)
+    if (!heading) {
+      heading = Array.from(headers).find(h => 
+        h.id && h.id.toLowerCase().startsWith(processedHeaderId.toLowerCase())
+      );
+    }
+    // If startsWith fails, try contains substring (case-insensitive)
+    if (!heading) {
+      heading = Array.from(headers).find(h => 
+        h.id && h.id.toLowerCase().includes(processedHeaderId.toLowerCase())
+      );
+    }
+    // Check if heading was found
+    if (!heading) {
+      console.error(`No header element found matching '${processedHeaderId}'`);
+      return;
+    }
+    // Create and configure the image element
+    // height-only (width stays auto) keeps aspect ratio intact; a small right gap
+    // separates the icon from the heading label (was flush at margin-right:0).
+    const img = Object.assign(document.createElement('img'),
+        {src: imgSrc}, {style: 'height:1em;margin-right:0.35em;vertical-align:middle;'+style});
+    // Insert the image before the first child of the heading
+    heading.insertBefore(img, heading.firstChild);
+}
+
+// addPromptBadge: attach a small pill label to a header by its anchor id, client-side
+// after render.  Because the badge lives in the DOM (never the markdown source) it does
+// NOT leak into the header's slug/#anchor or the ToC.  The badge floats to the far-right
+// of the heading (see .prompt-badge in tkt.css).  Header lookup mirrors
+// addImageToHeader (exact id, then startsWith, then substring; all case-insensitive).
+function addPromptBadge(headerId, label, tooltip) {
+    label = label || 'prompt';
+    tooltip = tooltip || 'promptX';
+    const processedHeaderId = headerId.toLowerCase().replace(/\s+/g, '-').replace('?','-');
+    const headers = document.querySelectorAll('h1, h2, h3, h4, h5, h6, h7');
+    let heading = Array.from(headers).find(h => h.id && h.id.toLowerCase() === processedHeaderId.toLowerCase());
+    if (!heading) { heading = Array.from(headers).find(h => h.id && h.id.toLowerCase().startsWith(processedHeaderId.toLowerCase())); }
+    if (!heading) { heading = Array.from(headers).find(h => h.id && h.id.toLowerCase().includes(processedHeaderId.toLowerCase())); }
+    if (!heading) { console.error(`No header element found matching '${processedHeaderId}'`); return; }
+    // flex row so the header icon, text, and badge share a common bottom edge
+    // (align-items:flex-end); the badge is pushed far-right with margin-left:auto.
+    heading.classList.add('has-prompt-badge');
+    const badge = Object.assign(document.createElement('span'),
+        {className: 'prompt-badge', textContent: label, title: tooltip});
+    heading.appendChild(badge);
+}
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Wait for MkDocs to fully render the page including ToC
+    setTimeout(function() {
+        // (project-source link now lives in breadcrumbs.html as a Tabler
+        //  brand-github icon, alongside the day/night toggle -- no JS injection)
+
+        // renders markdown content in collapsed-includes
+        document.querySelectorAll('div.markdown').forEach(block => { 
+          const markdownText = block.textContent || block.innerText;
+          block.innerHTML = marked.parse(markdownText);
+        });
+      
+        document.querySelectorAll('div.cli_example').forEach(block => { 
+            block.className+=" language-bash language-shell-session";
+            Prism.highlightElement(block); });
+        
+        // First-paint highlight.  Pygments is off (use_pygments:false), so fenced blocks
+        // are `<pre class="highlight"><code class="language-<x>">` -- highlight the <code>,
+        // skipping `.nohighlight`.  (js/theme_extra.js re-highlights authoritatively;
+        // this pass just avoids a flash of raw text.)
+        document.querySelectorAll('pre.highlight code[class*="language-"], div.highlight code[class*="language-"]').forEach(code => {
+            if (!code.classList.contains('nohighlight')) Prism.highlightElement(code); });
+
+        // Snippets render as a ONE-TAB SOLO MIRROR -- the SAME chrome an embed_demo uses
+        // (`code_mirror_solo` > `mirror_tabs` > a single active `mirror_tab` labeled
+        // "Example" > `mirror_pane`), so a snippet reads as a single-tab embed.  No
+        // mirror_src source-link -- an inline snippet has no file outside the docs.
+        // Under use_pygments:false the `snippet` class rides on the <code> (not a wrapper
+        // div), so match that and wrap its <pre>.  (`div.snippet` kept for legacy blocks.)
+        document.querySelectorAll('pre.highlight > code.snippet, div.snippet').forEach(el => {
+            const block = el.matches('code') ? (el.closest('pre') || el) : el;
+            const solo = new DOMParser().parseFromString('<div class="code_mirror code_mirror_solo"><div class="mirror_tabs" role="tablist"><span class="mirror_tab mirror_tab_active" role="tab">Example</span></div><div class="mirror_pane" role="tabpanel"></div></div>','text/html').body.firstChild;
+            block.parentNode.insertBefore(solo, block);
+            solo.querySelector('.mirror_pane').appendChild(block);});
+
+        // Responsive-table wrapping (was RTD theme.js, no longer loaded).  Wrap wide
+        // docutils tables in `.wy-table-responsive` so they scroll horizontally instead of
+        // overflowing; footnote/citation tables get the labelled variants the CSS expects.
+        [['table.docutils:not(.field-list):not(.footnote):not(.citation)', 'wy-table-responsive'],
+         ['table.docutils.footnote', 'wy-table-responsive footnote'],
+         ['table.docutils.citation', 'wy-table-responsive citation']
+        ].forEach(function (pair) {
+          document.querySelectorAll(pair[0]).forEach(function (t) {
+            if (t.closest('.wy-table-responsive')) return;
+            var w = document.createElement('div');
+            w.className = pair[1];
+            t.parentNode.insertBefore(w, t);
+            w.appendChild(t);
+          });
+        });
+
+    }, 100);}); // Small delay to ensure ToC is already processed</script>
+    <script>// Drag-to-resize the left navigation sidebar (desktop only).
+// Persists the chosen width in localStorage; double-click the grip to reset.
+(function () {
+  var MIN = 200, MAX = 640, KEY = 'tkt-sidebar-w';
+  var mq = window.matchMedia('(min-width: 768px)');
+  var root = document.documentElement;
+
+  function setWidth(px) { root.style.setProperty('--tkt-sidebar-w', px + 'px'); }
+
+  function applyStored() {
+    var v = parseInt(localStorage.getItem(KEY), 10);
+    if (v && v >= MIN && v <= MAX) setWidth(v);
+  }
+
+  function init() {
+    var side = document.querySelector('.wy-nav-side');
+    if (!side || side.querySelector('.tkt-sidebar-grip')) return;
+
+    var grip = document.createElement('div');
+    grip.className = 'tkt-sidebar-grip';
+    grip.title = 'Drag to resize · double-click to reset';
+    side.appendChild(grip);
+
+    var dragging = false;
+
+    grip.addEventListener('mousedown', function (e) {
+      if (!mq.matches) return;
+      dragging = true;
+      document.body.classList.add('tkt-sidebar-dragging');
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', function (e) {
+      if (!dragging) return;
+      // sidebar hugs the viewport's left edge, so pointer X == desired width
+      setWidth(Math.min(MAX, Math.max(MIN, e.clientX)));
+    });
+
+    document.addEventListener('mouseup', function () {
+      if (!dragging) return;
+      dragging = false;
+      document.body.classList.remove('tkt-sidebar-dragging');
+      var v = parseInt(getComputedStyle(root).getPropertyValue('--tkt-sidebar-w'), 10);
+      if (v) localStorage.setItem(KEY, v);
+    });
+
+    grip.addEventListener('dblclick', function () {
+      root.style.removeProperty('--tkt-sidebar-w');
+      localStorage.removeItem(KEY);
+    });
+  }
+
+  applyStored();
+  if (document.readyState !== 'loading') init();
+  else document.addEventListener('DOMContentLoaded', init);
+})();</script>
+    <script>/*
+ * Assign 'docutils' class to tables so styling and
+ * JavaScript behavior is applied.  `.quickref` tables opt out -- they carry
+ * their own compact/zebra styling (see css/compose.mk.css).
+ *
+ * https://github.com/mkdocs/mkdocs/issues/2028
+ */
+
+$('div.rst-content table:not(.quickref)').addClass('docutils');
+document.addEventListener('DOMContentLoaded', function() {
+    // Wait for MkDocs to fully render the page including ToC
+    setTimeout(function() {
+
+        // The cmk/makefile Prism grammar now lives in js/prism-cmk.js (loaded first).
+        // Register it here (idempotent) so the authoritative re-highlight below sees it.
+        if (typeof registerCmkGrammar === 'function') { registerCmkGrammar(Prism); }
+        // Grammar-race fix + authoritative highlight pass.  Pygments is now OFF
+        // (mkdocs.yml `pymdownx.highlight: use_pygments:false`), so every fenced block
+        // renders server-side as a RAW `<pre class="highlight"><code class="language-<x>">`
+        // with no token spans -- Prism is the sole highlighter.  Two things still need
+        // this pass: (1) RACE -- theme_base.js runs its own highlight in an earlier
+        // DOMContentLoaded setTimeout, BEFORE the cmk grammar is registered (just above,
+        // via prism-cmk.js), so that first paint lacks the cmk tokens; (2) idempotence -- re-clearing
+        // to plain text then highlighting once guarantees a single, grammar-complete pass.
+        // `.nohighlight` blocks (e.g. the api_docs help dumps) are left verbatim.
+        document.querySelectorAll('code[class*="language-"]').forEach(el => {
+            if (el.classList.contains('nohighlight')) return;
+            el.textContent = el.textContent;
+            Prism.highlightElement(el);
+        });
+
+        const wrapTextNodeWithSpan = (text, classes) => {
+            const span = document.createElement('span');
+            span.textContent = text.nodeValue; 
+            span.className = classes;
+            text.parentNode.replaceChild(span, text); return span; 
+        };
+        document.querySelectorAll('div.highlight:not(.nohighlight) code').forEach(
+            node => {
+            const textNodes = Array
+                .from(node.childNodes)
+                .filter(node => node.nodeType === Node.TEXT_NODE);
+            textNodes.forEach(text=> {
+                if (text.nodeValue.search(/(?:(log|flux))(?:[.])(?:[,])\b/)!=-1){
+                    wrapTextNodeWithSpan(text, "token tkt-fxn")
+                }
+                else if (text.nodeValue.search(/(?<![A-Za-z0-9_.\&])(cat|find|rm|ls|[.]\/compose[.]mk)(?![A-Za-z0-9_.])/)!=-1){
+                    wrapTextNodeWithSpan(text, "token nb")
+                }
+                else { 
+                    //console.log("unrecognized:",text.nodeValue);
+                }
+            })
+        });
+
+        // CMK-lang special glyphs that carry no syntax-highlight token of their own
+        // (ᐉ 🡄 🡆 ⬦ ⬥ ⨖): wrap each occurrence with the `si` special-glyph class
+        // group -- identical to the `line_feed` token's alias (`si punctuation tkt-syntax`).
+        // Done as a post-highlight DOM pass because the custom cmk grammar is registered
+        // AFTER theme_base.js highlights, so those grammar tokens never apply to the embeds
+        // here.  Splits the text node so only the glyph is styled; idempotent (skips a glyph
+        // already inside an `si` span).
+        const CMK_GLYPHS = /(ᐉ|🡄|🡆|⬦|⬥|⨖)/u;
+        document.querySelectorAll(
+            'div.highlight code, div.snippet code, .cli_example, code[class*="language-"]'
+        ).forEach(root => {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+            const hits = [];
+            for (let t; (t = walker.nextNode());) {
+                if (CMK_GLYPHS.test(t.nodeValue) &&
+                    !(t.parentNode.classList && t.parentNode.classList.contains('si'))) {
+                    hits.push(t);
+                }
+            }
+            hits.forEach(t => {
+                const frag = document.createDocumentFragment();
+                t.nodeValue.split(CMK_GLYPHS).forEach((part, i) => {
+                    if (part === '') return;
+                    if (i % 2 === 1) {
+                        const s = document.createElement('span');
+                        s.className = 'token si punctuation tkt-syntax';
+                        s.textContent = part;
+                        frag.appendChild(s);
+                    } else {
+                        frag.appendChild(document.createTextNode(part));
+                    }
+                });
+                t.parentNode.replaceChild(frag, t);
+            });
+        });
+
+        // File-header demo names: a leading `# <name>.cmk:` / `# <name>.mk:` comment (e.g.
+        // `# blockrefs.cmk:`) -- color just the filename yellow.  Post-highlight DOM pass
+        // (custom grammar tokens don't apply to the embeds; cf. the glyph pass above).
+        // Anchored at `^#\s+<name>.<ext>` immediately before a `:`, so description lines and
+        // in-text mentions are left alone.  Splits the text node so only the name is styled;
+        // idempotent (skips a name already wrapped).
+        const DEMO_HDR = /^(#\s+)([\w.+-]+\.(?:cmk|mk))(?=:)/;
+        document.querySelectorAll(
+            'div.highlight code, div.snippet code, .cli_example, code[class*="language-"]'
+        ).forEach(root => {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+            const hits = [];
+            for (let t; (t = walker.nextNode());) {
+                const m = t.nodeValue.match(DEMO_HDR);
+                if (m && !(t.parentNode.classList && t.parentNode.classList.contains('tkt-demo-name'))) {
+                    hits.push([t, m]);
+                }
+            }
+            hits.forEach(([t, m]) => {
+                const frag = document.createDocumentFragment();
+                frag.appendChild(document.createTextNode(m[1]));
+                const s = document.createElement('span');
+                s.className = 'tkt-demo-name';
+                s.textContent = m[2];
+                frag.appendChild(s);
+                frag.appendChild(document.createTextNode(t.nodeValue.slice(m[0].length)));
+                t.parentNode.replaceChild(frag, t);
+            });
+        });
+
+        // (Define-body highlighting is now grammar-driven -- see the `define-block`
+        //  token above.  The old, buggy `span.keyword-define` DOM walk was removed.)
+
+        // Color CONSTANTS: a var-ref whose NAME describes an ANSI color/style (e.g.
+        // `${green}`, `${dim_cyan}`, `${bold_red}`) is rendered IN that color -- a FIXED,
+        // theme-independent map, because a color's meaning ("green") is the same in every
+        // palette (this is the one place a fixed hue is correct).  Post-highlight DOM pass
+        // over the `.token.var-name` spans; inline styles win over the theme.  Names split
+        // on `_`/`.`; `dim_`/`bold_`/`underline_` modifiers stack; unknown names untouched.
+        const CMK_COLORS = { black: '#666', red: '#e06c75', green: '#98c379',
+            yellow: '#e5c07b', blue: '#61afef', magenta: '#c678dd', purple: '#c678dd',
+            cyan: '#56b6c2', white: '#e6e6e6', orange: '#e0a458', grey: '#aaa', gray: '#aaa' };
+        document.querySelectorAll('.token.var-name').forEach(el => {
+            let color = null, bold = false, dim = false, underline = false;
+            el.textContent.toLowerCase().split(/[_.]/).forEach(p => {
+                if (Object.prototype.hasOwnProperty.call(CMK_COLORS, p)) color = CMK_COLORS[p];
+                else if (p === 'bold') bold = true;
+                else if (p === 'dim' || p === 'faint') dim = true;
+                else if (p === 'underline' || p === 'ul') underline = true;
+            });
+            if (!color && !bold && !dim && !underline) return;
+            if (color) el.style.color = color;
+            if (bold) el.style.fontWeight = 'bold';
+            if (dim) el.style.opacity = '0.6';
+            if (underline) el.style.textDecoration = 'underline';
+        });
+
+    }, 100); // Small delay to ensure ToC is already processed
+    })
+
+
+/* (wrapContiguousDefineBlocks / wrapNodesInDefineBlock removed -- they wrapped the
+ * old DOM-walk's `inside_define` spans, which the grammar-driven `define-block` token
+ * now supersedes.  Neither was ever called.) */
+
+/*
+ * Image lightbox.  The `img_link` macro wraps each <img> in an
+ * <a href="<the image>">, so clicking would normally navigate to the raw file.
+ * Instead we show it enlarged in a modal overlay.  Close with the Escape key or
+ * by clicking anywhere outside the image.  Only anchors whose href is an image
+ * file are intercepted, so `img_link(... link=<page>)` (non-image targets) still
+ * navigate normally.  Styling: `#img-modal` in css/compose.mk.css.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+  function isImageHref(href) {
+    return href && /\.(?:png|gif|jpe?g|svg|webp)(?:[?#].*)?$/i.test(href);
+  }
+  var modal = document.createElement('div');
+  modal.id = 'img-modal';
+  var big = document.createElement('img');
+  var caption = document.createElement('div');
+  caption.id = 'img-modal-caption';
+  modal.appendChild(big);
+  modal.appendChild(caption);
+  document.body.appendChild(modal);
+
+  // the trailing image filename from an href, URL-decoded (".../img/docker.png" -> "docker.png")
+  function fileNameFromHref(href) {
+    var path = href.split(/[?#]/)[0].replace(/\/+$/, '');
+    var base = path.substring(path.lastIndexOf('/') + 1);
+    try { base = decodeURIComponent(base); } catch (e) { /* keep raw */ }
+    return base;
+  }
+
+  function close() {
+    modal.classList.remove('open');
+    big.removeAttribute('src');
+    caption.textContent = '';
+  }
+
+  // open: click on an anchor that wraps an <img> and points at an image file
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a');
+    if (!a || !a.querySelector('img') || !isImageHref(a.getAttribute('href'))) {
+      return;
+    }
+    e.preventDefault();
+    big.src = a.href;
+    caption.textContent = fileNameFromHref(a.getAttribute('href'));
+    modal.classList.add('open');
+  });
+
+  // close: click on the backdrop (i.e. anywhere but the image itself)
+  modal.addEventListener('click', function (e) {
+    if (e.target !== big) { close(); }
+  });
+  // close: Escape key
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { close(); }
+  });
+});
+
+
+/*
+ * Give every content table a stable, unique id so they're easy to refer to.
+ * The id is derived from the nearest preceding heading (a table under the
+ * "Families" heading -> id "families-table"), numbered when a heading has more
+ * than one table, with a final de-dup guard.  Tables that already carry an id
+ * are left alone.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+  var content = document.querySelector('.rst-content') || document.body;
+  var nodes = content.querySelectorAll(
+    'h1[id], h2[id], h3[id], h4[id], h5[id], h6[id], table'
+  );
+  var lastHeading = '';
+  var counts = {};
+  nodes.forEach(function (n) {
+    if (n.tagName !== 'TABLE') {
+      if (n.id) { lastHeading = n.id; }
+      return;
+    }
+    if (n.id) { return; }
+    var base = lastHeading ? lastHeading + '-table' : 'table';
+    counts[base] = (counts[base] || 0) + 1;
+    var id = counts[base] > 1 ? base + '-' + counts[base] : base;
+    while (document.getElementById(id)) { id += 'x'; }
+    n.id = id;
+  });
+
+  /* Smarter word-wrap for the families table's macro chips: insert a <wbr> break
+   * opportunity after each dot, so a long dotted name (e.g. compose.import.string)
+   * reflows at its dots instead of overflowing the column.  Chips are plain-text
+   * <code>, so rebuild from textContent (no existing markup to clobber). */
+  content.querySelectorAll('td.macro-list code').forEach(function (c) {
+    if (c.textContent.indexOf('.') !== -1) {
+      c.innerHTML = c.textContent.replace(/\./g, '.<wbr>');
+    }
+  });
+});
+
+
+/*
+ * Sidebar nav code-path annotations.  A parenthetical in a nav title (e.g.
+ * "Typed Exceptions (fault.*)") is wrapped in a <span class="nav-annot"> so ALL
+ * styling stays in CSS (`.nav-annot` in compose.mk.css renders it small / italic /
+ * monospace / bold).  Cheap: one scoped query, a `textContent.indexOf('(')` fast-
+ * skip so the majority of links (no parenthetical) are never touched, and only the
+ * few annotated titles get a minimal node rewrite.  Idempotent -- once wrapped, the
+ * parenthetical lives in the span, not a text node, so a re-run is a no-op.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+  var links = document.querySelectorAll('.wy-menu-vertical a');
+  for (var i = 0; i < links.length; i++) {
+    var a = links[i];
+    if (a.textContent.indexOf('(') === -1) continue;      // fast skip (no parenthetical)
+    for (var n = a.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType !== 3) continue;                     // text nodes only (skip toggles)
+      var m = n.nodeValue.match(/^(.*?)(\([^()]+\))(.*)$/);
+      if (!m) continue;
+      var span = document.createElement('span');
+      span.className = 'nav-annot';
+      span.textContent = m[2];
+      n.nodeValue = m[1];                                 // keep "before" in the text node
+      a.insertBefore(span, n.nextSibling);
+      if (m[3]) a.insertBefore(document.createTextNode(m[3]), span.nextSibling);
+      break;                                              // one parenthetical per title
+    }
+  }
+});
+
+/*
+ * Header permalinks.  Make every id'd heading click-to-permalink: a click updates the
+ * URL hash (so the address bar shows the permalink) and copies the full URL to the
+ * clipboard.  No <a> wrapper, so there's no underline -- just a pointer cursor (set in
+ * compose.mk.css) as the affordance.  Clicks on a real link inside a heading pass through.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+  var content = document.querySelector('.rst-content') || document.body;
+  content.querySelectorAll('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]').forEach(function (h) {
+    h.title = 'Click to copy a permalink to this section';
+    h.addEventListener('click', function (e) {
+      if (e.target.closest('a')) { return; }            // don't hijack real links
+      history.replaceState(null, '', '#' + h.id);        // permalink in the address bar (no jump)
+      var url = location.origin + location.pathname + '#' + h.id;
+      if (navigator.clipboard) { navigator.clipboard.writeText(url).catch(function () {}); }
+      h.classList.add('permalinked');                    // brief visual ack (css fades it)
+      setTimeout(function () { h.classList.remove('permalinked'); }, 900);
+    });
+  });
+});
+
+/*
+ * cli_example copy button.  Park an unobtrusive Tabler clipboard glyph at the top-right of
+ * every `pre.highlight > code.cli_example` block (revealed on hover, styled in compose.mk.css).
+ * A click copies the CLI SEGMENT with the shell prompt removed: every `$`-prefixed line is
+ * kept (prompt stripped) along with its `\`-continuations, and inline OUTPUT lines are dropped,
+ * so the copy pastes straight into a shell.  Ack: swap to a check glyph + `.copied` for ~1.2s.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+  var CLIP = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" /></svg>';
+  var CHECK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>';
+  // keep only shell-command lines: strip the `$ ` prompt, carry `\`-continuations, drop output.
+  function cliText(code) {
+    var lines = code.textContent.replace(/\n+$/, '').split('\n');
+    var out = [], cont = false;
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(/^\s*\$\s?(.*)$/);
+      if (m) { out.push(m[1]); cont = /\\\s*$/.test(m[1]); }
+      else if (cont) { out.push(lines[i]); cont = /\\\s*$/.test(lines[i]); }
+    }
+    return out.length ? out.join('\n') : code.textContent.replace(/\n+$/, '');
+  }
+  document.querySelectorAll('pre.highlight > code.cli_example').forEach(function (code) {
+    var pre = code.parentNode;
+    if (pre.querySelector('.cli-copy-btn')) { return; }        // idempotent
+    if (code.textContent.replace(/\n+$/, '').indexOf('\n') !== -1) { return; }  // one-line examples only
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cli-copy-btn';
+    btn.title = 'Copy command';
+    btn.setAttribute('aria-label', 'Copy command');
+    btn.innerHTML = CLIP;
+    function ack() {
+      btn.innerHTML = CHECK; btn.classList.add('copied'); btn.title = 'Copied';
+      setTimeout(function () {
+        btn.innerHTML = CLIP; btn.classList.remove('copied'); btn.title = 'Copy command';
+      }, 1200);
+    }
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      var text = cliText(code);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ack).catch(function () {});
+      } else {                                                  // legacy fallback
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); ack(); } catch (err) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+});
+
+/*
+ * Code sample permalinks.  Every code sample the render gave an id carries a small pilcrow
+ * link to itself; a click puts the permalink in the address bar and copies it, as a heading does.
+ * An embed's pilcrow comes with its bar, and a link into a collapsed embed opens it.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.rst-content pre.highlight > code[id]').forEach(function (code) {
+    var pre = code.parentNode;
+    if (code.closest('details.code-embed') || pre.querySelector(':scope > .code-corner')) { return; }
+    var corner = document.createElement('span');
+    corner.className = 'code-corner';
+    if (code.classList.contains('amk-snippet')) {
+      var tag = document.createElement('span');
+      tag.className = 'code-tag';
+      tag.title = 'Written in amk-lang; shown, not run as a demo';
+      tag.innerHTML = '<span class="code-tag-lang">amk-lang</span> · snippet';
+      corner.appendChild(tag);
+    }
+    var a = document.createElement('a');
+    a.className = 'code-link';
+    a.href = '#' + code.id;
+    a.title = 'Click to copy a permalink to this code';
+    a.setAttribute('aria-label', 'Permalink to this code');
+    a.textContent = '¶';
+    corner.appendChild(a);
+    pre.appendChild(corner);
+  });
+  document.querySelectorAll('.rst-content a.code-link').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var hash = a.getAttribute('href');
+      history.replaceState(null, '', hash);
+      if (navigator.clipboard) { navigator.clipboard.writeText(location.origin + location.pathname + hash).catch(function () {}); }
+      a.classList.add('copied');
+      setTimeout(function () { a.classList.remove('copied'); }, 900);
+    });
+  });
+  function openEmbed() {
+    var target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var embed = target && target.closest('details.code-embed');
+    if (embed && !embed.open) { embed.open = true; target.scrollIntoView(); }
+  }
+  openEmbed();
+  window.addEventListener('hashchange', openEmbed);
+});
+
+/* Nav-label code symbols.  A sidebar label like "CMK Virtual Machine (__vm__)"
+ * carries a code dotpath/glyph in trailing parens.  Wrap that parenthetical in a
+ * <span class="nav-sym"> so CSS can render it small/tight/muted/mono.  Only wrap
+ * when it LOOKS like code
+ * (contains one of . * _ | /), so prose parentheticals like "(ish)" / "(loadf)"
+ * are left as normal text.  Leaf links only (skip anchors with child elements,
+ * e.g. section toggles). */
+document.addEventListener('DOMContentLoaded', function () {
+  var reSym = /^(.+?\S)\s+(\([^()]*[._*|\/][^()]*\))\s*$/;
+  document.querySelectorAll('.wy-menu-vertical a').forEach(function (a) {
+    if (a.children.length) { return; }
+    var m = a.textContent.match(reSym);
+    if (!m) { return; }
+    a.textContent = m[1];
+    var span = document.createElement('span');
+    span.className = 'nav-sym';
+    span.textContent = m[2];
+    a.appendChild(span);
+  });
+});</script>
+    <script>/*
+ * Sidebar nav controller -- the SOLE authority over the sidebar tree's open/closed
+ * state.  This one file replaces (a) the five stateful handlers that used to live in
+ * theme_extra.js and (b) the nav behaviour of RTD's stock theme.js, which is no longer
+ * loaded.  The design goal is a single source of truth so the tree stops being subtly
+ * wrong: nothing else in the codebase may open or close a nav node.
+ *
+ * State model.  A collapsible row's <li> carries `.current` == "this branch is OPEN".
+ * The server renders `.current` on the active trail (so the current page opens on load);
+ * from then on ONLY this file writes it.  Chapters (the top-level captions) use a
+ * separate `.collapsed` class on their `ul.nav-chapter-items` (opposite polarity, its own
+ * CSS).  Both kinds animate through the SAME height helper and the SAME resting inline
+ * max-height ('' = open / '0px' = closed), so there is one renderer and one mutator path.
+ *
+ * Interaction.  A SINGLE capture-phase click handler on `.wy-menu-vertical` intercepts
+ * every nav click before it can bubble, so there is exactly one place that decides what a
+ * click means (toggle a group, toggle a chapter, scroll to a section, or navigate).
+ */
+(function () {
+  document.addEventListener('DOMContentLoaded', function () {
+    var menu = document.querySelector('.wy-menu-vertical');
+    if (!menu) { return; }
+
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var sc = document.querySelector('.wy-side-scroll');   // the sidebar's own scroll container
+    var here = location.pathname.replace(/\/+$/, '');
+    var armed = false;                          // animate only AFTER first paint (no load jitter)
+    var STORE_SLOT = 'tkt-nav-collapsed-v3';    // remembered chapter COLLAPSES only (unchanged contract)
+    var store;
+    try { store = JSON.parse(localStorage.getItem(STORE_SLOT)) || {}; } catch (e) { store = {}; }
+    function save() { try { localStorage.setItem(STORE_SLOT, JSON.stringify(store)); } catch (e) {} }
+
+    /* A page's first section named as the page itself, such as an Overview under the page
+     * Overview, repeats the row above it, so the tree drops that row; the heading stays. */
+    menu.querySelectorAll('a.current-page').forEach(function (page) {
+      var sub = page.parentElement.querySelector(':scope > ul');
+      var first = sub && sub.querySelector(':scope > li:first-child');
+      var link = first && first.querySelector(':scope > a');
+      if (link && !first.querySelector(':scope > ul') &&
+          link.textContent.trim().toLowerCase() === page.textContent.trim().toLowerCase()) {
+        first.remove();
+        if (!sub.children.length) { sub.remove(); }
+      }
+    });
+
+    /* Inject the expand dot (was RTD's init()).  Prepend a `button.toctree-expand` into
+     * every row <a> that owns a sibling sub-<ul>; the existing CSS renders the ○/● glyph
+     * off `.current`.  Chapters use their own triangle toggle, so skip their lists. */
+    menu.querySelectorAll('ul:not(.simple):not(.nav-chapter-items)').forEach(function (ul) {
+      var a = ul.previousElementSibling;
+      if (a && a.tagName === 'A' && !a.querySelector(':scope > button.toctree-expand')) {
+        var b = document.createElement('button');
+        b.className = 'toctree-expand';
+        b.setAttribute('title', 'Open/close menu');
+        a.insertBefore(b, a.firstChild);
+      }
+    });
+
+    /* Tag every animatable row sub-list `.nav-subtree` (CSS keeps it displayed and gives
+     * it the max-height transition; JS owns the inline height). */
+    menu.querySelectorAll('li > ul').forEach(function (ul) {
+      if (!ul.classList.contains('nav-chapter-items')) { ul.classList.add('nav-subtree'); }
+    });
+
+    function subUl(li) { return li.querySelector(':scope > ul.nav-subtree'); }
+
+    /* ONE renderer.  Drive a box's inline max-height so `.nav-subtree` and
+     * `.nav-chapter-items` glide identically.  Resting state is '' (auto, open) or '0px'
+     * (closed).  animate=false (or reduced-motion) snaps; open ends back at '' so a nested
+     * branch opening later can never be clipped. */
+    function applyHeight(box, open, animate) {
+      if (!box) { return; }
+      if (!animate || reduceMotion.matches) { box.style.maxHeight = open ? '' : '0px'; return; }
+      if (open) {
+        var h = box.scrollHeight;
+        box.style.maxHeight = '0px';
+        box.getBoundingClientRect();                       // flush the start height
+        box.style.maxHeight = h + 'px';
+        var done = function (e) {
+          if (e && e.propertyName !== 'max-height') { return; }
+          box.style.maxHeight = '';                        // auto -> reflows freely
+          box.removeEventListener('transitionend', done);
+        };
+        box.addEventListener('transitionend', done);
+        setTimeout(done, 400);                             // fallback if the event is missed
+      } else {
+        box.style.maxHeight = box.scrollHeight + 'px';
+        box.getBoundingClientRect();
+        box.style.maxHeight = '0px';
+      }
+    }
+
+    /* ---- tree rows ------------------------------------------------------- */
+    function isOpen(li) { return li.classList.contains('current'); }
+    function setOpen(li, open, animate) {
+      if (isOpen(li) === open) { applyHeight(subUl(li), open, false); return; }  // resync height only
+      li.classList.toggle('current', open);
+      var btn = li.querySelector(':scope > a > button.toctree-expand');
+      if (btn) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+      applyHeight(subUl(li), open, animate);
+    }
+
+    /* ---- chapters (separate `.collapsed` polarity + localStorage) -------- */
+    function chapterList(cap) {
+      return menu.querySelector('ul.nav-chapter-items[data-nav-chapter="' + cap.getAttribute('data-nav-chapter') + '"]');
+    }
+    function chapterTitle(cap) {
+      var label = cap.querySelector('.caption-text');
+      return label ? label.textContent : cap.getAttribute('data-nav-chapter');
+    }
+    function setChapter(cap, collapsed, animate, persist) {
+      var list = chapterList(cap);
+      if (!list) { return; }
+      cap.classList.toggle('collapsed', collapsed);
+      list.classList.toggle('collapsed', collapsed);
+      var toggle = cap.querySelector('.nav-chapter-toggle');
+      if (toggle) { toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true'); }
+      applyHeight(list, !collapsed, animate);
+      if (persist) {
+        // Persist COLLAPSES only; an expand reverts to the server default on the next page.
+        if (collapsed) { store[chapterTitle(cap)] = true; } else { delete store[chapterTitle(cap)]; }
+        save();
+      }
+    }
+    function toggleChapter(cap) { setChapter(cap, !cap.classList.contains('collapsed'), true, true); }
+
+    // Restore remembered chapter collapses over the server default (active chapter forced open).
+    menu.querySelectorAll('p.caption.nav-chapter').forEach(function (cap) {
+      try {
+        var list = chapterList(cap);
+        if (!list) { return; }
+        if (list.classList.contains('current')) {
+          delete store[chapterTitle(cap)];                 // active chapter: honor the server, forget memory
+        } else if (Object.prototype.hasOwnProperty.call(store, chapterTitle(cap))) {
+          setChapter(cap, !!store[chapterTitle(cap)], false, false);
+        } else {
+          setChapter(cap, cap.classList.contains('collapsed'), false, false);  // reconcile inline height
+        }
+      } catch (e) { /* one bad chapter must not abort the rest */ }
+    });
+
+    /* Initial row reconciliation: height follows the server-rendered `.current`, instant
+     * (we are still inside `.nav-init`, transitions off). */
+    menu.querySelectorAll('li > ul.nav-subtree').forEach(function (ul) {
+      applyHeight(ul, ul.parentElement.classList.contains('current'), false);
+    });
+
+    /* ---- scroll + flash a same-page section (was the section-scroll handler) --- */
+    function samePageHash(a) {
+      try {
+        var u = new URL(a.href, location.href);
+        return (u.pathname.replace(/\/+$/, '') === here && u.hash) ? u.hash : '';
+      } catch (e) { return ''; }
+    }
+    function selfNoHash(a) {                                // the ACTIVE page's own link
+      try {
+        var u = new URL(a.href, location.href);
+        return (!u.hash || u.hash === '#') && u.pathname.replace(/\/+$/, '') === here;
+      } catch (e) { return false; }
+    }
+    function closeMobile() {
+      var shift = document.querySelector("[data-toggle='wy-nav-shift']");
+      if (shift) { shift.classList.remove('shift'); }
+    }
+    function scrollFlash(hash) {
+      var target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (!target) { return false; }
+      closeMobile();
+      target.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+      if (history.pushState) { history.pushState(null, '', hash); }
+      select(sectionLink(hash));
+      target.classList.remove('nav-target');
+      void target.offsetWidth;                             // restart the flash on a repeat click
+      target.classList.add('nav-target');
+      return true;
+    }
+
+    /* Recenter the SIDEBAR (not the page) so a label -- and the block about to expand below
+     * it -- comes into view, GENTLY.  Only moves when the label is above the fold or the
+     * expanded content would run past the bottom, so an already-visible row never jumps
+     * (that pop was the "jitter").  Reads the label rect (stable: it sits ABOVE its own
+     * sub-list, so it doesn't move as the list grows) and the sub-list's full height, so the
+     * target is correct even mid-expansion; `padding-bottom:50vh` (CSS) guarantees room.
+     * The browser clamps the scroll and animates it. */
+    function navScroll(a, extraBelow, smooth) {
+      if (!sc || !a) { return; }
+      var cr = sc.getBoundingClientRect(), ar = a.getBoundingClientRect();
+      var need = (ar.top < cr.top + 4) || (ar.bottom + extraBelow > cr.bottom - 4);
+      if (!need) { return; }
+      var target = Math.max(0, sc.scrollTop + (ar.top - cr.top) - sc.clientHeight * 0.3);
+      if (Math.abs(target - sc.scrollTop) < 2) { return; }
+      sc.scrollTo({ top: target, behavior: (smooth && !reduceMotion.matches) ? 'smooth' : 'auto' });
+    }
+    function navScrollOpen(li) {                            // recenter after a user expands `li`
+      var ul = subUl(li);
+      navScroll(li.querySelector(':scope > a'), ul ? ul.scrollHeight : 0, true);
+    }
+
+    /* ---- deep-link branch reveal (load + hashchange) --------------------
+     * Open the whole trail down to the hash target so a fragment link never lands on a
+     * clamped sub-list.  Marks it owns carry `data-hash-open` and are cleared before each
+     * re-sync so only the active branch stays force-open; RTD's page-level `.current` (the
+     * toctree-l1 row) is never disturbed. */
+    function navLink(hash) {
+      var found = null;
+      menu.querySelectorAll('a.reference.internal').forEach(function (a) {
+        if (found) { return; }
+        try {
+          var u = new URL(a.href, location.href);
+          if (u.hash === hash && u.pathname.replace(/\/+$/, '') === here) { found = a; }
+        } catch (e) { /* skip unparseable href */ }
+      });
+      return found;
+    }
+    function sectionLink(hash) {
+      if (!hash || hash === '#') { return null; }
+      var link = navLink(hash);
+      if (!link) {
+        // an alias id or a heading below the nav's depth opens the nearest heading at or before it that the nav lists
+        var target = document.getElementById(decodeURIComponent(hash.slice(1)));
+        var heads = Array.prototype.slice.call(document.querySelectorAll('.rst-content h1[id], .rst-content h2[id], .rst-content h3[id], .rst-content h4[id], .rst-content h5[id], .rst-content h6[id]'));
+        var at = target ? heads.findIndex(function (h) {
+          return h.contains(target) || !!(target.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }) : -1;
+        for (var i = at; i >= 0 && !link; i--) { link = navLink('#' + heads[i].id); }
+      }
+      return link;
+    }
+    /* The selection accent sits on the section the address names, else on the page. */
+    var pageLink = menu.querySelector('a.current-page');
+    function select(link) {
+      menu.querySelectorAll('a.current-section').forEach(function (a) { a.classList.remove('current-section'); });
+      if (!pageLink) { return; }
+      pageLink.classList.toggle('current-page', !link);
+      if (link) { link.classList.add('current-section'); }
+    }
+    function openTrail(animate) {
+      menu.querySelectorAll('li[data-hash-open]').forEach(function (li) {
+        li.removeAttribute('data-hash-open');
+        if (!li.classList.contains('toctree-l1')) { setOpen(li, false, animate); }
+      });
+      var link = sectionLink(location.hash);
+      select(link);
+      if (!link) { return; }
+      var li = link.closest('li');
+      while (li && !li.classList.contains('toctree-l1')) {
+        setOpen(li, true, animate);
+        li.setAttribute('data-hash-open', '');
+        li = li.parentElement ? li.parentElement.closest('li') : null;
+      }
+    }
+    openTrail(false);
+    window.addEventListener('hashchange', function () { openTrail(armed); });
+
+    /* ---- THE single interaction handler (capture phase) ------------------
+     * Capture runs before any bubbling listener, so calling stopPropagation here fully
+     * preempts anything else (there is nothing else now, but it also stops accidental
+     * double-handling).  Each branch decides one thing and returns. */
+    menu.addEventListener('click', function (e) {
+      var dot = e.target.closest('button.toctree-expand');
+      if (dot) {                                           // the ○/● dot: pure toggle
+        e.preventDefault(); e.stopPropagation();
+        var dli = dot.closest('li');
+        if (dli) {
+          var willOpen = !isOpen(dli);
+          setOpen(dli, willOpen, true);
+          if (willOpen) { navScrollOpen(dli); }            // glide the expanded branch into view
+        }
+        return;
+      }
+      var cap = e.target.closest('p.caption.nav-chapter');
+      if (cap) {                                           // chapter caption: toggle its list
+        e.preventDefault(); e.stopPropagation();
+        // a chapter's title, or the arrow of a collapsed chapter, opens its first page, which lands expanded; the arrow of an open chapter collapses it
+        var onArrow = !!e.target.closest('.nav-chapter-toggle');
+        if (cap.dataset.href && (!onArrow || cap.classList.contains('collapsed'))) { location.href = cap.dataset.href; return; }
+        toggleChapter(cap);
+        return;
+      }
+      var a = e.target.closest('a');
+      if (!a || !menu.contains(a)) { return; }
+      var li = a.closest('li');
+      var group = li && subUl(li);
+      var hash = samePageHash(a);
+      var inPage = !!hash || selfNoHash(a);                // belongs to the current page's tree
+
+      if (group && inPage) {                               // a group row on this page: symmetric toggle
+        e.preventDefault(); e.stopPropagation();
+        var wasOpen = isOpen(li);
+        setOpen(li, !wasOpen, true);
+        if (!wasOpen) {
+          if (hash) { scrollFlash(hash); }                 // page content -> the section heading
+          navScrollOpen(li);                               // sidebar -> glide the expanded branch in
+        }
+        return;
+      }
+      if (hash) {                                          // a leaf section on this page: scroll
+        if (scrollFlash(hash)) { e.preventDefault(); e.stopPropagation(); }
+        return;
+      }
+      closeMobile();                                       // cross-page leaf/parent: let it navigate
+    }, true);
+
+    /* Arm animations after the first paint and drop the `.nav-init` transition guard, so the
+     * load-time reconciliation above stays instant and only USER toggles from here on glide. */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        armed = true;
+        var side = document.querySelector('.wy-nav-side.nav-init');
+        if (side) { side.classList.remove('nav-init'); }
+        // Reveal the active item -- the nicety RTD's neutered reset() used to provide -- but
+        // as a GENTLE glide (gated: no motion if it's already visible) instead of a pop.
+        var act = menu.querySelector('a.current-section') || menu.querySelector('a.current-page') || menu.querySelector('li.current > a');
+        if (act) {
+          var ali = act.closest('li'), aul = ali && subUl(ali);
+          navScroll(act, (aul && ali.classList.contains('current')) ? aul.scrollHeight : 0, true);
+        }
+      });
+    });
+  });
+
+  /* Mobile hamburger (was RTD's wy-nav-top handler).  Bound on the document because the
+   * toggle lives OUTSIDE `.wy-menu-vertical`; toggles the sidebar shift.  A click outside
+   * the open sidebar closes it, since the sidebar covers its toggles. */
+  document.addEventListener('click', function (e) {
+    var shift = document.querySelector("[data-toggle='wy-nav-shift']");
+    if (!shift) { return; }
+    if (e.target.closest("[data-toggle='wy-nav-top']")) { shift.classList.toggle('shift'); }
+    else if (!e.target.closest('.wy-nav-side')) { shift.classList.remove('shift'); }
+  });
+
+  /* The breadcrumb's page contents: its button toggles the list, and a pick, a click elsewhere or Escape closes it. */
+  function crumbToc(open) {
+    var toc = document.querySelector('.crumb-toc');
+    var button = document.querySelector("[data-toggle='crumb-toc']");
+    if (!toc || !button) { return; }
+    toc.hidden = !open;
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  document.addEventListener('click', function (e) {
+    var toc = document.querySelector('.crumb-toc');
+    if (!toc) { return; }
+    if (e.target.closest("[data-toggle='crumb-toc']")) { crumbToc(toc.hidden); }
+    else if (e.target.closest('.crumb-toc a') || !e.target.closest('.crumb-toc')) { crumbToc(false); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { crumbToc(false); }
+  });
+})();</script>
+    <script>/**
+ * marked v4.3.0 - a markdown parser
+ * Copyright (c) 2011-2023, Christopher Jeffrey. (MIT Licensed)
+ * https://github.com/markedjs/marked
+ */
+!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define(["exports"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).marked={})}(this,function(r){"use strict";function i(e,t){for(var u=0;u<t.length;u++){var n=t[u];n.enumerable=n.enumerable||!1,n.configurable=!0,"value"in n&&(n.writable=!0),Object.defineProperty(e,function(e){e=function(e,t){if("object"!=typeof e||null===e)return e;var u=e[Symbol.toPrimitive];if(void 0===u)return("string"===t?String:Number)(e);u=u.call(e,t||"default");if("object"!=typeof u)return u;throw new TypeError("@@toPrimitive must return a primitive value.")}(e,"string");return"symbol"==typeof e?e:String(e)}(n.key),n)}}function F(){return(F=Object.assign?Object.assign.bind():function(e){for(var t=1;t<arguments.length;t++){var u,n=arguments[t];for(u in n)Object.prototype.hasOwnProperty.call(n,u)&&(e[u]=n[u])}return e}).apply(this,arguments)}function s(e,t){(null==t||t>e.length)&&(t=e.length);for(var u=0,n=new Array(t);u<t;u++)n[u]=e[u];return n}function D(e,t){var u,n="undefined"!=typeof Symbol&&e[Symbol.iterator]||e["@@iterator"];if(n)return(n=n.call(e)).next.bind(n);if(Array.isArray(e)||(n=function(e,t){var u;if(e)return"string"==typeof e?s(e,t):"Map"===(u="Object"===(u=Object.prototype.toString.call(e).slice(8,-1))&&e.constructor?e.constructor.name:u)||"Set"===u?Array.from(e):"Arguments"===u||/^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(u)?s(e,t):void 0}(e))||t&&e&&"number"==typeof e.length)return n&&(e=n),u=0,function(){return u>=e.length?{done:!0}:{done:!1,value:e[u++]}};throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}function e(){return{async:!1,baseUrl:null,breaks:!1,extensions:null,gfm:!0,headerIds:!0,headerPrefix:"",highlight:null,hooks:null,langPrefix:"language-",mangle:!0,pedantic:!1,renderer:null,sanitize:!1,sanitizer:null,silent:!1,smartypants:!1,tokenizer:null,walkTokens:null,xhtml:!1}}r.defaults=e();function u(e){return t[e]}var n=/[&<>"']/,l=new RegExp(n.source,"g"),o=/[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/,a=new RegExp(o.source,"g"),t={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};function A(e,t){if(t){if(n.test(e))return e.replace(l,u)}else if(o.test(e))return e.replace(a,u);return e}var c=/&(#(?:\d+)|(?:#x[0-9A-Fa-f]+)|(?:\w+));?/gi;function x(e){return e.replace(c,function(e,t){return"colon"===(t=t.toLowerCase())?":":"#"===t.charAt(0)?"x"===t.charAt(1)?String.fromCharCode(parseInt(t.substring(2),16)):String.fromCharCode(+t.substring(1)):""})}var h=/(^|[^\[])\^/g;function p(u,e){u="string"==typeof u?u:u.source,e=e||"";var n={replace:function(e,t){return t=(t=t.source||t).replace(h,"$1"),u=u.replace(e,t),n},getRegex:function(){return new RegExp(u,e)}};return n}var Z=/[^\w:]/g,O=/^$|^[a-z][a-z0-9+.-]*:|^[?#]/i;function f(e,t,u){if(e){try{n=decodeURIComponent(x(u)).replace(Z,"").toLowerCase()}catch(e){return null}if(0===n.indexOf("javascript:")||0===n.indexOf("vbscript:")||0===n.indexOf("data:"))return null}var n;t&&!O.test(u)&&(e=u,g[" "+(n=t)]||(q.test(n)?g[" "+n]=n+"/":g[" "+n]=C(n,"/",!0)),t=-1===(n=g[" "+n]).indexOf(":"),u="//"===e.substring(0,2)?t?e:n.replace(j,"$1")+e:"/"===e.charAt(0)?t?e:n.replace(P,"$1")+e:n+e);try{u=encodeURI(u).replace(/%25/g,"%")}catch(e){return null}return u}var g={},q=/^[^:]+:\/*[^/]*$/,j=/^([^:]+:)[\s\S]*$/,P=/^([^:]+:\/*[^/]*)[\s\S]*$/;var k={exec:function(){}};function d(e,t){var u=e.replace(/\|/g,function(e,t,u){for(var n=!1,r=t;0<=--r&&"\\"===u[r];)n=!n;return n?"|":" |"}).split(/ \|/),n=0;if(u[0].trim()||u.shift(),0<u.length&&!u[u.length-1].trim()&&u.pop(),u.length>t)u.splice(t);else for(;u.length<t;)u.push("");for(;n<u.length;n++)u[n]=u[n].trim().replace(/\\\|/g,"|");return u}function C(e,t,u){var n=e.length;if(0===n)return"";for(var r=0;r<n;){var i=e.charAt(n-r-1);if((i!==t||u)&&(i===t||!u))break;r++}return e.slice(0,n-r)}function E(e,t){if(t<1)return"";for(var u="";1<t;)1&t&&(u+=e),t>>=1,e+=e;return u+e}function m(e,t,u,n){var r=t.href,t=t.title?A(t.title):null,i=e[1].replace(/\\([\[\]])/g,"$1");return"!"!==e[0].charAt(0)?(n.state.inLink=!0,e={type:"link",raw:u,href:r,title:t,text:i,tokens:n.inlineTokens(i)},n.state.inLink=!1,e):{type:"image",raw:u,href:r,title:t,text:A(i)}}var b=function(){function e(e){this.options=e||r.defaults}var t=e.prototype;return t.space=function(e){e=this.rules.block.newline.exec(e);if(e&&0<e[0].length)return{type:"space",raw:e[0]}},t.code=function(e){var t,e=this.rules.block.code.exec(e);if(e)return t=e[0].replace(/^ {1,4}/gm,""),{type:"code",raw:e[0],codeBlockStyle:"indented",text:this.options.pedantic?t:C(t,"\n")}},t.fences=function(e){var t,u,n,r,e=this.rules.block.fences.exec(e);if(e)return t=e[0],u=t,n=e[3]||"",u=null===(u=t.match(/^(\s+)(?:```)/))?n:(r=u[1],n.split("\n").map(function(e){var t=e.match(/^\s+/);return null!==t&&t[0].length>=r.length?e.slice(r.length):e}).join("\n")),{type:"code",raw:t,lang:e[2]&&e[2].trim().replace(this.rules.inline._escapes,"$1"),text:u}},t.heading=function(e){var t,u,e=this.rules.block.heading.exec(e);if(e)return t=e[2].trim(),/#$/.test(t)&&(u=C(t,"#"),!this.options.pedantic&&u&&!/ $/.test(u)||(t=u.trim())),{type:"heading",raw:e[0],depth:e[1].length,text:t,tokens:this.lexer.inline(t)}},t.hr=function(e){e=this.rules.block.hr.exec(e);if(e)return{type:"hr",raw:e[0]}},t.blockquote=function(e){var t,u,n,e=this.rules.block.blockquote.exec(e);if(e)return t=e[0].replace(/^ *>[ \t]?/gm,""),u=this.lexer.state.top,this.lexer.state.top=!0,n=this.lexer.blockTokens(t),this.lexer.state.top=u,{type:"blockquote",raw:e[0],tokens:n,text:t}},t.list=function(e){var t=this.rules.block.list.exec(e);if(t){var u,n,r,i,s,l,o,a,D,c,h,p=1<(g=t[1].trim()).length,f={type:"list",raw:"",ordered:p,start:p?+g.slice(0,-1):"",loose:!1,items:[]},g=p?"\\d{1,9}\\"+g.slice(-1):"\\"+g;this.options.pedantic&&(g=p?g:"[*+-]");for(var F=new RegExp("^( {0,3}"+g+")((?:[\t ][^\\n]*)?(?:\\n|$))");e&&(h=!1,t=F.exec(e))&&!this.rules.block.hr.test(e);){if(u=t[0],e=e.substring(u.length),o=t[2].split("\n",1)[0].replace(/^\t+/,function(e){return" ".repeat(3*e.length)}),a=e.split("\n",1)[0],this.options.pedantic?(i=2,c=o.trimLeft()):(i=t[2].search(/[^ ]/),c=o.slice(i=4<i?1:i),i+=t[1].length),s=!1,!o&&/^ *$/.test(a)&&(u+=a+"\n",e=e.substring(a.length+1),h=!0),!h)for(var A=new RegExp("^ {0,"+Math.min(3,i-1)+"}(?:[*+-]|\\d{1,9}[.)])((?:[ \t][^\\n]*)?(?:\\n|$))"),k=new RegExp("^ {0,"+Math.min(3,i-1)+"}((?:- *){3,}|(?:_ *){3,}|(?:\\* *){3,})(?:\\n+|$)"),d=new RegExp("^ {0,"+Math.min(3,i-1)+"}(?:```|~~~)"),C=new RegExp("^ {0,"+Math.min(3,i-1)+"}#");e&&(a=D=e.split("\n",1)[0],this.options.pedantic&&(a=a.replace(/^ {1,4}(?=( {4})*[^ ])/g,"  ")),!d.test(a))&&!C.test(a)&&!A.test(a)&&!k.test(e);){if(a.search(/[^ ]/)>=i||!a.trim())c+="\n"+a.slice(i);else{if(s)break;if(4<=o.search(/[^ ]/))break;if(d.test(o))break;if(C.test(o))break;if(k.test(o))break;c+="\n"+a}s||a.trim()||(s=!0),u+=D+"\n",e=e.substring(D.length+1),o=a.slice(i)}f.loose||(l?f.loose=!0:/\n *\n *$/.test(u)&&(l=!0)),this.options.gfm&&(n=/^\[[ xX]\] /.exec(c))&&(r="[ ] "!==n[0],c=c.replace(/^\[[ xX]\] +/,"")),f.items.push({type:"list_item",raw:u,task:!!n,checked:r,loose:!1,text:c}),f.raw+=u}f.items[f.items.length-1].raw=u.trimRight(),f.items[f.items.length-1].text=c.trimRight(),f.raw=f.raw.trimRight();for(var E,x=f.items.length,m=0;m<x;m++)this.lexer.state.top=!1,f.items[m].tokens=this.lexer.blockTokens(f.items[m].text,[]),f.loose||(E=0<(E=f.items[m].tokens.filter(function(e){return"space"===e.type})).length&&E.some(function(e){return/\n.*\n/.test(e.raw)}),f.loose=E);if(f.loose)for(m=0;m<x;m++)f.items[m].loose=!0;return f}},t.html=function(e){var t,e=this.rules.block.html.exec(e);if(e)return t={type:"html",raw:e[0],pre:!this.options.sanitizer&&("pre"===e[1]||"script"===e[1]||"style"===e[1]),text:e[0]},this.options.sanitize&&(e=this.options.sanitizer?this.options.sanitizer(e[0]):A(e[0]),t.type="paragraph",t.text=e,t.tokens=this.lexer.inline(e)),t},t.def=function(e){var t,u,n,e=this.rules.block.def.exec(e);if(e)return t=e[1].toLowerCase().replace(/\s+/g," "),u=e[2]?e[2].replace(/^<(.*)>$/,"$1").replace(this.rules.inline._escapes,"$1"):"",n=e[3]&&e[3].substring(1,e[3].length-1).replace(this.rules.inline._escapes,"$1"),{type:"def",tag:t,raw:e[0],href:u,title:n}},t.table=function(e){e=this.rules.block.table.exec(e);if(e){var t={type:"table",header:d(e[1]).map(function(e){return{text:e}}),align:e[2].replace(/^ *|\| *$/g,"").split(/ *\| */),rows:e[3]&&e[3].trim()?e[3].replace(/\n[ \t]*$/,"").split("\n"):[]};if(t.header.length===t.align.length){t.raw=e[0];for(var u,n,r,i=t.align.length,s=0;s<i;s++)/^ *-+: *$/.test(t.align[s])?t.align[s]="right":/^ *:-+: *$/.test(t.align[s])?t.align[s]="center":/^ *:-+ *$/.test(t.align[s])?t.align[s]="left":t.align[s]=null;for(i=t.rows.length,s=0;s<i;s++)t.rows[s]=d(t.rows[s],t.header.length).map(function(e){return{text:e}});for(i=t.header.length,u=0;u<i;u++)t.header[u].tokens=this.lexer.inline(t.header[u].text);for(i=t.rows.length,u=0;u<i;u++)for(r=t.rows[u],n=0;n<r.length;n++)r[n].tokens=this.lexer.inline(r[n].text);return t}}},t.lheading=function(e){e=this.rules.block.lheading.exec(e);if(e)return{type:"heading",raw:e[0],depth:"="===e[2].charAt(0)?1:2,text:e[1],tokens:this.lexer.inline(e[1])}},t.paragraph=function(e){var t,e=this.rules.block.paragraph.exec(e);if(e)return t="\n"===e[1].charAt(e[1].length-1)?e[1].slice(0,-1):e[1],{type:"paragraph",raw:e[0],text:t,tokens:this.lexer.inline(t)}},t.text=function(e){e=this.rules.block.text.exec(e);if(e)return{type:"text",raw:e[0],text:e[0],tokens:this.lexer.inline(e[0])}},t.escape=function(e){e=this.rules.inline.escape.exec(e);if(e)return{type:"escape",raw:e[0],text:A(e[1])}},t.tag=function(e){e=this.rules.inline.tag.exec(e);if(e)return!this.lexer.state.inLink&&/^<a /i.test(e[0])?this.lexer.state.inLink=!0:this.lexer.state.inLink&&/^<\/a>/i.test(e[0])&&(this.lexer.state.inLink=!1),!this.lexer.state.inRawBlock&&/^<(pre|code|kbd|script)(\s|>)/i.test(e[0])?this.lexer.state.inRawBlock=!0:this.lexer.state.inRawBlock&&/^<\/(pre|code|kbd|script)(\s|>)/i.test(e[0])&&(this.lexer.state.inRawBlock=!1),{type:this.options.sanitize?"text":"html",raw:e[0],inLink:this.lexer.state.inLink,inRawBlock:this.lexer.state.inRawBlock,text:this.options.sanitize?this.options.sanitizer?this.options.sanitizer(e[0]):A(e[0]):e[0]}},t.link=function(e){e=this.rules.inline.link.exec(e);if(e){var t=e[2].trim();if(!this.options.pedantic&&/^</.test(t)){if(!/>$/.test(t))return;var u=C(t.slice(0,-1),"\\");if((t.length-u.length)%2==0)return}else{u=function(e,t){if(-1!==e.indexOf(t[1]))for(var u=e.length,n=0,r=0;r<u;r++)if("\\"===e[r])r++;else if(e[r]===t[0])n++;else if(e[r]===t[1]&&--n<0)return r;return-1}(e[2],"()");-1<u&&(r=(0===e[0].indexOf("!")?5:4)+e[1].length+u,e[2]=e[2].substring(0,u),e[0]=e[0].substring(0,r).trim(),e[3]="")}var n,u=e[2],r="";return this.options.pedantic?(n=/^([^'"]*[^\s])\s+(['"])(.*)\2/.exec(u))&&(u=n[1],r=n[3]):r=e[3]?e[3].slice(1,-1):"",u=u.trim(),m(e,{href:(u=/^</.test(u)?this.options.pedantic&&!/>$/.test(t)?u.slice(1):u.slice(1,-1):u)&&u.replace(this.rules.inline._escapes,"$1"),title:r&&r.replace(this.rules.inline._escapes,"$1")},e[0],this.lexer)}},t.reflink=function(e,t){var u;if(u=(u=this.rules.inline.reflink.exec(e))||this.rules.inline.nolink.exec(e))return(e=t[(e=(u[2]||u[1]).replace(/\s+/g," ")).toLowerCase()])?m(u,e,u[0],this.lexer):{type:"text",raw:t=u[0].charAt(0),text:t}},t.emStrong=function(e,t,u){void 0===u&&(u="");var n=this.rules.inline.emStrong.lDelim.exec(e);if(n&&(!n[3]||!u.match(/(?:[0-9A-Za-z\xAA\xB2\xB3\xB5\xB9\xBA\xBC-\xBE\xC0-\xD6\xD8-\xF6\xF8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0370-\u0374\u0376\u0377\u037A-\u037D\u037F\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u052F\u0531-\u0556\u0559\u0560-\u0588\u05D0-\u05EA\u05EF-\u05F2\u0620-\u064A\u0660-\u0669\u066E\u066F\u0671-\u06D3\u06D5\u06E5\u06E6\u06EE-\u06FC\u06FF\u0710\u0712-\u072F\u074D-\u07A5\u07B1\u07C0-\u07EA\u07F4\u07F5\u07FA\u0800-\u0815\u081A\u0824\u0828\u0840-\u0858\u0860-\u086A\u0870-\u0887\u0889-\u088E\u08A0-\u08C9\u0904-\u0939\u093D\u0950\u0958-\u0961\u0966-\u096F\u0971-\u0980\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BD\u09CE\u09DC\u09DD\u09DF-\u09E1\u09E6-\u09F1\u09F4-\u09F9\u09FC\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A59-\u0A5C\u0A5E\u0A66-\u0A6F\u0A72-\u0A74\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABD\u0AD0\u0AE0\u0AE1\u0AE6-\u0AEF\u0AF9\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D\u0B5C\u0B5D\u0B5F-\u0B61\u0B66-\u0B6F\u0B71-\u0B77\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BD0\u0BE6-\u0BF2\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C39\u0C3D\u0C58-\u0C5A\u0C5D\u0C60\u0C61\u0C66-\u0C6F\u0C78-\u0C7E\u0C80\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD\u0CDD\u0CDE\u0CE0\u0CE1\u0CE6-\u0CEF\u0CF1\u0CF2\u0D04-\u0D0C\u0D0E-\u0D10\u0D12-\u0D3A\u0D3D\u0D4E\u0D54-\u0D56\u0D58-\u0D61\u0D66-\u0D78\u0D7A-\u0D7F\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0DE6-\u0DEF\u0E01-\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E50-\u0E59\u0E81\u0E82\u0E84\u0E86-\u0E8A\u0E8C-\u0EA3\u0EA5\u0EA7-\u0EB0\u0EB2\u0EB3\u0EBD\u0EC0-\u0EC4\u0EC6\u0ED0-\u0ED9\u0EDC-\u0EDF\u0F00\u0F20-\u0F33\u0F40-\u0F47\u0F49-\u0F6C\u0F88-\u0F8C\u1000-\u102A\u103F-\u1049\u1050-\u1055\u105A-\u105D\u1061\u1065\u1066\u106E-\u1070\u1075-\u1081\u108E\u1090-\u1099\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u1369-\u137C\u1380-\u138F\u13A0-\u13F5\u13F8-\u13FD\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16EE-\u16F8\u1700-\u1711\u171F-\u1731\u1740-\u1751\u1760-\u176C\u176E-\u1770\u1780-\u17B3\u17D7\u17DC\u17E0-\u17E9\u17F0-\u17F9\u1810-\u1819\u1820-\u1878\u1880-\u1884\u1887-\u18A8\u18AA\u18B0-\u18F5\u1900-\u191E\u1946-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u19D0-\u19DA\u1A00-\u1A16\u1A20-\u1A54\u1A80-\u1A89\u1A90-\u1A99\u1AA7\u1B05-\u1B33\u1B45-\u1B4C\u1B50-\u1B59\u1B83-\u1BA0\u1BAE-\u1BE5\u1C00-\u1C23\u1C40-\u1C49\u1C4D-\u1C7D\u1C80-\u1C88\u1C90-\u1CBA\u1CBD-\u1CBF\u1CE9-\u1CEC\u1CEE-\u1CF3\u1CF5\u1CF6\u1CFA\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2070\u2071\u2074-\u2079\u207F-\u2089\u2090-\u209C\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2150-\u2189\u2460-\u249B\u24EA-\u24FF\u2776-\u2793\u2C00-\u2CE4\u2CEB-\u2CEE\u2CF2\u2CF3\u2CFD\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2E2F\u3005-\u3007\u3021-\u3029\u3031-\u3035\u3038-\u303C\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312F\u3131-\u318E\u3192-\u3195\u31A0-\u31BF\u31F0-\u31FF\u3220-\u3229\u3248-\u324F\u3251-\u325F\u3280-\u3289\u32B1-\u32BF\u3400-\u4DBF\u4E00-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA62B\uA640-\uA66E\uA67F-\uA69D\uA6A0-\uA6EF\uA717-\uA71F\uA722-\uA788\uA78B-\uA7CA\uA7D0\uA7D1\uA7D3\uA7D5-\uA7D9\uA7F2-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA822\uA830-\uA835\uA840-\uA873\uA882-\uA8B3\uA8D0-\uA8D9\uA8F2-\uA8F7\uA8FB\uA8FD\uA8FE\uA900-\uA925\uA930-\uA946\uA960-\uA97C\uA984-\uA9B2\uA9CF-\uA9D9\uA9E0-\uA9E4\uA9E6-\uA9FE\uAA00-\uAA28\uAA40-\uAA42\uAA44-\uAA4B\uAA50-\uAA59\uAA60-\uAA76\uAA7A\uAA7E-\uAAAF\uAAB1\uAAB5\uAAB6\uAAB9-\uAABD\uAAC0\uAAC2\uAADB-\uAADD\uAAE0-\uAAEA\uAAF2-\uAAF4\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uAB30-\uAB5A\uAB5C-\uAB69\uAB70-\uABE2\uABF0-\uABF9\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D\uFB1F-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE70-\uFE74\uFE76-\uFEFC\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC]|\uD800[\uDC00-\uDC0B\uDC0D-\uDC26\uDC28-\uDC3A\uDC3C\uDC3D\uDC3F-\uDC4D\uDC50-\uDC5D\uDC80-\uDCFA\uDD07-\uDD33\uDD40-\uDD78\uDD8A\uDD8B\uDE80-\uDE9C\uDEA0-\uDED0\uDEE1-\uDEFB\uDF00-\uDF23\uDF2D-\uDF4A\uDF50-\uDF75\uDF80-\uDF9D\uDFA0-\uDFC3\uDFC8-\uDFCF\uDFD1-\uDFD5]|\uD801[\uDC00-\uDC9D\uDCA0-\uDCA9\uDCB0-\uDCD3\uDCD8-\uDCFB\uDD00-\uDD27\uDD30-\uDD63\uDD70-\uDD7A\uDD7C-\uDD8A\uDD8C-\uDD92\uDD94\uDD95\uDD97-\uDDA1\uDDA3-\uDDB1\uDDB3-\uDDB9\uDDBB\uDDBC\uDE00-\uDF36\uDF40-\uDF55\uDF60-\uDF67\uDF80-\uDF85\uDF87-\uDFB0\uDFB2-\uDFBA]|\uD802[\uDC00-\uDC05\uDC08\uDC0A-\uDC35\uDC37\uDC38\uDC3C\uDC3F-\uDC55\uDC58-\uDC76\uDC79-\uDC9E\uDCA7-\uDCAF\uDCE0-\uDCF2\uDCF4\uDCF5\uDCFB-\uDD1B\uDD20-\uDD39\uDD80-\uDDB7\uDDBC-\uDDCF\uDDD2-\uDE00\uDE10-\uDE13\uDE15-\uDE17\uDE19-\uDE35\uDE40-\uDE48\uDE60-\uDE7E\uDE80-\uDE9F\uDEC0-\uDEC7\uDEC9-\uDEE4\uDEEB-\uDEEF\uDF00-\uDF35\uDF40-\uDF55\uDF58-\uDF72\uDF78-\uDF91\uDFA9-\uDFAF]|\uD803[\uDC00-\uDC48\uDC80-\uDCB2\uDCC0-\uDCF2\uDCFA-\uDD23\uDD30-\uDD39\uDE60-\uDE7E\uDE80-\uDEA9\uDEB0\uDEB1\uDF00-\uDF27\uDF30-\uDF45\uDF51-\uDF54\uDF70-\uDF81\uDFB0-\uDFCB\uDFE0-\uDFF6]|\uD804[\uDC03-\uDC37\uDC52-\uDC6F\uDC71\uDC72\uDC75\uDC83-\uDCAF\uDCD0-\uDCE8\uDCF0-\uDCF9\uDD03-\uDD26\uDD36-\uDD3F\uDD44\uDD47\uDD50-\uDD72\uDD76\uDD83-\uDDB2\uDDC1-\uDDC4\uDDD0-\uDDDA\uDDDC\uDDE1-\uDDF4\uDE00-\uDE11\uDE13-\uDE2B\uDE80-\uDE86\uDE88\uDE8A-\uDE8D\uDE8F-\uDE9D\uDE9F-\uDEA8\uDEB0-\uDEDE\uDEF0-\uDEF9\uDF05-\uDF0C\uDF0F\uDF10\uDF13-\uDF28\uDF2A-\uDF30\uDF32\uDF33\uDF35-\uDF39\uDF3D\uDF50\uDF5D-\uDF61]|\uD805[\uDC00-\uDC34\uDC47-\uDC4A\uDC50-\uDC59\uDC5F-\uDC61\uDC80-\uDCAF\uDCC4\uDCC5\uDCC7\uDCD0-\uDCD9\uDD80-\uDDAE\uDDD8-\uDDDB\uDE00-\uDE2F\uDE44\uDE50-\uDE59\uDE80-\uDEAA\uDEB8\uDEC0-\uDEC9\uDF00-\uDF1A\uDF30-\uDF3B\uDF40-\uDF46]|\uD806[\uDC00-\uDC2B\uDCA0-\uDCF2\uDCFF-\uDD06\uDD09\uDD0C-\uDD13\uDD15\uDD16\uDD18-\uDD2F\uDD3F\uDD41\uDD50-\uDD59\uDDA0-\uDDA7\uDDAA-\uDDD0\uDDE1\uDDE3\uDE00\uDE0B-\uDE32\uDE3A\uDE50\uDE5C-\uDE89\uDE9D\uDEB0-\uDEF8]|\uD807[\uDC00-\uDC08\uDC0A-\uDC2E\uDC40\uDC50-\uDC6C\uDC72-\uDC8F\uDD00-\uDD06\uDD08\uDD09\uDD0B-\uDD30\uDD46\uDD50-\uDD59\uDD60-\uDD65\uDD67\uDD68\uDD6A-\uDD89\uDD98\uDDA0-\uDDA9\uDEE0-\uDEF2\uDFB0\uDFC0-\uDFD4]|\uD808[\uDC00-\uDF99]|\uD809[\uDC00-\uDC6E\uDC80-\uDD43]|\uD80B[\uDF90-\uDFF0]|[\uD80C\uD81C-\uD820\uD822\uD840-\uD868\uD86A-\uD86C\uD86F-\uD872\uD874-\uD879\uD880-\uD883][\uDC00-\uDFFF]|\uD80D[\uDC00-\uDC2E]|\uD811[\uDC00-\uDE46]|\uD81A[\uDC00-\uDE38\uDE40-\uDE5E\uDE60-\uDE69\uDE70-\uDEBE\uDEC0-\uDEC9\uDED0-\uDEED\uDF00-\uDF2F\uDF40-\uDF43\uDF50-\uDF59\uDF5B-\uDF61\uDF63-\uDF77\uDF7D-\uDF8F]|\uD81B[\uDE40-\uDE96\uDF00-\uDF4A\uDF50\uDF93-\uDF9F\uDFE0\uDFE1\uDFE3]|\uD821[\uDC00-\uDFF7]|\uD823[\uDC00-\uDCD5\uDD00-\uDD08]|\uD82B[\uDFF0-\uDFF3\uDFF5-\uDFFB\uDFFD\uDFFE]|\uD82C[\uDC00-\uDD22\uDD50-\uDD52\uDD64-\uDD67\uDD70-\uDEFB]|\uD82F[\uDC00-\uDC6A\uDC70-\uDC7C\uDC80-\uDC88\uDC90-\uDC99]|\uD834[\uDEE0-\uDEF3\uDF60-\uDF78]|\uD835[\uDC00-\uDC54\uDC56-\uDC9C\uDC9E\uDC9F\uDCA2\uDCA5\uDCA6\uDCA9-\uDCAC\uDCAE-\uDCB9\uDCBB\uDCBD-\uDCC3\uDCC5-\uDD05\uDD07-\uDD0A\uDD0D-\uDD14\uDD16-\uDD1C\uDD1E-\uDD39\uDD3B-\uDD3E\uDD40-\uDD44\uDD46\uDD4A-\uDD50\uDD52-\uDEA5\uDEA8-\uDEC0\uDEC2-\uDEDA\uDEDC-\uDEFA\uDEFC-\uDF14\uDF16-\uDF34\uDF36-\uDF4E\uDF50-\uDF6E\uDF70-\uDF88\uDF8A-\uDFA8\uDFAA-\uDFC2\uDFC4-\uDFCB\uDFCE-\uDFFF]|\uD837[\uDF00-\uDF1E]|\uD838[\uDD00-\uDD2C\uDD37-\uDD3D\uDD40-\uDD49\uDD4E\uDE90-\uDEAD\uDEC0-\uDEEB\uDEF0-\uDEF9]|\uD839[\uDFE0-\uDFE6\uDFE8-\uDFEB\uDFED\uDFEE\uDFF0-\uDFFE]|\uD83A[\uDC00-\uDCC4\uDCC7-\uDCCF\uDD00-\uDD43\uDD4B\uDD50-\uDD59]|\uD83B[\uDC71-\uDCAB\uDCAD-\uDCAF\uDCB1-\uDCB4\uDD01-\uDD2D\uDD2F-\uDD3D\uDE00-\uDE03\uDE05-\uDE1F\uDE21\uDE22\uDE24\uDE27\uDE29-\uDE32\uDE34-\uDE37\uDE39\uDE3B\uDE42\uDE47\uDE49\uDE4B\uDE4D-\uDE4F\uDE51\uDE52\uDE54\uDE57\uDE59\uDE5B\uDE5D\uDE5F\uDE61\uDE62\uDE64\uDE67-\uDE6A\uDE6C-\uDE72\uDE74-\uDE77\uDE79-\uDE7C\uDE7E\uDE80-\uDE89\uDE8B-\uDE9B\uDEA1-\uDEA3\uDEA5-\uDEA9\uDEAB-\uDEBB]|\uD83C[\uDD00-\uDD0C]|\uD83E[\uDFF0-\uDFF9]|\uD869[\uDC00-\uDEDF\uDF00-\uDFFF]|\uD86D[\uDC00-\uDF38\uDF40-\uDFFF]|\uD86E[\uDC00-\uDC1D\uDC20-\uDFFF]|\uD873[\uDC00-\uDEA1\uDEB0-\uDFFF]|\uD87A[\uDC00-\uDFE0]|\uD87E[\uDC00-\uDE1D]|\uD884[\uDC00-\uDF4A])/))){var r=n[1]||n[2]||"";if(!r||""===u||this.rules.inline.punctuation.exec(u)){var i=n[0].length-1,s=i,l=0,o="*"===n[0][0]?this.rules.inline.emStrong.rDelimAst:this.rules.inline.emStrong.rDelimUnd;for(o.lastIndex=0,t=t.slice(-1*e.length+i);null!=(n=o.exec(t));){var a,D=n[1]||n[2]||n[3]||n[4]||n[5]||n[6];if(D)if(a=D.length,n[3]||n[4])s+=a;else if((n[5]||n[6])&&i%3&&!((i+a)%3))l+=a;else if(!(0<(s-=a)))return a=Math.min(a,a+s+l),D=e.slice(0,i+n.index+(n[0].length-D.length)+a),Math.min(i,a)%2?(a=D.slice(1,-1),{type:"em",raw:D,text:a,tokens:this.lexer.inlineTokens(a)}):(a=D.slice(2,-2),{type:"strong",raw:D,text:a,tokens:this.lexer.inlineTokens(a)})}}}},t.codespan=function(e){var t,u,n,e=this.rules.inline.code.exec(e);if(e)return n=e[2].replace(/\n/g," "),t=/[^ ]/.test(n),u=/^ /.test(n)&&/ $/.test(n),n=A(n=t&&u?n.substring(1,n.length-1):n,!0),{type:"codespan",raw:e[0],text:n}},t.br=function(e){e=this.rules.inline.br.exec(e);if(e)return{type:"br",raw:e[0]}},t.del=function(e){e=this.rules.inline.del.exec(e);if(e)return{type:"del",raw:e[0],text:e[2],tokens:this.lexer.inlineTokens(e[2])}},t.autolink=function(e,t){var u,e=this.rules.inline.autolink.exec(e);if(e)return t="@"===e[2]?"mailto:"+(u=A(this.options.mangle?t(e[1]):e[1])):u=A(e[1]),{type:"link",raw:e[0],text:u,href:t,tokens:[{type:"text",raw:u,text:u}]}},t.url=function(e,t){var u,n,r,i;if(u=this.rules.inline.url.exec(e)){if("@"===u[2])r="mailto:"+(n=A(this.options.mangle?t(u[0]):u[0]));else{for(;i=u[0],u[0]=this.rules.inline._backpedal.exec(u[0])[0],i!==u[0];);n=A(u[0]),r="www."===u[1]?"http://"+u[0]:u[0]}return{type:"link",raw:u[0],text:n,href:r,tokens:[{type:"text",raw:n,text:n}]}}},t.inlineText=function(e,t){e=this.rules.inline.text.exec(e);if(e)return t=this.lexer.state.inRawBlock?this.options.sanitize?this.options.sanitizer?this.options.sanitizer(e[0]):A(e[0]):e[0]:A(this.options.smartypants?t(e[0]):e[0]),{type:"text",raw:e[0],text:t}},e}(),B={newline:/^(?: *(?:\n|$))+/,code:/^( {4}[^\n]+(?:\n(?: *(?:\n|$))*)?)+/,fences:/^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}\1[~`]* *(?=\n|$)|$)/,hr:/^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/,heading:/^ {0,3}(#{1,6})(?=\s|$)(.*)(?:\n+|$)/,blockquote:/^( {0,3}> ?(paragraph|[^\n]*)(?:\n|$))+/,list:/^( {0,3}bull)([ \t][^\n]+?)?(?:\n|$)/,html:"^ {0,3}(?:<(script|pre|style|textarea)[\\s>][\\s\\S]*?(?:</\\1>[^\\n]*\\n+|$)|comment[^\\n]*(\\n+|$)|<\\?[\\s\\S]*?(?:\\?>\\n*|$)|<![A-Z][\\s\\S]*?(?:>\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>\\n*|$)|</?(tag)(?: +|\\n|/?>)[\\s\\S]*?(?:(?:\\n *)+\\n|$)|<(?!script|pre|style|textarea)([a-z][\\w-]*)(?:attribute)*? */?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n *)+\\n|$)|</(?!script|pre|style|textarea)[a-z][\\w-]*\\s*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n *)+\\n|$))",def:/^ {0,3}\[(label)\]: *(?:\n *)?([^<\s][^\s]*|<.*?>)(?:(?: +(?:\n *)?| *\n *)(title))? *(?:\n+|$)/,table:k,lheading:/^((?:.|\n(?!\n))+?)\n {0,3}(=+|-+) *(?:\n+|$)/,_paragraph:/^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table| +\n)[^\n]+)*)/,text:/^[^\n]+/,_label:/(?!\s*\])(?:\\.|[^\[\]\\])+/,_title:/(?:"(?:\\"?|[^"\\])*"|'[^'\n]*(?:\n[^'\n]+)*\n?'|\([^()]*\))/},w=(B.def=p(B.def).replace("label",B._label).replace("title",B._title).getRegex(),B.bullet=/(?:[*+-]|\d{1,9}[.)])/,B.listItemStart=p(/^( *)(bull) */).replace("bull",B.bullet).getRegex(),B.list=p(B.list).replace(/bull/g,B.bullet).replace("hr","\\n+(?=\\1?(?:(?:- *){3,}|(?:_ *){3,}|(?:\\* *){3,})(?:\\n+|$))").replace("def","\\n+(?="+B.def.source+")").getRegex(),B._tag="address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul",B._comment=/<!--(?!-?>)[\s\S]*?(?:-->|$)/,B.html=p(B.html,"i").replace("comment",B._comment).replace("tag",B._tag).replace("attribute",/ +[a-zA-Z:_][\w.:-]*(?: *= *"[^"\n]*"| *= *'[^'\n]*'| *= *[^\s"'=<>`]+)?/).getRegex(),B.paragraph=p(B._paragraph).replace("hr",B.hr).replace("heading"," {0,3}#{1,6} ").replace("|lheading","").replace("|table","").replace("blockquote"," {0,3}>").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list"," {0,3}(?:[*+-]|1[.)]) ").replace("html","</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag",B._tag).getRegex(),B.blockquote=p(B.blockquote).replace("paragraph",B.paragraph).getRegex(),B.normal=F({},B),B.gfm=F({},B.normal,{table:"^ *([^\\n ].*\\|.*)\\n {0,3}(?:\\| *)?(:?-+:? *(?:\\| *:?-+:? *)*)(?:\\| *)?(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)"}),B.gfm.table=p(B.gfm.table).replace("hr",B.hr).replace("heading"," {0,3}#{1,6} ").replace("blockquote"," {0,3}>").replace("code"," {4}[^\\n]").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list"," {0,3}(?:[*+-]|1[.)]) ").replace("html","</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag",B._tag).getRegex(),B.gfm.paragraph=p(B._paragraph).replace("hr",B.hr).replace("heading"," {0,3}#{1,6} ").replace("|lheading","").replace("table",B.gfm.table).replace("blockquote"," {0,3}>").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list"," {0,3}(?:[*+-]|1[.)]) ").replace("html","</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag",B._tag).getRegex(),B.pedantic=F({},B.normal,{html:p("^ *(?:comment *(?:\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1> *(?:\\n{2,}|\\s*$)|<tag(?:\"[^\"]*\"|'[^']*'|\\s[^'\"/>\\s]*)*?/?> *(?:\\n{2,}|\\s*$))").replace("comment",B._comment).replace(/tag/g,"(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(),def:/^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/,heading:/^(#{1,6})(.*)(?:\n+|$)/,fences:k,lheading:/^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/,paragraph:p(B.normal._paragraph).replace("hr",B.hr).replace("heading"," *#{1,6} *[^\n]").replace("lheading",B.lheading).replace("blockquote"," {0,3}>").replace("|fences","").replace("|list","").replace("|html","").getRegex()}),{escape:/^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/,autolink:/^<(scheme:[^\s\x00-\x1f<>]*|email)>/,url:k,tag:"^comment|^</[a-zA-Z][\\w:-]*\\s*>|^<[a-zA-Z][\\w-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>",link:/^!?\[(label)\]\(\s*(href)(?:\s+(title))?\s*\)/,reflink:/^!?\[(label)\]\[(ref)\]/,nolink:/^!?\[(ref)\](?:\[\])?/,reflinkSearch:"reflink|nolink(?!\\()",emStrong:{lDelim:/^(?:\*+(?:([punct_])|[^\s*]))|^_+(?:([punct*])|([^\s_]))/,rDelimAst:/^(?:[^_*\\]|\\.)*?\_\_(?:[^_*\\]|\\.)*?\*(?:[^_*\\]|\\.)*?(?=\_\_)|(?:[^*\\]|\\.)+(?=[^*])|[punct_](\*+)(?=[\s]|$)|(?:[^punct*_\s\\]|\\.)(\*+)(?=[punct_\s]|$)|[punct_\s](\*+)(?=[^punct*_\s])|[\s](\*+)(?=[punct_])|[punct_](\*+)(?=[punct_])|(?:[^punct*_\s\\]|\\.)(\*+)(?=[^punct*_\s])/,rDelimUnd:/^(?:[^_*\\]|\\.)*?\*\*(?:[^_*\\]|\\.)*?\_(?:[^_*\\]|\\.)*?(?=\*\*)|(?:[^_\\]|\\.)+(?=[^_])|[punct*](\_+)(?=[\s]|$)|(?:[^punct*_\s\\]|\\.)(\_+)(?=[punct*\s]|$)|[punct*\s](\_+)(?=[^punct*_\s])|[\s](\_+)(?=[punct*])|[punct*](\_+)(?=[punct*])/},code:/^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/,br:/^( {2,}|\\)\n(?!\s*$)/,del:k,text:/^(`+|[^`])(?:(?= {2,}\n)|[\s\S]*?(?:(?=[\\<!\[`*_]|\b_|$)|[^ ](?= {2,}\n)))/,punctuation:/^([\spunctuation])/});function L(e){return e.replace(/---/g,"—").replace(/--/g,"–").replace(/(^|[-\u2014/(\[{"\s])'/g,"$1‘").replace(/'/g,"’").replace(/(^|[-\u2014/(\[{\u2018\s])"/g,"$1“").replace(/"/g,"”").replace(/\.{3}/g,"…")}function y(e){for(var t,u="",n=e.length,r=0;r<n;r++)t=e.charCodeAt(r),u+="&#"+(t=.5<Math.random()?"x"+t.toString(16):t)+";";return u}w._punctuation="!\"#$%&'()+\\-.,/:;<=>?@\\[\\]`^{|}~",w.punctuation=p(w.punctuation).replace(/punctuation/g,w._punctuation).getRegex(),w.blockSkip=/\[[^\]]*?\]\([^\)]*?\)|`[^`]*?`|<[^>]*?>/g,w.escapedEmSt=/(?:^|[^\\])(?:\\\\)*\\[*_]/g,w._comment=p(B._comment).replace("(?:--\x3e|$)","--\x3e").getRegex(),w.emStrong.lDelim=p(w.emStrong.lDelim).replace(/punct/g,w._punctuation).getRegex(),w.emStrong.rDelimAst=p(w.emStrong.rDelimAst,"g").replace(/punct/g,w._punctuation).getRegex(),w.emStrong.rDelimUnd=p(w.emStrong.rDelimUnd,"g").replace(/punct/g,w._punctuation).getRegex(),w._escapes=/\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/g,w._scheme=/[a-zA-Z][a-zA-Z0-9+.-]{1,31}/,w._email=/[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/,w.autolink=p(w.autolink).replace("scheme",w._scheme).replace("email",w._email).getRegex(),w._attribute=/\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/,w.tag=p(w.tag).replace("comment",w._comment).replace("attribute",w._attribute).getRegex(),w._label=/(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`|[^\[\]\\`])*?/,w._href=/<(?:\\.|[^\n<>\\])+>|[^\s\x00-\x1f]*/,w._title=/"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/,w.link=p(w.link).replace("label",w._label).replace("href",w._href).replace("title",w._title).getRegex(),w.reflink=p(w.reflink).replace("label",w._label).replace("ref",B._label).getRegex(),w.nolink=p(w.nolink).replace("ref",B._label).getRegex(),w.reflinkSearch=p(w.reflinkSearch,"g").replace("reflink",w.reflink).replace("nolink",w.nolink).getRegex(),w.normal=F({},w),w.pedantic=F({},w.normal,{strong:{start:/^__|\*\*/,middle:/^__(?=\S)([\s\S]*?\S)__(?!_)|^\*\*(?=\S)([\s\S]*?\S)\*\*(?!\*)/,endAst:/\*\*(?!\*)/g,endUnd:/__(?!_)/g},em:{start:/^_|\*/,middle:/^()\*(?=\S)([\s\S]*?\S)\*(?!\*)|^_(?=\S)([\s\S]*?\S)_(?!_)/,endAst:/\*(?!\*)/g,endUnd:/_(?!_)/g},link:p(/^!?\[(label)\]\((.*?)\)/).replace("label",w._label).getRegex(),reflink:p(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label",w._label).getRegex()}),w.gfm=F({},w.normal,{escape:p(w.escape).replace("])","~|])").getRegex(),_extended_email:/[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![-_])/,url:/^((?:ftp|https?):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/,_backpedal:/(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,del:/^(~~?)(?=[^\s~])([\s\S]*?[^\s~])\1(?=[^~]|$)/,text:/^([`~]+|[^`~])(?:(?= {2,}\n)|(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|https?:\/\/|ftp:\/\/|www\.|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)))/}),w.gfm.url=p(w.gfm.url,"i").replace("email",w.gfm._extended_email).getRegex(),w.breaks=F({},w.gfm,{br:p(w.br).replace("{2,}","*").getRegex(),text:p(w.gfm.text).replace("\\b_","\\b_| {2,}\\n").replace(/\{2,\}/g,"*").getRegex()});var v=function(){function u(e){this.tokens=[],this.tokens.links=Object.create(null),this.options=e||r.defaults,this.options.tokenizer=this.options.tokenizer||new b,this.tokenizer=this.options.tokenizer,this.tokenizer.options=this.options,(this.tokenizer.lexer=this).inlineQueue=[],this.state={inLink:!1,inRawBlock:!1,top:!0};e={block:B.normal,inline:w.normal};this.options.pedantic?(e.block=B.pedantic,e.inline=w.pedantic):this.options.gfm&&(e.block=B.gfm,this.options.breaks?e.inline=w.breaks:e.inline=w.gfm),this.tokenizer.rules=e}u.lex=function(e,t){return new u(t).lex(e)},u.lexInline=function(e,t){return new u(t).inlineTokens(e)};var e,t,n=u.prototype;return n.lex=function(e){var t;for(e=e.replace(/\r\n|\r/g,"\n"),this.blockTokens(e,this.tokens);t=this.inlineQueue.shift();)this.inlineTokens(t.src,t.tokens);return this.tokens},n.blockTokens=function(r,t){var u,e,i,n,s=this;for(void 0===t&&(t=[]),r=this.options.pedantic?r.replace(/\t/g,"    ").replace(/^ +$/gm,""):r.replace(/^( *)(\t+)/gm,function(e,t,u){return t+"    ".repeat(u.length)});r;)if(!(this.options.extensions&&this.options.extensions.block&&this.options.extensions.block.some(function(e){return!!(u=e.call({lexer:s},r,t))&&(r=r.substring(u.raw.length),t.push(u),!0)})))if(u=this.tokenizer.space(r))r=r.substring(u.raw.length),1===u.raw.length&&0<t.length?t[t.length-1].raw+="\n":t.push(u);else if(u=this.tokenizer.code(r))r=r.substring(u.raw.length),!(e=t[t.length-1])||"paragraph"!==e.type&&"text"!==e.type?t.push(u):(e.raw+="\n"+u.raw,e.text+="\n"+u.text,this.inlineQueue[this.inlineQueue.length-1].src=e.text);else if(u=this.tokenizer.fences(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.heading(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.hr(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.blockquote(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.list(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.html(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.def(r))r=r.substring(u.raw.length),!(e=t[t.length-1])||"paragraph"!==e.type&&"text"!==e.type?this.tokens.links[u.tag]||(this.tokens.links[u.tag]={href:u.href,title:u.title}):(e.raw+="\n"+u.raw,e.text+="\n"+u.raw,this.inlineQueue[this.inlineQueue.length-1].src=e.text);else if(u=this.tokenizer.table(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.lheading(r))r=r.substring(u.raw.length),t.push(u);else if(i=r,this.options.extensions&&this.options.extensions.startBlock&&!function(){var t=1/0,u=r.slice(1),n=void 0;s.options.extensions.startBlock.forEach(function(e){"number"==typeof(n=e.call({lexer:this},u))&&0<=n&&(t=Math.min(t,n))}),t<1/0&&0<=t&&(i=r.substring(0,t+1))}(),this.state.top&&(u=this.tokenizer.paragraph(i)))e=t[t.length-1],n&&"paragraph"===e.type?(e.raw+="\n"+u.raw,e.text+="\n"+u.text,this.inlineQueue.pop(),this.inlineQueue[this.inlineQueue.length-1].src=e.text):t.push(u),n=i.length!==r.length,r=r.substring(u.raw.length);else if(u=this.tokenizer.text(r))r=r.substring(u.raw.length),(e=t[t.length-1])&&"text"===e.type?(e.raw+="\n"+u.raw,e.text+="\n"+u.text,this.inlineQueue.pop(),this.inlineQueue[this.inlineQueue.length-1].src=e.text):t.push(u);else if(r){var l="Infinite loop on byte: "+r.charCodeAt(0);if(this.options.silent){console.error(l);break}throw new Error(l)}return this.state.top=!0,t},n.inline=function(e,t){return this.inlineQueue.push({src:e,tokens:t=void 0===t?[]:t}),t},n.inlineTokens=function(r,t){var u,e,i,n,s,l,o=this,a=(void 0===t&&(t=[]),r);if(this.tokens.links){var D=Object.keys(this.tokens.links);if(0<D.length)for(;null!=(n=this.tokenizer.rules.inline.reflinkSearch.exec(a));)D.includes(n[0].slice(n[0].lastIndexOf("[")+1,-1))&&(a=a.slice(0,n.index)+"["+E("a",n[0].length-2)+"]"+a.slice(this.tokenizer.rules.inline.reflinkSearch.lastIndex))}for(;null!=(n=this.tokenizer.rules.inline.blockSkip.exec(a));)a=a.slice(0,n.index)+"["+E("a",n[0].length-2)+"]"+a.slice(this.tokenizer.rules.inline.blockSkip.lastIndex);for(;null!=(n=this.tokenizer.rules.inline.escapedEmSt.exec(a));)a=a.slice(0,n.index+n[0].length-2)+"++"+a.slice(this.tokenizer.rules.inline.escapedEmSt.lastIndex),this.tokenizer.rules.inline.escapedEmSt.lastIndex--;for(;r;)if(s||(l=""),s=!1,!(this.options.extensions&&this.options.extensions.inline&&this.options.extensions.inline.some(function(e){return!!(u=e.call({lexer:o},r,t))&&(r=r.substring(u.raw.length),t.push(u),!0)})))if(u=this.tokenizer.escape(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.tag(r))r=r.substring(u.raw.length),(e=t[t.length-1])&&"text"===u.type&&"text"===e.type?(e.raw+=u.raw,e.text+=u.text):t.push(u);else if(u=this.tokenizer.link(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.reflink(r,this.tokens.links))r=r.substring(u.raw.length),(e=t[t.length-1])&&"text"===u.type&&"text"===e.type?(e.raw+=u.raw,e.text+=u.text):t.push(u);else if(u=this.tokenizer.emStrong(r,a,l))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.codespan(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.br(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.del(r))r=r.substring(u.raw.length),t.push(u);else if(u=this.tokenizer.autolink(r,y))r=r.substring(u.raw.length),t.push(u);else if(!this.state.inLink&&(u=this.tokenizer.url(r,y)))r=r.substring(u.raw.length),t.push(u);else if(i=r,this.options.extensions&&this.options.extensions.startInline&&!function(){var t=1/0,u=r.slice(1),n=void 0;o.options.extensions.startInline.forEach(function(e){"number"==typeof(n=e.call({lexer:this},u))&&0<=n&&(t=Math.min(t,n))}),t<1/0&&0<=t&&(i=r.substring(0,t+1))}(),u=this.tokenizer.inlineText(i,L))r=r.substring(u.raw.length),"_"!==u.raw.slice(-1)&&(l=u.raw.slice(-1)),s=!0,(e=t[t.length-1])&&"text"===e.type?(e.raw+=u.raw,e.text+=u.text):t.push(u);else if(r){var c="Infinite loop on byte: "+r.charCodeAt(0);if(this.options.silent){console.error(c);break}throw new Error(c)}return t},n=u,t=[{key:"rules",get:function(){return{block:B,inline:w}}}],(e=null)&&i(n.prototype,e),t&&i(n,t),Object.defineProperty(n,"prototype",{writable:!1}),u}(),_=function(){function e(e){this.options=e||r.defaults}var t=e.prototype;return t.code=function(e,t,u){var n,t=(t||"").match(/\S*/)[0];return this.options.highlight&&null!=(n=this.options.highlight(e,t))&&n!==e&&(u=!0,e=n),e=e.replace(/\n$/,"")+"\n",t?'<pre><code class="'+this.options.langPrefix+A(t)+'">'+(u?e:A(e,!0))+"</code></pre>\n":"<pre><code>"+(u?e:A(e,!0))+"</code></pre>\n"},t.blockquote=function(e){return"<blockquote>\n"+e+"</blockquote>\n"},t.html=function(e){return e},t.heading=function(e,t,u,n){return this.options.headerIds?"<h"+t+' id="'+(this.options.headerPrefix+n.slug(u))+'">'+e+"</h"+t+">\n":"<h"+t+">"+e+"</h"+t+">\n"},t.hr=function(){return this.options.xhtml?"<hr/>\n":"<hr>\n"},t.list=function(e,t,u){var n=t?"ol":"ul";return"<"+n+(t&&1!==u?' start="'+u+'"':"")+">\n"+e+"</"+n+">\n"},t.listitem=function(e){return"<li>"+e+"</li>\n"},t.checkbox=function(e){return"<input "+(e?'checked="" ':"")+'disabled="" type="checkbox"'+(this.options.xhtml?" /":"")+"> "},t.paragraph=function(e){return"<p>"+e+"</p>\n"},t.table=function(e,t){return"<table>\n<thead>\n"+e+"</thead>\n"+(t=t&&"<tbody>"+t+"</tbody>")+"</table>\n"},t.tablerow=function(e){return"<tr>\n"+e+"</tr>\n"},t.tablecell=function(e,t){var u=t.header?"th":"td";return(t.align?"<"+u+' align="'+t.align+'">':"<"+u+">")+e+"</"+u+">\n"},t.strong=function(e){return"<strong>"+e+"</strong>"},t.em=function(e){return"<em>"+e+"</em>"},t.codespan=function(e){return"<code>"+e+"</code>"},t.br=function(){return this.options.xhtml?"<br/>":"<br>"},t.del=function(e){return"<del>"+e+"</del>"},t.link=function(e,t,u){return null===(e=f(this.options.sanitize,this.options.baseUrl,e))?u:(e='<a href="'+e+'"',t&&(e+=' title="'+t+'"'),e+">"+u+"</a>")},t.image=function(e,t,u){return null===(e=f(this.options.sanitize,this.options.baseUrl,e))?u:(e='<img src="'+e+'" alt="'+u+'"',t&&(e+=' title="'+t+'"'),e+(this.options.xhtml?"/>":">"))},t.text=function(e){return e},e}(),z=function(){function e(){}var t=e.prototype;return t.strong=function(e){return e},t.em=function(e){return e},t.codespan=function(e){return e},t.del=function(e){return e},t.html=function(e){return e},t.text=function(e){return e},t.link=function(e,t,u){return""+u},t.image=function(e,t,u){return""+u},t.br=function(){return""},e}(),$=function(){function e(){this.seen={}}var t=e.prototype;return t.serialize=function(e){return e.toLowerCase().trim().replace(/<[!\/a-z].*?>/gi,"").replace(/[\u2000-\u206F\u2E00-\u2E7F\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g,"").replace(/\s/g,"-")},t.getNextSafeSlug=function(e,t){var u=e,n=0;if(this.seen.hasOwnProperty(u))for(n=this.seen[e];u=e+"-"+ ++n,this.seen.hasOwnProperty(u););return t||(this.seen[e]=n,this.seen[u]=0),u},t.slug=function(e,t){void 0===t&&(t={});e=this.serialize(e);return this.getNextSafeSlug(e,t.dryrun)},e}(),S=function(){function u(e){this.options=e||r.defaults,this.options.renderer=this.options.renderer||new _,this.renderer=this.options.renderer,this.renderer.options=this.options,this.textRenderer=new z,this.slugger=new $}u.parse=function(e,t){return new u(t).parse(e)},u.parseInline=function(e,t){return new u(t).parseInline(e)};var e=u.prototype;return e.parse=function(e,t){void 0===t&&(t=!0);for(var u,n,r,i,s,l,o,a,D,c,h,p,f,g,F,A,k="",d=e.length,C=0;C<d;C++)if(a=e[C],this.options.extensions&&this.options.extensions.renderers&&this.options.extensions.renderers[a.type]&&(!1!==(A=this.options.extensions.renderers[a.type].call({parser:this},a))||!["space","hr","heading","code","table","blockquote","list","html","paragraph","text"].includes(a.type)))k+=A||"";else switch(a.type){case"space":continue;case"hr":k+=this.renderer.hr();continue;case"heading":k+=this.renderer.heading(this.parseInline(a.tokens),a.depth,x(this.parseInline(a.tokens,this.textRenderer)),this.slugger);continue;case"code":k+=this.renderer.code(a.text,a.lang,a.escaped);continue;case"table":for(l=D="",r=a.header.length,u=0;u<r;u++)l+=this.renderer.tablecell(this.parseInline(a.header[u].tokens),{header:!0,align:a.align[u]});for(D+=this.renderer.tablerow(l),o="",r=a.rows.length,u=0;u<r;u++){for(l="",i=(s=a.rows[u]).length,n=0;n<i;n++)l+=this.renderer.tablecell(this.parseInline(s[n].tokens),{header:!1,align:a.align[n]});o+=this.renderer.tablerow(l)}k+=this.renderer.table(D,o);continue;case"blockquote":o=this.parse(a.tokens),k+=this.renderer.blockquote(o);continue;case"list":for(D=a.ordered,E=a.start,c=a.loose,r=a.items.length,o="",u=0;u<r;u++)f=(p=a.items[u]).checked,g=p.task,h="",p.task&&(F=this.renderer.checkbox(f),c?0<p.tokens.length&&"paragraph"===p.tokens[0].type?(p.tokens[0].text=F+" "+p.tokens[0].text,p.tokens[0].tokens&&0<p.tokens[0].tokens.length&&"text"===p.tokens[0].tokens[0].type&&(p.tokens[0].tokens[0].text=F+" "+p.tokens[0].tokens[0].text)):p.tokens.unshift({type:"text",text:F}):h+=F),h+=this.parse(p.tokens,c),o+=this.renderer.listitem(h,g,f);k+=this.renderer.list(o,D,E);continue;case"html":k+=this.renderer.html(a.text);continue;case"paragraph":k+=this.renderer.paragraph(this.parseInline(a.tokens));continue;case"text":for(o=a.tokens?this.parseInline(a.tokens):a.text;C+1<d&&"text"===e[C+1].type;)o+="\n"+((a=e[++C]).tokens?this.parseInline(a.tokens):a.text);k+=t?this.renderer.paragraph(o):o;continue;default:var E='Token with "'+a.type+'" type was not found.';if(this.options.silent)return void console.error(E);throw new Error(E)}return k},e.parseInline=function(e,t){t=t||this.renderer;for(var u,n,r="",i=e.length,s=0;s<i;s++)if(u=e[s],this.options.extensions&&this.options.extensions.renderers&&this.options.extensions.renderers[u.type]&&(!1!==(n=this.options.extensions.renderers[u.type].call({parser:this},u))||!["escape","html","link","image","strong","em","codespan","br","del","text"].includes(u.type)))r+=n||"";else switch(u.type){case"escape":r+=t.text(u.text);break;case"html":r+=t.html(u.text);break;case"link":r+=t.link(u.href,u.title,this.parseInline(u.tokens,t));break;case"image":r+=t.image(u.href,u.title,u.text);break;case"strong":r+=t.strong(this.parseInline(u.tokens,t));break;case"em":r+=t.em(this.parseInline(u.tokens,t));break;case"codespan":r+=t.codespan(u.text);break;case"br":r+=t.br();break;case"del":r+=t.del(this.parseInline(u.tokens,t));break;case"text":r+=t.text(u.text);break;default:var l='Token with "'+u.type+'" type was not found.';if(this.options.silent)return void console.error(l);throw new Error(l)}return r},u}(),T=function(){function e(e){this.options=e||r.defaults}var t=e.prototype;return t.preprocess=function(e){return e},t.postprocess=function(e){return e},e}();function R(f,g){return function(e,u,n){"function"==typeof u&&(n=u,u=null);var r,i,s,t=F({},u),l=(u=F({},I.defaults,t),r=u.silent,i=u.async,s=n,function(e){var t;if(e.message+="\nPlease report this to https://github.com/markedjs/marked.",r)return t="<p>An error occurred:</p><pre>"+A(e.message+"",!0)+"</pre>",i?Promise.resolve(t):s?void s(null,t):t;if(i)return Promise.reject(e);if(!s)throw e;s(e)});if(null==e)return l(new Error("marked(): input parameter is undefined or null"));if("string"!=typeof e)return l(new Error("marked(): input parameter is of type "+Object.prototype.toString.call(e)+", string expected"));if((t=u)&&t.sanitize&&!t.silent&&console.warn("marked(): sanitize and sanitizer parameters are deprecated since version 0.7.0, should not be used and will be removed in the future. Read more here: https://marked.js.org/#/USING_ADVANCED.md#options"),u.hooks&&(u.hooks.options=u),n){var o,a=u.highlight;try{u.hooks&&(e=u.hooks.preprocess(e)),o=f(e,u)}catch(e){return l(e)}var D,c=function(t){var e;if(!t)try{u.walkTokens&&I.walkTokens(o,u.walkTokens),e=g(o,u),u.hooks&&(e=u.hooks.postprocess(e))}catch(e){t=e}return u.highlight=a,t?l(t):n(null,e)};return!a||a.length<3?c():(delete u.highlight,o.length?(D=0,I.walkTokens(o,function(u){"code"===u.type&&(D++,setTimeout(function(){a(u.text,u.lang,function(e,t){if(e)return c(e);null!=t&&t!==u.text&&(u.text=t,u.escaped=!0),0===--D&&c()})},0))}),void(0===D&&c())):c())}if(u.async)return Promise.resolve(u.hooks?u.hooks.preprocess(e):e).then(function(e){return f(e,u)}).then(function(e){return u.walkTokens?Promise.all(I.walkTokens(e,u.walkTokens)).then(function(){return e}):e}).then(function(e){return g(e,u)}).then(function(e){return u.hooks?u.hooks.postprocess(e):e}).catch(l);try{u.hooks&&(e=u.hooks.preprocess(e));var h=f(e,u),p=(u.walkTokens&&I.walkTokens(h,u.walkTokens),g(h,u));return p=u.hooks?u.hooks.postprocess(p):p}catch(e){return l(e)}}}function I(e,t,u){return R(v.lex,S.parse)(e,t,u)}T.passThroughHooks=new Set(["preprocess","postprocess"]),I.options=I.setOptions=function(e){return I.defaults=F({},I.defaults,e),e=I.defaults,r.defaults=e,I},I.getDefaults=e,I.defaults=r.defaults,I.use=function(){for(var D=I.defaults.extensions||{renderers:{},childTokens:{}},e=arguments.length,t=new Array(e),u=0;u<e;u++)t[u]=arguments[u];t.forEach(function(s){var u,e=F({},s);if(e.async=I.defaults.async||e.async||!1,s.extensions&&(s.extensions.forEach(function(r){if(!r.name)throw new Error("extension name required");var i;if(r.renderer&&(i=D.renderers[r.name],D.renderers[r.name]=i?function(){for(var e=arguments.length,t=new Array(e),u=0;u<e;u++)t[u]=arguments[u];var n=r.renderer.apply(this,t);return n=!1===n?i.apply(this,t):n}:r.renderer),r.tokenizer){if(!r.level||"block"!==r.level&&"inline"!==r.level)throw new Error("extension level must be 'block' or 'inline'");D[r.level]?D[r.level].unshift(r.tokenizer):D[r.level]=[r.tokenizer],r.start&&("block"===r.level?D.startBlock?D.startBlock.push(r.start):D.startBlock=[r.start]:"inline"===r.level&&(D.startInline?D.startInline.push(r.start):D.startInline=[r.start]))}r.childTokens&&(D.childTokens[r.name]=r.childTokens)}),e.extensions=D),s.renderer){var t,l=I.defaults.renderer||new _;for(t in s.renderer)!function(r){var i=l[r];l[r]=function(){for(var e=arguments.length,t=new Array(e),u=0;u<e;u++)t[u]=arguments[u];var n=s.renderer[r].apply(l,t);return n=!1===n?i.apply(l,t):n}}(t);e.renderer=l}if(s.tokenizer){var n,o=I.defaults.tokenizer||new b;for(n in s.tokenizer)!function(r){var i=o[r];o[r]=function(){for(var e=arguments.length,t=new Array(e),u=0;u<e;u++)t[u]=arguments[u];var n=s.tokenizer[r].apply(o,t);return n=!1===n?i.apply(o,t):n}}(n);e.tokenizer=o}if(s.hooks){var r,a=I.defaults.hooks||new T;for(r in s.hooks)!function(r){var i=a[r];T.passThroughHooks.has(r)?a[r]=function(e){return I.defaults.async?Promise.resolve(s.hooks[r].call(a,e)).then(function(e){return i.call(a,e)}):(e=s.hooks[r].call(a,e),i.call(a,e))}:a[r]=function(){for(var e=arguments.length,t=new Array(e),u=0;u<e;u++)t[u]=arguments[u];var n=s.hooks[r].apply(a,t);return n=!1===n?i.apply(a,t):n}}(r);e.hooks=a}s.walkTokens&&(u=I.defaults.walkTokens,e.walkTokens=function(e){var t=[];return t.push(s.walkTokens.call(this,e)),t=u?t.concat(u.call(this,e)):t}),I.setOptions(e)})},I.walkTokens=function(e,l){for(var o,a=[],t=D(e);!(o=t()).done;)!function(){var t=o.value;switch(a=a.concat(l.call(I,t)),t.type){case"table":for(var e=D(t.header);!(u=e()).done;){var u=u.value;a=a.concat(I.walkTokens(u.tokens,l))}for(var n,r=D(t.rows);!(n=r()).done;)for(var i=D(n.value);!(s=i()).done;){var s=s.value;a=a.concat(I.walkTokens(s.tokens,l))}break;case"list":a=a.concat(I.walkTokens(t.items,l));break;default:I.defaults.extensions&&I.defaults.extensions.childTokens&&I.defaults.extensions.childTokens[t.type]?I.defaults.extensions.childTokens[t.type].forEach(function(e){a=a.concat(I.walkTokens(t[e],l))}):t.tokens&&(a=a.concat(I.walkTokens(t.tokens,l)))}}();return a},I.parseInline=R(v.lexInline,S.parseInline),I.Parser=S,I.parser=S.parse,I.Renderer=_,I.TextRenderer=z,I.Lexer=v,I.lexer=v.lex,I.Tokenizer=b,I.Slugger=$,I.Hooks=T;var k=(I.parse=I).options,Q=I.setOptions,U=I.use,M=I.walkTokens,N=I.parseInline,H=I,X=S.parse,G=v.lex;r.Hooks=T,r.Lexer=v,r.Parser=S,r.Renderer=_,r.Slugger=$,r.TextRenderer=z,r.Tokenizer=b,r.getDefaults=e,r.lexer=G,r.marked=I,r.options=k,r.parse=H,r.parseInline=N,r.parser=X,r.setOptions=Q,r.use=U,r.walkTokens=M});</script>
+    <script>
+      window.Prism = window.Prism || {};
+      Prism.manual = true; // prevents auto highlighting
+    </script>
+    <script src="../js/prism.js" data-manual></script>
+    <script src="../js/prism-markdown.js" data-manual></script>
+    <script src="../js/prism-json-python.js" data-manual></script>
+    <script type="module">
+      if (document.querySelector('.mermaid')) {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs');
+        // a frontmatter title moves out of the diagram onto its wrapper, which shows it as a caption
+        document.querySelectorAll('.mermaid').forEach((el) => {
+          const src = el.textContent, m = src.match(/^\s*---\n([\s\S]*?)\n---\n/);
+          const t = m && m[1].match(/^title:\s*(.+)$/m);
+          if (!t) return;
+          el.dataset.title = t[1].trim().replace(/^["']|["']$/g, '');
+          const rest = m[1].replace(/^title:.*$\n?/m, '').trim();
+          el.textContent = (rest ? '---\n' + rest + '\n---\n' : '') + src.slice(m[0].length);
+        });
+        const root = document.documentElement, nodes = [...document.querySelectorAll('.mermaid')];
+        nodes.forEach((el) => { el.dataset.src = el.textContent; });
+        // a theme toggle draws every diagram again in the new theme
+        const draw = async () => {
+          const dark = root.getAttribute('data-theme') === 'dark';
+          const ink = '#e5e9f0';
+          mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default',
+            themeVariables: dark ? { textColor: ink, lineColor: ink, signalColor: ink, signalTextColor: ink,
+              actorTextColor: ink, actorLineColor: '#a3adbf', noteTextColor: '#2e3440', noteBkgColor: '#ebcb8b', noteBorderColor: '#d08770' } : {} });
+          nodes.forEach((el) => { el.removeAttribute('data-processed'); el.textContent = el.dataset.src; });
+          await mermaid.run({ nodes });
+        };
+        await draw();
+        new MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+      }
+    </script>
+    <script>
+    (function () {
+      function slugify(t){
+        return t.toLowerCase().trim().replace(/[^\w\s-]/g,'').replace(/[\s-]+/g,'-').replace(/^-+|-+$/g,'');
+      }
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      function flash(box){
+        box.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+        box.classList.remove('nav-target');
+        void box.offsetWidth;                                          // restart the flash on a repeat hit
+        box.classList.add('nav-target');
+      }
+      function init(){
+        document.querySelectorAll('.rst-content .admonition').forEach(function(box){
+          var title = box.querySelector(':scope > .admonition-title');
+          if(!title || title.tagName === 'SUMMARY') return;            // skip untitled + <details>
+          if(title.classList.contains('admonition-clickable')) return; // already wired
+          var id = box.id;
+          if(!id){
+            var base = slugify(Array.prototype.filter.call(title.childNodes, function(n){
+              return !(n.nodeType === 1 && n.tagName === 'A');         // exclude inner links (e.g. the doclink)
+            }).map(function(n){ return n.textContent; }).join('')) || 'note';
+            id = base; var i = 2;
+            while(document.getElementById(id)){ id = base + '-' + (i++); }
+            box.id = id;
+          }
+          title.classList.add('admonition-clickable');
+          title.addEventListener('click', function(e){
+            if(e.target.closest('a')) return;                          // let real links act
+            if(history.pushState) history.pushState(null, '', '#' + id);
+            flash(box);
+          });
+        });
+        function flashFromHash(){
+          if(!location.hash) return;
+          var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+          if(el && el.classList.contains('admonition')) flash(el);
+        }
+        flashFromHash();
+        window.addEventListener('hashchange', flashFromHash);
+      }
+      if(document.readyState !== 'loading') init();
+      else document.addEventListener('DOMContentLoaded', init);
+    })();
+    </script>
+    <script>
+    (function () {
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      function flash(li){
+        li.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+        li.classList.remove('nav-target');
+        void li.offsetWidth;                                         // restart the flash on a repeat click
+        li.classList.add('nav-target');
+      }
+      function init(){
+        document.querySelectorAll('.rst-content a.footnote-ref').forEach(function(a){
+          a.addEventListener('click', function(e){
+            var hash = a.getAttribute('href') || '';
+            if(hash.charAt(0) !== '#') return;                       // only in-page refs
+            var li = document.getElementById(decodeURIComponent(hash.slice(1)));
+            if(!li) return;                                          // unknown id -> let the browser handle it
+            e.preventDefault();
+            if(history.pushState) history.pushState(null, '', hash);
+            flash(li);
+          });
+        });
+        function flashFromHash(){
+          if(!location.hash) return;
+          var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+          if(el && el.closest('div.footnote')) flash(el);
+        }
+        flashFromHash();
+        window.addEventListener('hashchange', flashFromHash);
+      }
+      if(document.readyState !== 'loading') init();
+      else document.addEventListener('DOMContentLoaded', init);
+    })();
+    </script>
+    <script>
+    (function () {
+      function openFromHash(){
+        if(!location.hash) return;
+        var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if(!el) return;
+        var d = el.closest('details');
+        if(d && !d.open){
+          d.open = true;
+          el.scrollIntoView({ block: 'start' });   // realign now that the body has expanded
+        }
+      }
+      if(document.readyState !== 'loading') openFromHash();
+      else document.addEventListener('DOMContentLoaded', openFromHash);
+      window.addEventListener('hashchange', openFromHash);
+    })();
+    </script>
+      <script src="../search/main.js"></script>
+
+</body>
+</html>

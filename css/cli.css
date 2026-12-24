@@ -1,0 +1,20 @@
+/* a command and its output read as one two-part block, with no frame around them */
+.rst-content pre.highlight:has(> code.cli_example),
+.rst-content pre.highlight:has(> code.cli_output) {
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.rst-content code.cli_output {
+  color: #e5e9f0;
+}
+
+.rst-content pre.highlight:has(> code.cli_example):has(+ pre.highlight > code.cli_output) {
+  margin-bottom: 0;
+}
+
+.rst-content pre.highlight:has(> code.cli_example) + pre.highlight:has(> code.cli_output) {
+  margin-top: 0;
+}
