@@ -92,7 +92,7 @@ recipe or a script finds it by name on any host.
 | --- | --- | --- |
 | Bundled tools | `bash`, `sed`, `cat`, `ls`, `jb` | Released binaries, unchanged; [versions](overview.md#tools) |
 | Tool engines | `jq`, `sqlite3`, `sqlite`, `awk`, `gawk` | Links to amk itself, which has these linked in |
-| amk | `amk` | A link to the binary, so a launcher a program ships in `bin/` runs it as `"${0%/*}/amk"` |
+| amk | `amk` | A link to amk itself, so a bundled script can call it by name |
 
 <a id="tool-engines"></a>
 
