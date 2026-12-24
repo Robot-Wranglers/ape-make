@@ -318,7 +318,7 @@ def test_a_dialect_strip_leaves_stock_make(amk, tmp_path):
   assert r.returncode == 0 and "all" in r.stdout, r.stdout + r.stderr
   both = tmp_path / "both.amk"
   assert sh(amk, ["--bundle-strip", "modules,dialect", "--out", str(both)]).returncode == 0
-  kept = (".", "bin/", "usr/share/zoneinfo/", "usr/share/amk-builtins/")
+  kept = (".", "bin/", "usr/share/zoneinfo/", "usr/share/ssl/", "usr/share/amk-builtins/")
   assert all(m.startswith(kept) for m in members(both)), members(both)
 
 
@@ -335,7 +335,7 @@ def test_a_tools_strip_and_all(amk, tmp_path):
   assert sh(amk, ["--bundle-strip", "tools,modules,dialect", "--out", str(spelled)]).returncode == 0
   assert sh(amk, ["--bundle-strip-all", "--out", str(alias)]).returncode == 0
   assert every.read_bytes() == spelled.read_bytes() == alias.read_bytes()
-  assert all(m.startswith((".", "usr/share/zoneinfo/")) for m in members(every)), members(every)
+  assert all(m.startswith((".", "usr/share/zoneinfo/", "usr/share/ssl/")) for m in members(every)), members(every)
   r = sh(amk, ["--bundle-strip-all", "tools", "--out", str(tmp_path / "x.amk")])
   assert r.returncode == 2 and "takes no parts" in r.stderr, r.stderr
   mk = tmp_path / "a.mk"
