@@ -1,4 +1,4 @@
-<!-- header # bundling "Bundling" | ^ overview.md#features | Overview #overview | Usage #usage | Tools #tools | Payload Operations #payload-operations | Bootstrapping #bootstrapping | Dialect #dialect | Limits #limits | Diagrams #diagrams | Refs #references | Demos #demos -->
+<!-- header # bundling "Bundling" | ^ overview.md#features | Overview #overview | Usage #usage | Tools #tools | Payload Operations #payload-operations | Bootstrapping #bootstrapping | Dialect #dialect | Limits #limits | Refs #references | Demos #demos -->
 <!-- /header -->
 
 <a id="overview"></a><a id="payloads"></a>
@@ -9,7 +9,7 @@ An amk binary has a several roles.  On the one hand it *is* a `make`, and it *is
 
 A **payload** is the files present in that zipfile [^zipfile], including the [tools](#tools), [libraries](#modules) and [prelude](#prelude) amk ships, plus anything else you decide to add.  Viewed in this way `amk` is a **quasicompiler**; it can clone it's runtime and combine it with a new program to run.  Since the linked engines support multiple languages, so does the bundled artifact, and together with [hierarchical bootstrap](#bootstrapping), we can support several at once.
 
-See [diagrams](#diagrams) for the roles and the bootstrap, and [limits](#limits) for what a payload cannot do.
+See [limits](#limits) for what a payload cannot do.
 
 <a id="basic-example"></a>
 
@@ -107,7 +107,7 @@ Each name shadows a host tool of the same name. `AMK_NO_PATH` set to any value l
 
 <a id="payload-operations"></a><a id="payload-ops"></a><a id="payload"></a>
 
-## Payload Operations
+## Payload Operations {data-toc-label="Payload Ops"}
 
 <a id="verbs"></a>
 
@@ -394,11 +394,11 @@ All of this is pretty much sugar over what is provided by cosmo[^cosmo], so we a
   tools under `bin/` are unpacked to a cache for the same reason.
 - **`/zip` is read-only.** A change writes a new binary, or replaces this one for the
   next run. A running program keeps the view it started with.
-- **A host with no loader needs a shell to start the binary**, see [running](#running-an-ape).
+- **A host with no loader needs a shell to start the binary**, see [startup](#running-an-ape).
 
 <a id="running-an-ape"></a>
 
-### Running an Ape
+### Startup
 
 The binary starts from a shell on every system. A parent that executes it directly, such
 as Python's `subprocess` without a shell, fails with an exec format error on a host with
@@ -421,85 +421,6 @@ one in use:
 | A tool cannot be written to the cache | `PATH` is left alone; the host's tools are used |
 | `AMK_NO_PATH` is set and the payload has a shell entry | The host's bash is tried and cannot open the script |
 | No `bash` is on `PATH` | amk exits 127 |
-
-<a id="diagrams"></a>
-
-## Diagrams
-
-One binary is four things at once, and how it is called picks which:
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
-flowchart TD
-    bin(["one amk binary"])
-    bin -- "called by an engine's name<br/>or --#lt;engine#gt;" --> eng
-    bin -- "--bundle-*, -x, --ape-*" --> arc
-    bin -- "its payload has /zip/__main__.#lt;ext#gt;" --> prog
-    bin -- "otherwise" --> mk
-    subgraph engine [Engine]
-        eng["jq, sqlite, awk, lua, s7, js, micropy, wasm, ...<br/>each on its own command line"]
-    end
-    subgraph archive [Archive Tool]
-        arc["lists, copies in and out, strips<br/>writes a new binary with a main"]
-    end
-    subgraph program [Program]
-        prog["the payload's entry, a script run as written"]
-    end
-    subgraph make [Make]
-        mk["__init__.#lt;engine#gt;, the prelude, the makefile<br/>/zip/__main__.mk unless -f, then lib/ modules"]
-        zyg["--serve, --client, --resident<br/>one parse, served per request"] -. "serves" .-> mk
-    end
-    arc -. "--bundle-main writes the entry" .-> prog
-    arc -. "--bundle writes __main__.mk" .-> mk
-    prog -. "runs under its engine" .-> eng
-    mk -. "hosts every engine as a guest" .-> eng
-```
-
-A start walks the payload top down, and each level can take the run before make does;
-see [bootstrapping](#bootstrapping).
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
-flowchart TD
-    start(["amk starts"]) --> named
-    subgraph dispatch [Name-Based Dispatch]
-        named["started under an engine's name?"]
-    end
-    named -- yes --> engx
-    named -- no --> eng
-    subgraph first [First Argument]
-        eng["--#lt;engine#gt;<br/>or --list-engines?"]
-        eng -- no --> pay["-x, --ape-unpack<br/>--ape-list<br/>or --bundle-*?"]
-        pay -- no --> pre["--preprocessor?"]
-    end
-    eng -- yes --> engx(["the engine runs, exits"])
-    pay -- yes --> payx(["acts on the payload, exits"])
-    pre -- yes --> prex(["prints the rewritten makefile, exits"])
-    subgraph before [Before Make]
-        tools["/zip/bin/ unpacked to a cache, first on PATH<br/>skipped by AMK_NO_PATH"] --> binit["/zip/__init__.bash, then amk again<br/>in the environment it exports"]
-        binit --> parse["--parse?"]
-        parse -- no --> entry["has a main: /zip/__main__.#lt;ext#gt;<br/>and AMK_BOOTED unset?"]
-        entry -- no --> client["--client SOCK?"]
-        client -- no --> role["--serve SOCK<br/>or --resident<br/>takes the zygote role"]
-    end
-    pre -- no --> tools
-    parse -- yes --> parsey["sets AMK_BOOTED<br/>reads the parser with -f"]
-    entry -- yes --> entryx(["the entry runs, exits"])
-    client -- yes --> clientx(["the request goes to a zygote, exits"])
-    subgraph make [Make]
-        program["has a main: /zip/__main__.mk<br/>and no -f or --file?"] -- yes --> mainmk["reads it as -f /zip/__main__.mk -I /zip"]
-        mainmk --> init["/zip/__init__.#lt;engine#gt;, per state engine<br/>replaced by AMK_#lt;ENGINE#gt;_INIT"]
-        program -- no --> init
-        init --> prelude["/zip/usr/share/amk/init.dialect, the prelude<br/>skipped by AMK_DIALECT=0"]
-        prelude --> makefile["the makefiles, decorators rewritten<br/>unless AMK_DIALECT=0"]
-        makefile -. "a guest names amk.#lt;name#gt;" .-> modules["/zip/lib/#lt;name#gt;/"]
-    end
-    role --> program
-    parsey --> init
-    payx -. "--bundle-main FILE writes it" .-> entry
-    payx -. "--bundle-init FILE writes it" .-> init
-    payx -. "--bundle FILES writes it" .-> program
-```
 
 <a id="references"></a>
 

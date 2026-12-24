@@ -156,14 +156,15 @@ def permalinks(body):
         if heading and anchor and "{#" not in line:
             at, name = anchor
             lines[at] = lines[at].replace('<a id="%s"></a>' % name, "", 1)
-            lines[i] = "%s {#%s}" % (line.rstrip(), name)
+            text, label, rest = line.rstrip().partition(" {data-toc-label=")
+            lines[i] = "%s {#%s%s" % (text, name, " data-toc-label=" + rest if label else "}")
         found = None if heading else ANCHOR_ID.search(line)
         anchor = (anchor or (i, found[1])) if found else None
     return "\n".join(lines)
 
 
 FENCE = re.compile(r"^(?P<indent>\s*)(?P<ticks>`{3,})(?P<lang>[^\s{`]*)\s*(?:\{(?P<attrs>[^}]*)\})?\s*$")
-HEADING_ID = re.compile(r"\{#([^\s}]+)\}\s*$")
+HEADING_ID = re.compile(r"\{#([^\s}]+)[^}]*\}\s*$")
 UNLINKED = ("mermaid",)
 
 
