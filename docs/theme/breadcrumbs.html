@@ -37,9 +37,9 @@
       {%- endif %}
       {%- for doc in page.ancestors[::-1] %}
         {#- a section has no page of its own, so its crumb leads to its landing page, its first child; the homepage's url is empty #}
-        {%- set landing = doc.url if doc.url is not none else (doc.children[0].url if doc.children else none) %}
+        {%- set landing = doc.children[0].url %}
         {%- if doc == page.parent and doc.title|lower == label|lower %}
-        {%- elif landing is not none %}
+        {%- elif landing is defined %}
           <li class="breadcrumb-item"><a href="{{ landing|url }}">{{ doc.title }}</a></li>
         {%- else %}
           <li class="breadcrumb-item">{{ doc.title }}</li>

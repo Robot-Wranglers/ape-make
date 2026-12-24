@@ -19,8 +19,11 @@ extra:
 nav:
   - Overview:
     - Introducing: index.md
+  - Command Line:
     - Command Line: cli.md
+  - Bundling:
     - Bundling: bundling.md
+  - Functions:
     - Functions: functions.md
   - Engines:
     - Overview: engines.md
