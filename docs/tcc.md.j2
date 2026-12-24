@@ -1,0 +1,51 @@
+---
+kind: engine
+name: C (tcc)
+---
+<!-- header # tcc "C (tcc)" | ^ overview.md#engines | Calls #calls | Demo #demo -->
+<!-- /header -->
+
+C compiled in memory by TinyCC and run in make's own process.  An import keeps its unit mapped and calls each `<name>_gmk_setup` it defines; a setup that answers `0` fails the import.
+
+```Makefile
+@tcc.import
+define answer.c
+  int answer_gmk_setup (void)
+  {
+    char buf[16];
+    snprintf (buf, sizeof buf, "%d", 41 + 1);
+    amk_var_set ("answer", buf);
+    return 1;
+  }
+endef
+
+all:
+	echo "answer=$(answer)"
+```
+```text {.cli_output}
+answer=42
+```
+
+<a id="calls"></a>
+
+## Calls
+
+A unit reaches make through these, declared for it along with a little of libc.
+
+| Call | Does |
+| --- | --- |
+| `amk_var_get (name)`, `amk_var_set (name, value)` | Reads or writes a make variable |
+| `gmk_expand (text)`, `gmk_free (text)` | Expands text as make would, and frees the result |
+| `amk_eval (text)` | Reads text as makefile syntax |
+| `amk_on_event (fn)` | Calls `fn (event, target, status, code, sig, pid)` for each of make's events |
+| `amk_on_exit (fn)`, `amk_on_winch (fn)` | Calls `fn` when make exits, or when the terminal is resized |
+| `amk_term_size (fd, &rows, &cols)` | The terminal's size, `0` on success |
+| `amk_now_ms ()` | The time in milliseconds |
+
+<a id="demo"></a>
+
+## Demo
+
+A status bar on the terminal's last row, kept by make's events while recipe output scrolls above it.
+
+{{ embed("demos/tcc-statusbar.amk") }}

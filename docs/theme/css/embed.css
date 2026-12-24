@@ -1,0 +1,88 @@
+/* a file shown from the repository: a bar with its language, its source link and its permalink, over the code */
+.rst-content details.code-embed {
+  --embed-bar-bg: #d8dee9;
+  --embed-bar-fg: #2e3440;
+  --embed-bar-muted: #4c566a;
+  --embed-bar-accent: #5e81ac;
+  --embed-border: #b3bcc6;
+  margin: 0 0 24px;
+  border: 1px solid var(--embed-border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--nord0);
+}
+
+[data-theme="dark"] .rst-content details.code-embed {
+  --embed-bar-bg: #4c566a;
+  --embed-bar-fg: #eceff4;
+  --embed-bar-muted: #d8dee9;
+  --embed-bar-accent: #88c0d0;
+  --embed-border: #4c566a;
+}
+
+.rst-content details.code-embed > summary.code-embed-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.3em 0.75em;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--embed-bar-fg);
+  background-color: var(--embed-bar-bg);
+  border-bottom: 1px solid var(--embed-border);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.rst-content summary.code-embed-bar::-webkit-details-marker {
+  display: none;
+}
+
+.rst-content summary.code-embed-bar::before {
+  content: "\25B8";
+  display: inline-block;
+  color: var(--embed-bar-muted);
+  transition: transform 0.15s ease;
+}
+
+.rst-content details.code-embed[open] > summary.code-embed-bar::before {
+  transform: rotate(90deg);
+}
+
+.rst-content details.code-embed:not([open]) > summary.code-embed-bar {
+  border-bottom: none;
+}
+
+.rst-content .code-embed-lang {
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--embed-bar-accent);
+  text-transform: lowercase;
+}
+
+.rst-content summary.code-embed-bar > a.code-embed-src {
+  color: var(--embed-bar-fg);
+  text-decoration: none;
+}
+
+.rst-content summary.code-embed-bar > a.code-embed-src:hover {
+  text-decoration: underline;
+}
+
+.rst-content summary.code-embed-bar > a.code-link {
+  position: static;
+  margin-left: auto;
+  color: var(--embed-bar-muted);
+}
+
+.rst-content details.code-embed:hover > summary.code-embed-bar > a.code-link {
+  opacity: 0.7;
+}
+
+.rst-content details.code-embed > pre.highlight {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+}

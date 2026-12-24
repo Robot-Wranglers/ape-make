@@ -67,7 +67,15 @@ lua_run_main (int argc, char **argv)
   lua_push_amk (L);
   lua_pop (L, 1);
 
-  rc = lua_run_chunk (L, argv[1]);
+  rc = 0;
+  if (amk_init_text != NULL)
+    {
+      int out = amk_init_begin ();
+      rc = lua_run_chunk (L, amk_init_text);
+      amk_init_end (out);
+    }
+  if (rc == 0)
+    rc = lua_run_chunk (L, argv[1]);
   lua_close (L);
   fflush (stdout);
   return rc;

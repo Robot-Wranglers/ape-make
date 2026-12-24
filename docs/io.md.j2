@@ -1,5 +1,10 @@
+---
+kind: mod
+name: io
+summary: Reads and checks data held in defines
+---
 {% set root = ".." %}
-<!-- header # io "`mod :: amk.io`" |JSON #json | Builtins #builtins | Errors #errors | Demos #demos | Refs #references -->
+<!-- header # io "io" |JSON #json | Builtins #builtins | Errors #errors | Demos #demos | Refs #references -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -24,7 +29,8 @@ that is itself a define:
 load io/json
 
 define order.schema
-  { type: "object", required: ["qty"], properties: { qty: { type: "integer", minimum: 1 } } }
+  { type: "object", required: ["qty"],
+    properties: { qty: { type: "integer", minimum: 1 } } }
 endef
 
 @json.schema (order.schema)
@@ -73,6 +79,8 @@ See also [json errors](json.md#errors).
 <a id="demos"></a>
 
 ## Demos
+
+Runnable examples under `demos/`:
 
 | Demo | Shows |
 | --- | --- |

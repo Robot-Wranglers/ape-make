@@ -1,0 +1,56 @@
+<!-- header # config "Configuration" | ^ cli.md#cli | Environment #environment | Bundling #bundling -->
+<!-- /header -->
+
+<a id="environment"></a>
+
+## Environment
+
+Variables `amk` reads, grouped by what they steer.  The last group is set by `amk` itself for the recipes and children of a run, and read back by them.  Flags are in the [command line](cli.md#cli) table.
+
+<table>
+<thead>
+<tr><th>Variable</th><th>Does</th><th>See</th></tr>
+</thead>
+<tbody>
+<tr><td><code>AMKPATH</code><br><code>AMK_PATH</code></td><td>Colon-separated library roots searched ahead of the payload's <code>lib/</code>; <code>AMK_PATH</code> is read when <code>AMKPATH</code> is unset</td><td><a href="overview.md#modules">modules</a></td></tr>
+<tr><td><code>AMK_MODE</code></td><td>Selects a mode for the run, as <code>$(amk.mode ...)</code> would; <code>AMK_MODE=dataflow</code></td><td><a href="dataflow.md#dataflow">dataflow</a></td></tr>
+<tr><td><code>AMK_DIALECT</code></td><td>On unless <code>0</code>, in a binary that carries the dialect; <code>AMK_DIALECT=0</code> is stock make, with neither the prelude nor the decorator rewrite</td><td><a href="bundling.md#prelude">prelude</a>, <a href="engines.md#extended-grammar">extended grammar</a></td></tr>
+<tr><td><code>AMK_PROFILE</code></td><td>A file, or <code>-</code> for stderr, that takes the timing table when the process dies; <code>--profile</code> sets it</td><td><a href="dev.md#profiling">profiling</a></td></tr>
+<tr><td><code>AMK_DEBUG</code></td><td>Set to anything, adds diagnostics on stderr: a workspace loaded from its backing, a request the zygote refused</td><td></td></tr>
+<tr><td><code>AMK_ZYGOTE</code></td><td>The pid of a zygote still starting; a client waits a bounded time for its socket instead of running cold</td><td><a href="zygote.md#a-missing-socket">zygote</a></td></tr>
+<tr><td><code>AMK_COLD</code></td><td>The command a client runs when no zygote answers and the line has no <code>-- &lt;cold command&gt;</code></td><td><a href="zygote.md#cold-command">zygote</a></td></tr>
+<tr><td><code>AMK_REARM</code></td><td>Variables a served request recomputes, for parse-time values a shared parse would freeze</td><td><a href="zygote.md#rearming-parse-time-values">zygote</a></td></tr>
+<tr><td><code>AMK_WATCH</code></td><td>Set and not <code>0</code>, arms a serving zygote's check of the modification times of the makefiles it parsed</td><td><a href="zygote.md">zygote</a></td></tr>
+<tr><td><code>TMPDIR</code></td><td>Where the ape loader installs itself on first run, and where <code>--resident</code> keeps its socket</td><td><a href="bundling.md">payloads</a></td></tr>
+<tr><td><code>NO_COLOR</code><br><code>NOCOLOR</code></td><td>Either one set turns color off in amk's own messages, warnings on a terminal included</td><td><a href="bundling.md#a-host-without-bash">startup warnings</a></td></tr>
+<tr><td><code>AMK_BIN</code></td><td>The binary the test suite runs, for a build somewhere other than <code>out/bin/amk</code></td><td><a href="dev.md#testing">testing</a></td></tr>
+<tr><td><code>AMK_ASK</code><br><code>AMK_REPLY</code></td><td>Set by amk: the request and reply descriptors for up-calls, one pair per recipe child and per spawned job</td><td><a href="FFI.md#up-calls">up-calls</a></td></tr>
+<tr><td><code>AMK_MAIL</code></td><td>Set by amk: the descriptor a job's recipe writes to reach its parent's mail</td><td><a href="FFI.md#host-handle">host handle</a></td></tr>
+<tr><td><code>AMK_DATAFLOW_DIR</code></td><td>Set by amk: the value directory of a dataflow run, shared by every sub-make</td><td><a href="dataflow.md#dataflow">dataflow</a></td></tr>
+</tbody>
+</table>
+
+<a id="bundling"></a>
+
+## Bundling
+
+Variables a binary's payload reads at start, in the order the [bootstrap](bundling.md#bootstrapping) reaches them: its tools and their cache, its entry, its init chunks, its prelude, and its modules.
+
+<table>
+<thead>
+<tr><th>Variable</th><th>Does</th><th>See</th></tr>
+</thead>
+<tbody>
+<tr><td><code>AMK_NO_PATH</code></td><td>Any value leaves <code>PATH</code> as found and unpacks no bundled tool</td><td><a href="bundling.md#tools">tools</a></td></tr>
+<tr><td><code>XDG_CACHE_HOME</code><br><code>HOME</code></td><td>Where unpacked tools are cached: <code>$XDG_CACHE_HOME</code>, else <code>$HOME/.cache</code></td><td><a href="bundling.md#tools">tools</a></td></tr>
+<tr><td><code>MICROPYPATH</code></td><td>A module path the caller set for micropython; amk appends <code>/zip/lib/micropy</code> to it, so the payload's vendored modules still load</td><td><a href="bundling.md#modules">modules</a></td></tr>
+<tr><td><code>COSMOPOLITAN_INIT_ZIPOS</code></td><td>Set by amk to its own path and exported, so a payload tool reads amk's payload at <code>/zip</code> and a script can name the binary to run it again</td><td><a href="bundling.md#reading-the-payload-from-a-tool">reading in place</a>, <a href="bundling.md#arguments-and-the-binarys-path">boot</a></td></tr>
+<tr><td><code>AMK_BOOTED</code></td><td>Any value skips the entry; a script that runs the binary again sets it, children inherit it, and <code>--parse</code> sets it itself</td><td><a href="bundling.md#when-boot-is-skipped">boot</a></td></tr>
+<tr><td><code>AMK_&lt;ENGINE&gt;_INIT</code></td><td>A chunk the language engine runs in <code>main</code> before the parse, as text or as <code>@path</code>; without it, the payload's <code>__init__.&lt;engine&gt;</code></td><td><a href="FFI.md#init">init</a>, <a href="bundling.md#bootstrapping">bootstrapping</a></td></tr>
+<tr><td><code>AMK_DIALECT</code></td><td><code>0</code> skips the prelude, <code>usr/share/amk/init.dialect</code>, with the decorator rewrite; listed under <a href="#environment">environment</a></td><td><a href="bundling.md#prelude">prelude</a></td></tr>
+<tr><td><code>AMK_SHELL</code><br><code>AMK_SHELLFLAGS</code><br><code>AMK_GOAL</code></td><td>The prelude's defaults for <code>SHELL</code>, <code>.SHELLFLAGS</code> and <code>.DEFAULT_GOAL</code>, each overridable by a later assignment</td><td><a href="bundling.md#prelude">prelude</a></td></tr>
+<tr><td><code>AMKPATH</code><br><code>AMK_PATH</code></td><td>Library roots searched ahead of the payload's <code>lib/</code>; listed under <a href="#environment">environment</a></td><td><a href="overview.md#modules">modules</a></td></tr>
+</tbody>
+</table>
+
+See also: [bootstrapping](bundling.md#bootstrapping), [bundling flags](cli.md#bundling).

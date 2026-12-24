@@ -1,0 +1,28 @@
+---
+kind: engine
+name: Javascript (QuickJS)
+---
+<!-- header # js "Javascript" | ^ overview.md#engines -->
+<!-- /header -->
+
+<a id="quickjs"></a>
+
+QuickJS: ES2023 JavaScript with `JSON`, `RegExp`, `BigInt`, `Promise` and the rest of
+the language builtins, plus the qjs `std` and `os` modules bound as globals. The input
+is `std.in`, read with `getline` or `readAsString`, and `print` writes the result. A
+top-level `await` is allowed. There is no `require`, `console` beyond `console.log`,
+`fetch` or `setTimeout` past what `os` provides. js also backs the supervisors: see the
+[layers](runtime.md#layers) it provides and its [effection backend](actor.md#backends).
+
+```Makefile
+# inline: 42
+answer.js := $(js print(6 * 7))
+
+# multiline chunk from a define, JSON input from a variable: cmk
+define js.newest
+  const pkgs = JSON.parse(std.in.readAsString());
+  print(pkgs.sort((a, b) => b.year - a.year)[0].name);
+endef
+pkgs := [{"name": "make", "year": 1976}, {"name": "cmk", "year": 2024}]
+newest := $(js ${js.newest}, $(pkgs))
+```

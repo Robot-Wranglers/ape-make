@@ -1,0 +1,454 @@
+<!-- header # engines "Engines" | ^ overview.md#engines | Kinds #engine-kinds | Engine API #engine-api | Access Mode #access-mode | Examples #misc-examples | Further Reading #further-reading -->
+<!-- /header -->
+
+<a id="overview"></a>
+
+## Overview
+
+An engine runs a guest language inside `amk`. Most are embedded, i.e. linked into `amk`
+directly; [stacked engines](#stacked-engines) are built on other engines.
+
+| # | Kind | Keeps | Guests |
+| --- | --- | --- | --- |
+| K1 | [Language engines](#language-engines) | Namespaces: functions and values | lua, micropython, cpython, s7, quickjs, gawk, wasm3, tcc |
+| K2 | [Data engines](#data-engines) | Workspaces: data stores and their mutators | jq, sqlite, cypher, trilog |
+| K3 | [Stacked engines](#stacked-engines) | Whatever the engine below keeps | golang, zig, amklang, bash |
+
+**Interface Style** and **Access Mode** are properties of the engine API for each guest.  This section is an overview of each mode / style with examples, but it's a quick guide, and not a full reference.  The API aims to be more or less uniform for all engines.. but guest capabilities do differ somewhat in terms of what they can support.  See the [full FFI documentation](FFI.md) for the gory details.
+
+**Interface Style:**
+
+1. [Pass by Value](#pass-by-value): Pass programs/data directly.
+1. [Pass by Reference](#pass-by-reference): Use mixed variables/literals as programs/data.
+1. [Extended Grammar](#extended-grammar): Syntactic sugar; small, optional, but powerful and nice to have.
+
+**Guest Access Modes:**
+
+1. [Tool Mode](#tool-mode): A CLI interface you can shell-script against directly.
+1. [Eval Mode](#eval-mode): Stateless compute in guest.  Usually lifting vals into host.
+1. [Exec Mode](#exec-mode):  Statefulness: persistent guest namespaces
+1. [Import Mode](#import-mode): Lifting namespaces (functions + variables) into host
+1. [Bridge Mode](#bridge-mode): Guest-to-host actions or reads; Guest-to-guest calls
+
+For one line per engine, see [Misc Examples](#misc-examples); each guest's own page has more.
+
+<!-- Each guest backend has a more or less unified interface, so there's not a demo in every language for every mode.  Just switch out the engine name (i.e. `eng` below) for whatever you're interested in (e.g. `micropy`, `lua`, `s7`, `js`, etc).  That said.. backend implementation details can differ, and so details for FFI support can also differ.  In particular `wasm` and `jq` are misfits: `wasm` takes a [module](wasm.md) rather than program text, and `jq` keeps its state in [workspaces](data-engines.md#jq-workspaces).  The [capabilities table](FFI.md#capabilities-by-engine) has the per-engine breakdown. -->
+
+<a id="engine-kinds"></a>
+
+## Engine Kinds
+
+<a id="language-engines"></a>
+
+### Language Engines
+
+<table>
+<thead>
+<tr><th>Guest</th><th>Version</th><th>From</th><th>Adds</th><th>Default</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="lua.md#lua">lua</a></td><td>5.4.8</td><td><a href="https://www.lua.org/ftp/">lua.org</a></td><td>0.5 MB</td><td>on</td></tr>
+<tr><td><a href="python.md#micropy">micropython</a></td><td>1.29.0</td><td><a href="https://github.com/micropython/micropython/releases/tag/v1.29.0">gh://micropython/micropython</a></td><td>0.9 MB</td><td>on</td></tr>
+<tr><td><a href="python.md#cpython">cpython</a></td><td>3.12.15</td><td><a href="https://www.python.org/downloads/release/python-31215/">python.org</a>, with OpenSSL 3.5.9</td><td>32.1 MB</td><td>off</td></tr>
+<tr><td><a href="lisp.md#s7">s7</a> (lisp)</td><td>11.9</td><td><a href="https://ccrma.stanford.edu/software/s7/">ccrma.stanford.edu</a></td><td>4.1 MB</td><td>on</td></tr>
+<tr><td><a href="js.md#quickjs">quickjs</a></td><td>2026-06-04</td><td><a href="https://bellard.org/quickjs/">bellard.org</a></td><td>2.0 MB</td><td>on</td></tr>
+<tr><td><a href="awk.md#gawk">gawk</a></td><td>5.3.1</td><td><a href="https://ftp.gnu.org/gnu/gawk/">ftp.gnu.org</a></td><td>1.3 MB</td><td>on</td></tr>
+<tr><td><a href="wasm.md">wasm3</a></td><td>0.9.0</td><td><a href="https://github.com/wasm3/wasm3/tree/v0.9.0">gh://wasm3/wasm3</a></td><td>0.4 MB</td><td>on</td></tr>
+<tr><td><a href="tcc.md#tcc">tcc</a> (C)</td><td>0.9.28rc</td><td><a href="https://github.com/TinyCC/tinycc/tree/2d3eea205cb6c0f796d01d7d0858eb6c6c1d993f">gh://TinyCC/tinycc</a></td><td>0.7 MB</td><td>on</td></tr>
+</tbody>
+</table>
+
+<a id="data-engines"></a>
+
+### Data Engines
+
+**Data Engines,** like language engines, have a concept of "statefulness", but there's a difference.  Guests like SQL and jqlang *involve* languages but there's something extra too.  Full details [here](data-engines.md), but let's do the overview quickly:  Language engines keep **namespaces**, which is a group of functions and values that *[import](#import-mode)* may lift into the host (and make available to other guests via [FFI](FFI.md)). Data engines keep **workspaces**, which are data stores that `import` can seed with a value, plus mutators that change values.  Data-engines are interesting because besides the [simple stuff](sqlite.md#sqlite), `amk` also leverages them into [collaborative concurrent datastructures](tspace.md), allowing for guests to talk to each other without the host in the middle.
+
+<table>
+<thead>
+<tr><th>Guest</th><th>Version</th><th>From</th><th>Adds</th><th>Default</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="jq.md#jq">jq</a></td><td>1.7.1</td><td><a href="https://github.com/jqlang/jq/releases/tag/jq-1.7.1">gh://jqlang/jq</a></td><td>1.9 MB</td><td>on</td></tr>
+<tr><td><a href="sqlite.md#sqlite">sqlite</a></td><td>3.53.4</td><td><a href="https://sqlite.org/download.html">sqlite.org</a></td><td>1.0 MB</td><td>on</td></tr>
+<tr><td><a href="cypher.md">cypher</a></td><td>0.12.0</td><td><a href="https://github.com/colliery-io/graphqlite/releases/tag/v0.12.0">gh://colliery-io/graphqlite</a>, a sqlite extension</td><td>1.4 MB</td><td>on</td></tr>
+<tr><td><a href="data-engines.md#trilog-workspaces">trilog</a> (prolog)</td><td>c3f7dcb</td><td><a href="https://github.com/no382001/trilog/pull/30">gh://no382001/trilog#30</a>, the head of upstream's v0.2.0 PR</td><td>0.3 MB</td><td>on</td></tr>
+</tbody>
+</table>
+
+<a id="language-vs-data"></a>
+
+### Language Engines vs Data Engines
+
+Both involve wrapping and running a guest language, but whereas [language engines](FFI.md#language-engines) involve [namespaces](FFI.md#namespaces), [data engines](data-engines.md) get that plus [workspaces](data-engines.md#creating-a-workspace), and some differences with [import mode](data-engines.md#import-mode).
+
+The [FFI](FFI.md#ffi) tables every engine by flavor and [capability](FFI.md#capabilities-by-engine).
+
+<a id="stacked-engines"></a>
+
+### Stacked Engines
+
+**[Stacked Engines](FFI.md#stacked-engines).** Do we need engines on engines?  Yes!  A stacked engine runs guests *derived* from the layers above: they are not linked into the binary, and may involve a caching JIT cross-compilation pipeline.  For something like the [wasm support](wasm.md) that is the point, and there are other reasons too, like wrangling DSLs, or moving from data engines to [datastructures](dsys.md#pools) and [services on those datastructures](tspace.md).  Stacked engines are *user-space*, with no C layer, so they live in the [standard library](overview.md#stdlib) and can be user-defined and distributed as [modules](overview.md#modules) via [bundling](bundling.md) or [payload](bundling.md).
+
+<table>
+<thead>
+<tr><th>Guest</th><th>Version</th><th>From</th><th>Adds</th><th>Default</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="go.md#golang">golang</a></td><td>tinygo 0.39.0</td><td><a href="https://hub.docker.com/r/tinygo/tinygo">hub.docker.com/r/tinygo</a>, on the <a href="wasm.md">wasm guest</a></td><td>0 MB</td><td>with wasm3</td></tr>
+<tr><td><a href="zig.md#zig">zig</a></td><td>0.13.0</td><td><a href="https://pkgs.alpinelinux.org/package/v3.21/community/x86_64/zig">pkgs.alpinelinux.org</a>, on the <a href="wasm.md">wasm guest</a></td><td>0 MB</td><td>with wasm3</td></tr>
+<tr><td><a href="FFI.md#stacked-engines">amklang</a></td><td>Makefile-superset</td><td>make itself, registered by the prelude; exec and argv run in a fork of this make</td><td>0 MB</td><td>on</td></tr>
+<tr><td><a href="bundling.md#entry-script">bash</a></td><td>5.2.0</td><td>The bundled bash as an engine, run by exec and not linked: <code>$(bash cmd)</code>, <code>@bash.target</code>, and a script as a bundle's entry</td><td>0 MB</td><td>with the tool</td></tr>
+</tbody>
+</table>
+
+<a id="engine-api"></a>
+
+## Engine API
+
+<a id="interface-style"></a> <a id="pass-by-value"></a>
+
+### Pass by Value
+
+Passing literals is the most basic thing you can do for each engine mode.
+
+```Makefile
+# Eval-mode
+$(eng program, [input])
+$(eng.argv argv, program, [input])
+
+# Exec-mode: an operation in the namespace main, one argument,
+# so the program keeps its commas
+$(eng.exec program)
+$(eng.ns.create work)
+$(eng.ns work, exec, program)
+$(work.exec program)
+
+# Import-mode
+$(eng.import program)
+$(eng.target target, program)
+```
+
+A call that fails stops make at that line with the engine's message, whichever form made it; see [failures](FFI.md#failures).
+
+See [Misc Examples](#misc-examples) for concrete examples, and the extended documentation [here](FFI.md#pass-by-value) for every form by engine.
+
+<a name=star-mode></a> <a id="pass-by-reference"></a>
+
+### Pass by Reference
+
+Pass-by-value breaks down for multi-lines, escaping or quoting hazards, etc.  *Technically,* the API style in last section works with references *and* values, since you can always use `$(eng ${code_var})`, but that too gets awkward.  It's convenient to have a "always dereference" version of the API available that **defaults to variable names**, and only falls back to literal mode only if no variables are available.
+
+```Makefile
+# Eval-mode
+$(eng* program_var, [input_var])
+$(eng.argv* argv, program_var, [input_var])
+
+# Exec-mode: only the program is dereferenced; the namespace and the op pass as written
+$(eng.exec* program_var)
+$(eng.ns* work, exec, program_var)
+$(work.exec* program_var)
+
+# Import-mode
+$(eng.import* program_var)
+$(eng.target* program_var)
+```
+
+Sometimes called the "star mode" API.  See the extended documentation [here](FFI.md#pass-by-reference) for every form by engine.
+
+<a id="extended-grammar"></a>
+
+### Extended Grammar
+
+We met the optional, extended Makefile grammar already in the [server example](overview.md#just-show-me) in the introduction.  Here's an overview of how it works, and why it's simpler than it looks.
+
+```Makefile
+@my_engine.import
+define my_prog
+  ..guest program, optionally indented..
+endef
+```
+
+To get the same effect without the decorator write instead:
+
+```Makefile
+define my_prog
+  ..guest program, optionally indented..
+endef
+$(my_engine.import* my_prog)
+```
+
+That's the whole gist of it:  The second version is [pass-by-reference](#pass-by-reference) interface style, but it's much more readable to flip it, so the first version is optional but preferred, and drops the asterisk since it's implied.
+
+No extra semantics.. just syntactic sugar.  The sugar is general too, and there's nothing special about `<eng>.import` here.  So **user-defined code can create and call new decorators too**.
+
+```Makefile
+# a decorator is any macro named <name>_star, called with the define's name
+loud_star = $(eval $(1) := $(shell echo '$(value $(1))' | tr a-z A-Z))
+
+@loud
+define motto
+  make is a language
+endef
+
+__main__:
+	echo '$(motto)'
+```
+
+The decorator rewrites `motto` in place, so running it prints the body in capitals:
+
+```bash {.cli_example}
+$ amk -s
+```
+```text {.cli_output}
+MAKE IS A LANGUAGE
+```
+
+There are other small extensions to default grammar too, but they aren't related to the the engine API.  See the full docs [here](grammar.md)
+
+<a id="access-mode"></a>
+
+## Access Mode
+
+The five modes, from a guest used as a command line to guests calling each other, are listed in the [overview](#overview).
+
+<a id="tool-mode"></a>
+
+### Tool Mode
+
+As a degenerate kind of [eval mode](#eval-mode) where special-guests meet standard-guests.. tool mode maybe isn't that interesting, but we introduce it for completeness.
+
+```bash {.cli_example}
+# Flag first, then the rest goes to the tool
+$ ./amk --awk 'BEGIN { print "hello" }'
+
+# Same for jq, lua, python, etc
+$ printf '{"n":41}' | ./amk --jq .n+1
+
+# Names matter!
+# So a symlink named for the tool works the way you'd expect.
+$ ln -s amk awk && ./awk 'BEGIN { print "hello" }'
+```
+
+From inside a Makefile, every other mode is better than tool-mode. A tool call is a fork you can avoid by using an engine!  But if you insist:
+
+```Makefile
+#! /usr/bin/env amk -f
+
+# bundled jq and awk are on PATH already, just use them.
+my_target:; awk ...
+
+# equivalently, and introducing the way amk calls itself.
+my_other_target:; ${amk} --awk ...
+```
+
+<a id="eval-mode"></a>
+
+### Eval Mode
+
+Eval-mode is useful for many things, but most often it's a way to "lift" computed values from guests into the host.  For example, working around the impoverished Makefile primitives and getting real numbers, regex, or string operations done easily.
+
+```Makefile
+answer.py := $(micropy print(6 * 7))
+```
+
+Works fine with simple stuff, and not so simple.. besides values, you could also code-gen targets, avoiding the eval/foreach pattern in pure-Makefile loops.  And despite the "eval" name.. nothing prevents importing modules in the guest.
+
+Line-feeds and escaping gets annoying though, and using multiline data and multiline programs is common.
+
+```Makefile
+define words
+  the quick brown fox
+  jumps over the lazy dog
+endef
+
+define py.count
+  import sys
+  print(len(sys.stdin.read().split()))
+endef
+
+# now we need pass-by-reference: star-mode names the variables,
+# and drops the define's indentation, which python insists on.
+# 9
+count := $(micropy* py.count, words)
+```
+
+<a id="exec-mode"></a>
+
+### Exec Mode
+
+Exec-mode gives a persistent stateful engine on the backend instead of a one-shot eval.  Each `exec` runs in the same state:
+
+```Makefile
+$(micropy.exec total = 40)
+$(micropy.exec total = total + 2)
+
+# 42
+answer := $(micropy.exec print(total))
+```
+
+MicroPython has one heap, so it keeps the one state, `main`.  The other language engines can create more with `<eng>.ns.create`, each reached through its handle:
+
+```Makefile
+$(js.exec var total = 42;)
+
+# a second namespace, reached through its handle
+$(js.ns.create work)
+$(work.exec var total = 1;)
+
+# 1 42
+both := $(work.exec print(total);) $(js.exec print(total);)
+```
+
+See [namespaces](FFI.md#namespaces) for every form, and [persistent state](FFI.md#persistent-state) and [init](FFI.md#init) for the state's lifetime and setup.
+
+<a id="import-mode"></a>
+
+### Import Mode
+
+A language engine's import runs a chunk in the engine's persistent state and lifts every global it defines into `amk`.  A data engine's import loads data into a workspace instead; see [data engines](data-engines.md#import-mode).  Guest functions map onto make functions, any other value a variable.  The [decorator](#extended-grammar) form is the usual way to write it:
+
+```Makefile
+@micropy.import
+define py.lib
+  version = "1.2.3"
+  pkg = {"name": "abc"}
+  def bump(v):
+      head, _, n = v.rpartition(".")
+      return head + "." + str(int(n) + 1)
+endef
+
+# abc 1.2.4
+next := $(pkg.name) $(bump $(version))
+```
+
+See [registering make functions](FFI.md#registering-make-functions) for the conversion rules per engine.  The same lift from a file, the engine picked by its extension, is the `load` directive; see [modules](overview.md#modules).
+
+<a id="import-as-a-target"></a>
+
+#### Import as a Target
+
+`eng.target`, short for `eng.import.target`, turns a guest program into a target instead of a set of globals.  The define's name becomes a phony target, and its body runs in that engine on the job's own stdin and stdout, every time the target runs.
+
+```Makefile
+@micropy.target
+define hello
+  print("hello from python")
+endef
+
+@micropy.target
+define count
+  import sys
+  print(len(sys.stdin.read().split()))
+endef
+```
+
+```bash {.cli_example}
+$ amk hello
+```
+```text {.cli_output}
+hello from python
+```
+
+```bash {.cli_example}
+$ echo "a b c" | amk count
+```
+```text {.cli_output}
+3
+```
+
+See [defining a target in an engine](FFI.md#defining-a-target-in-an-engine) for targets that keep their value between goals.
+
+<a id="bridge-mode"></a>
+
+### Bridge Mode
+
+Since `amk` is an extension of `make` and since Makefile (or the [extended grammar](#extended-grammar)) is the obvious choice for the coordination language, host-to-guest is the obvious choice for the primary direction of *control-flow and orchestration*.
+
+But! This actually isn't required.  In most cases, the bridge is *bidirectional,* allowing guests to call into `amk` as well as the other way around, for example to directly define targets, read variables, or call other guests.
+
+```Makefile
+greeting := hello
+
+@js.import
+define js_namespace
+  function shout(s) { return s.toUpperCase() + "!"; }
+endef
+
+# python reads a make variable, calls a js function through make,
+# then defines a target with the result
+$(micropy.exec import amk; amk.eval("hi: ; echo " + amk.call("shout", amk.var.greeting)))
+```
+
+```bash {.cli_example}
+$ amk hi
+```
+```text {.cli_output}
+HELLO!
+```
+
+Every language engine's guest reaches `amk` through the same handle, named `amk`. Spellings below are lua's; micropy and js match it, and s7 uses `amk-var`, `amk-call` and so on.
+
+<table>
+<thead>
+<tr><th>Call</th><th>Does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>amk.var.NAME</code>, <code>amk.var.NAME = v</code></td><td>Reads or writes a make variable</td></tr>
+<tr><td><code>amk.expand(text)</code></td><td>Expands make text, functions included</td></tr>
+<tr><td><code>amk.eval(text)</code></td><td>Evaluates make text, such as a new rule</td></tr>
+<tr><td><code>amk.call(name, ...)</code></td><td>Calls a make function, which may be another guest's</td></tr>
+<tr><td><code>amk.func(name, fn)</code></td><td>Gives make a new function, answered by this guest</td></tr>
+<tr><td><code>amk.ask(op, ns, prog)</code></td><td>Runs an operation in any namespace or workspace</td></tr>
+<tr><td><code>amk.on[event]</code></td><td>Hears goal and recipe <a href="FFI.md#hooks">hooks</a></td></tr>
+</tbody>
+</table>
+
+Guest-to-guest calls go through make: one guest's function becomes a make function, as [registering make functions](FFI.md#registering-make-functions) describes, and any other guest reaches it with `amk.call`. See [the guest handle](FFI.md#guest-handle) for every call in every language, including the async `amk.acall`, and [the host handle](FFI.md#host-handle) for `amk.spawn`, `amk.wait` and the rest of job control.
+
+<a id="misc-examples"></a>
+
+## Misc Examples
+
+One line per engine; each engine's page has more: [awk](awk.md#gawk), [lua](lua.md#lua), [s7](lisp.md#s7), [micropy](python.md#micropy), [js](js.md#quickjs), [wasm](wasm.md), [sqlite](sqlite.md#sqlite), [jq](jq.md#jq).
+
+<table>
+<thead>
+<tr><th>Engine</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="awk.md#gawk">Awk</a></td><td><code>percent := $(awk BEGIN { print 100 * 3 / 8 })</code></td></tr>
+<tr><td><a href="lua.md#lua">Lua</a></td><td><code>year := $(lua print(("released 2026-10-05"):match("%d%d%d%d")))</code></td></tr>
+<tr><td><a href="lisp.md#s7">S7 (Lisp)</a></td><td><code>answer.s7 := $(s7 (display (* 6 7)))</code></td></tr>
+<tr><td><a href="python.md#micropy">Micropy</a></td><td><code>answer := $(micropy print(max(3, 7)))</code></td></tr>
+<tr><td><a href="js.md#quickjs">Javascript</a></td><td><code>answer.js := $(js print(6 * 7))</code></td></tr>
+<tr><td><a href="wasm.md">WASM</a></td><td><code>exports := $(wasm.import src/wasm3-0.9.0/test/lang/fib32.wasm)</code><br><code>twenty := $(fib 20)</code></td></tr>
+<tr><td><a href="go.md#golang">golang (tinygo)</a></td><td><code>load golang</code><br><code>load ./demos/data/my_functions.go</code><br><code>sums := $(add 2 3) $(square 7)</code></td></tr>
+<tr><td><a href="zig.md#zig">Zig</a></td><td><code>load zig</code><br><code>load ./demos/data/my_functions.zig</code><br><code>sums := $(add 2 3) $(square 7)</code></td></tr>
+<tr><td><a href="sqlite.md#sqlite">SQL (sqlite)</a></td><td><code>n := $(sqlite SELECT 6 * 7 AS n)</code></td></tr>
+<tr><td><a href="jq.md#jq">JQ</a></td><td><code>pkg.version := $(jq.argv -r, .version, {"version": "1.2.3"})</code></td></tr>
+</tbody>
+</table>
+
+<a id="further-reading"></a>
+
+## Further Reading
+
+The [FFI docs](FFI.md) cover the rest of the bridge:
+
+<table>
+<thead>
+<tr><th>Topic</th><th>What It Gives</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="FFI.md#persistent-state">Persistent state</a></td><td>One engine state kept for the life of the make process</td></tr>
+<tr><td><a href="FFI.md#data-engines">Data engines</a></td><td>jq values and sqlite databases held by the make process, and the verbs every workspace has</td></tr>
+<tr><td><a href="data-engines.md#jq-workspaces">jq workspaces</a></td><td>Named JSON values, updated in the make process with no fork</td></tr>
+<tr><td><a href="FFI.md#up-calls">Up-Calls (Engine Ops)</a></td><td>Namespaces and workspaces from a running recipe's shell</td></tr>
+<tr><td><a href="FFI.md#init">Init</a></td><td>A chunk run in each scripting guest's main state before the parse</td></tr>
+<tr><td><a href="FFI.md#hooks">Hooks</a></td><td>Goal and recipe events delivered to a guest</td></tr>
+<tr><td><a href="FFI.md#guest-handle">The guest handle</a></td><td>Variable reads and writes, expansion, and eval from a guest</td></tr>
+<tr><td><a href="FFI.md#host-handle">The host handle</a></td><td>Spawned jobs, their mail, signals and the terminal, and the exit status, from lua and js</td></tr>
+<tr><td><a href="FFI.md#registering-make-functions">Registering make functions</a></td><td>Guest functions and values as make functions and variables</td></tr>
+</tbody>
+</table>

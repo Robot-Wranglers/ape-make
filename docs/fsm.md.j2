@@ -1,6 +1,11 @@
+---
+kind: mod
+name: dsys/fsm
+summary: Finite state machines declared as data
+---
 {% set topic = "State machines" %}
 {% set root = ".." %}
-<!-- header # fsm "`mod :: dsys/fsm`" |Syntax #syntax | Events #events | Actions #actions | Services #services | Guards #guards | SCXML #scxml | Reduction #reduction | API #api | Subset #subset | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
+<!-- header # fsm "dsys/fsm" |Syntax #syntax | Events #events | Actions #actions | Services #services | Guards #guards | SCXML #scxml | Reduction #reduction | API #api | Subset #subset | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -15,31 +20,16 @@ FSM support is one part of the broader [dsys](dsys.md) toolkit, which covers var
 
 ## Example
 
-```Makefile
-load dsys/fsm
+A door machine whose entry actions are targets that send it the next event:
 
-@fsm
-define door
-  {
-    "id": "door",
-    "initial": "closed",
-    "states": {
-      "closed": { "entry": "knock", "on": { "open": "opened" } },
-      "opened": { "entry": "greet", "on": { "leave": "gone" } },
-      "gone":   { "type": "final" }
-    }
-  }
-endef
+{{ embed("demos/fsm-door.amk") }}
 
-knock:
-	@echo knock knock
-	$(door.send open)
-
-greet:
-	@echo opened by $(door.event)
-	$(door.send leave)
-
-__main__: door.__main__
+```bash {.cli_example}
+$ ./demos/fsm-door.amk
+```
+```text {.cli_output}
+knock knock
+opened by open
 ```
 
 Each entry action sends the event that moves the machine on, while the machine runs.
@@ -69,6 +59,8 @@ See [dsys/petri](petri.md) for more details, but at a high level:
 <a id="syntax"></a>
 
 ## Syntax
+
+The forms that declare a machine:
 
 | Form | Declares |
 | --- | --- |
@@ -103,12 +95,16 @@ define door
 endef
 ```
 
+A transition's target names a state one of these ways:
+
 | Target | Names |
 | --- | --- |
 | `closed` | A sibling |
 | `.ajar` | A child |
 | `#door.closed` | Any state, by its path under the machine |
 | `["#m.p.r.b", "#m.p.s.d"]` | One leaf per region of a parallel state; a region left out enters by its own `initial` |
+
+The keys of a state:
 
 | Key | Value |
 | --- | --- |
@@ -184,6 +180,8 @@ first-match in order as scxml and xstate do. A guard is a name, answered one of 
 | A variable | Its value is not empty, read in the step's own process with no fork |
 | A target | Its goal succeeds; make prints its error line when it does not |
 | `@state`, a path under the machine | The state is active in the configuration being asked, which is scxml's `In()` |
+
+A variable guard reading a service's output:
 
 ```Makefile
 jammed = $(filter jam,$(door.checking.output))
@@ -281,7 +279,7 @@ What the config cannot carry is left out and reported on stderr, one line under 
 define's name, in document order: the `<datamodel>`, the content of `<onentry>`, `<onexit>`
 and transitions with the kinds it held, `<invoke>`, and a top-level `<script>`:
 
-```
+```text {.cli_output}
 door: scxml leaves out datamodel, onentry of s0 (raise assign), invoke in s2
 ```
 
@@ -316,6 +314,8 @@ xstate's `machine.schema.json` describes, so a conformant xstate tool reads it.
 <a id="api"></a>
 
 ## API
+
+The calls on a machine `<name>`:
 
 | Call | Does | Answers |
 | --- | --- | --- |
@@ -376,8 +376,11 @@ normalizer and compiler then refuse what a schema cannot say:
 
 ## Demos
 
+The demos that use machines:
+
 | Demo | Shows |
 | --- | --- |
+| [`fsm-door.amk`]({{ root }}/demos/fsm-door.amk) | A three-state door whose entry actions are targets that send the next event; embedded under [example](#example) |
 | [`dsys-fsm.amk`]({{ root }}/demos/dsys-fsm.amk) | A door whose entry actions run in lua, micropy and s7, a hinge service in js whose answer a variable guard and a target guard route on, and entry actions that send the next event |
 
 <a id="references"></a>
@@ -402,6 +405,4 @@ and every `@fsm` body is checked against it as the makefile is read. An scxml bo
 skips this check, since the [converter](#scxml) writes the config, and the normalizer
 refuses what it does not lower.
 
-```json
-{{ open("payload/lib/dsys/schema/fsm.json").read().rstrip() }}
-```
+{{ embed("payload/lib/dsys/schema/fsm.json") }}

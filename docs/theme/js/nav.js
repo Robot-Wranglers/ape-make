@@ -30,6 +30,19 @@
     try { store = JSON.parse(localStorage.getItem(STORE_SLOT)) || {}; } catch (e) { store = {}; }
     function save() { try { localStorage.setItem(STORE_SLOT, JSON.stringify(store)); } catch (e) {} }
 
+    /* A page's first section named as the page itself, such as an Overview under the page
+     * Overview, repeats the row above it, so the tree drops that row; the heading stays. */
+    menu.querySelectorAll('a.current-page').forEach(function (page) {
+      var sub = page.parentElement.querySelector(':scope > ul');
+      var first = sub && sub.querySelector(':scope > li:first-child');
+      var link = first && first.querySelector(':scope > a');
+      if (link && !first.querySelector(':scope > ul') &&
+          link.textContent.trim().toLowerCase() === page.textContent.trim().toLowerCase()) {
+        first.remove();
+        if (!sub.children.length) { sub.remove(); }
+      }
+    });
+
     /* Inject the expand dot (was RTD's init()).  Prepend a `button.toctree-expand` into
      * every row <a> that owns a sibling sub-<ul>; the existing CSS renders the ○/● glyph
      * off `.current`.  Chapters use their own triangle toggle, so skip their lists. */
@@ -155,6 +168,7 @@
       closeMobile();
       target.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
       if (history.pushState) { history.pushState(null, '', hash); }
+      select(sectionLink(hash));
       target.classList.remove('nav-target');
       void target.offsetWidth;                             // restart the flash on a repeat click
       target.classList.add('nav-target');
@@ -187,20 +201,46 @@
      * clamped sub-list.  Marks it owns carry `data-hash-open` and are cleared before each
      * re-sync so only the active branch stays force-open; RTD's page-level `.current` (the
      * toctree-l1 row) is never disturbed. */
+    function navLink(hash) {
+      var found = null;
+      menu.querySelectorAll('a.reference.internal').forEach(function (a) {
+        if (found) { return; }
+        try {
+          var u = new URL(a.href, location.href);
+          if (u.hash === hash && u.pathname.replace(/\/+$/, '') === here) { found = a; }
+        } catch (e) { /* skip unparseable href */ }
+      });
+      return found;
+    }
+    function sectionLink(hash) {
+      if (!hash || hash === '#') { return null; }
+      var link = navLink(hash);
+      if (!link) {
+        // an alias id or a heading below the nav's depth opens the nearest heading at or before it that the nav lists
+        var target = document.getElementById(decodeURIComponent(hash.slice(1)));
+        var heads = Array.prototype.slice.call(document.querySelectorAll('.rst-content h1[id], .rst-content h2[id], .rst-content h3[id], .rst-content h4[id], .rst-content h5[id], .rst-content h6[id]'));
+        var at = target ? heads.findIndex(function (h) {
+          return h.contains(target) || !!(target.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }) : -1;
+        for (var i = at; i >= 0 && !link; i--) { link = navLink('#' + heads[i].id); }
+      }
+      return link;
+    }
+    /* The selection accent sits on the section the address names, else on the page. */
+    var pageLink = menu.querySelector('a.current-page');
+    function select(link) {
+      menu.querySelectorAll('a.current-section').forEach(function (a) { a.classList.remove('current-section'); });
+      if (!pageLink) { return; }
+      pageLink.classList.toggle('current-page', !link);
+      if (link) { link.classList.add('current-section'); }
+    }
     function openTrail(animate) {
       menu.querySelectorAll('li[data-hash-open]').forEach(function (li) {
         li.removeAttribute('data-hash-open');
         if (!li.classList.contains('toctree-l1')) { setOpen(li, false, animate); }
       });
-      if (!location.hash || location.hash === '#') { return; }
-      var link = null;
-      menu.querySelectorAll('a.reference.internal').forEach(function (a) {
-        if (link) { return; }
-        try {
-          var u = new URL(a.href, location.href);
-          if (u.hash === location.hash && u.pathname.replace(/\/+$/, '') === here) { link = a; }
-        } catch (e) { /* skip unparseable href */ }
-      });
+      var link = sectionLink(location.hash);
+      select(link);
       if (!link) { return; }
       var li = link.closest('li');
       while (li && !li.classList.contains('toctree-l1')) {
@@ -270,7 +310,7 @@
         if (side) { side.classList.remove('nav-init'); }
         // Reveal the active item -- the nicety RTD's neutered reset() used to provide -- but
         // as a GENTLE glide (gated: no motion if it's already visible) instead of a pop.
-        var act = menu.querySelector('a.current-page') || menu.querySelector('li.current > a');
+        var act = menu.querySelector('a.current-section') || menu.querySelector('a.current-page') || menu.querySelector('li.current > a');
         if (act) {
           var ali = act.closest('li'), aul = ali && subUl(ali);
           navScroll(act, (aul && ali.classList.contains('current')) ? aul.scrollHeight : 0, true);
@@ -287,5 +327,23 @@
     if (!shift) { return; }
     if (e.target.closest("[data-toggle='wy-nav-top']")) { shift.classList.toggle('shift'); }
     else if (!e.target.closest('.wy-nav-side')) { shift.classList.remove('shift'); }
+  });
+
+  /* The breadcrumb's page contents: its button toggles the list, and a pick, a click elsewhere or Escape closes it. */
+  function crumbToc(open) {
+    var toc = document.querySelector('.crumb-toc');
+    var button = document.querySelector("[data-toggle='crumb-toc']");
+    if (!toc || !button) { return; }
+    toc.hidden = !open;
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  document.addEventListener('click', function (e) {
+    var toc = document.querySelector('.crumb-toc');
+    if (!toc) { return; }
+    if (e.target.closest("[data-toggle='crumb-toc']")) { crumbToc(toc.hidden); }
+    else if (e.target.closest('.crumb-toc a') || !e.target.closest('.crumb-toc')) { crumbToc(false); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { crumbToc(false); }
   });
 })();

@@ -1,5 +1,5 @@
 #
-# payload/lib/amk/mkparse.mk:
+# payload/usr/share/amk-builtins/mkparse.mk:
 #  mkparse, the Makefile-to-JSON engine behind mk.parse.  Defines only: the
 #  awk programs that scan `make -pRrq` output and doc blocks into JSONL, the
 #  jq programs that reshape, filter, and render it, and the POSIX sh

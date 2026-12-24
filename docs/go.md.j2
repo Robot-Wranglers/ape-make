@@ -1,0 +1,15 @@
+---
+kind: engine
+name: Golang (TinyGo)
+---
+<!-- header # go "Golang" | ^ overview.md#engines -->
+<!-- /header -->
+
+<a id="golang"></a>
+<a id="wasi-programs"></a>
+
+Support for golang is available, but this is *not* a native engine: golang is compiled to wasm on demand, a [stacked engine](FFI.md#stacked-engines) on the [wasm guest](wasm.md).  It still executes in-process, but the compilation itself _requires docker_ for portability and reproducibility.  (If that spoils the sense of minimalism.. you can also just pre-compile and ship a wasm file and use that more directly to remove the JIT aspect.) Caching and cache-invalidation happens [the way you'd expect](wasm.md#cache) based on source changes, or changes in the compilation pipeline (both are content-addressable, treated as invisible intermediate files).
+
+`load golang` registers the engine; a golang function held in a define, or in a `.go` file given to `load`, is compiled to a wasi module and its exports lifted as make functions.
+
+{{ embed("demos/wasm-golang.amk") }}

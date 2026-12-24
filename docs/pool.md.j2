@@ -1,5 +1,9 @@
+---
+kind: concept
+name: pool
+---
 {% set root = ".." %}
-<!-- header # pool "`concept :: pool`" | ^ overview.md#references | Overview #overview | Concepts #concepts | Syntax #syntax | API #api | Errors #errors | Demos #demos | Refs #references -->
+<!-- header # pool "pool" | ^ overview.md#references | Overview #overview | Concepts #concepts | Syntax #syntax | API #api | Errors #errors | Demos #demos | Refs #references -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -9,7 +13,7 @@ You can have as many pools as you want.  Each one comes with a simple but concur
 
 <a id="what-is-a-pool"></a>
 
-# What is a pool?
+# What Is a Pool?
 
 The trivial pool is the singleton `amk` inherited, the `make -j ..` budget for bounded concurrency.  A few different ways of looking at what `amk` adds on top:
 
@@ -56,6 +60,8 @@ adds the `@pool` decorator and the locks built on pools.
 
 ## Syntax
 
+A pool of one token, taken and given back from a micropy target:
+
 ```Makefile
 $(amk.pool door, 1)
 
@@ -66,6 +72,8 @@ define enter
   amk.pool.door.release()
 endef
 ```
+
+The forms that declare a pool:
 
 | Form | Declares |
 | --- | --- |
@@ -105,13 +113,15 @@ see [the FFI](FFI.md#guest-handle). A guest's answer is the make function's text
 
 ### make
 
+The pool calls from a makefile:
+
 | Call | Does | Answers |
 | --- | --- | --- |
 | `$(amk.pool name)` | Reads a pool's size | The size, or empty for no such pool; on a strict pool exact in the opener and fatal in a fork once produce or consume ran before it, on an open pool the kernel's count of tokens waiting |
 | `$(amk.pool )` | Lists the open pools | Their names |
 | `$(amk.pool.size name)`, `$(amk.pool.held name)` | Reads one member | The number; size as `$(amk.pool name)` |
 | `$(amk.pool.auth name)` | Reads the value `--jobserver-auth` takes | The value, or empty for `goals` without a jobserver; fatal on a labeled pool |
-| `$(amk.pool.acquire name)` | Takes a token, waiting, and serves the ask channel meanwhile | `1`, or the label on a labeled pool |
+| `$(amk.pool.acquire name)` | Takes a token, waiting, and serves the up-call channel meanwhile | `1`, or the label on a labeled pool |
 | `$(amk.pool.acquire name, ms)` | Takes a token if one comes within `ms`; `0` answers at once | `1` or the label with a token held, or empty |
 | `$(amk.pool.release name)` | Gives one token back | empty; fatal when none is held, and on a labeled pool unless exactly one is held |
 | `$(amk.pool.release name, label)` | On a labeled pool, gives back `label`, which this process must hold | empty |
@@ -128,6 +138,8 @@ own jobserver.
 
 ### lua
 
+The same calls from lua, each the make function it runs:
+
 | Call | Does | Answers |
 | --- | --- | --- |
 | `amk.pool.door.acquire()`, `amk.pool.door.acquire("0")` | `$(amk.pool.door.acquire ...)` | `"1"` or the label, or `""` when none came |
@@ -140,6 +152,8 @@ own jobserver.
 
 ### micropy
 
+The same calls from micropy:
+
 | Call | Does | Answers |
 | --- | --- | --- |
 | `amk.pool.door.acquire()`, `amk.pool.door.acquire("0")` | `$(amk.pool.door.acquire ...)` | `"1"` or the label, or `""` when none came |
@@ -151,6 +165,8 @@ own jobserver.
 <a id="api-js"></a>
 
 ### js
+
+The same calls from js:
 
 | Call | Does | Answers |
 | --- | --- | --- |
@@ -166,6 +182,8 @@ task polls with `acquire("0")` between sleeps instead.
 <a id="api-s7"></a>
 
 ### s7
+
+The same calls from s7:
 
 | Call | Does | Answers |
 | --- | --- | --- |
@@ -219,9 +237,9 @@ Every refusal is fatal and names the pool.
 
 Three [jobs](job.md) serialize through a pool of one from micropy, on the pool's own verbs:
 
-```Makefile
-{{ open("demos/pool-basic.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/pool-basic.amk") }}
+
+The pool demos:
 
 | Demo | Shows |
 | --- | --- |

@@ -1,6 +1,11 @@
+---
+kind: mod
+name: io/json
+summary: Defines as JSON5 data, checked against a JSON Schema when read
+---
 {% set topic = "JSON" %}
 {% set root = ".." %}
-<!-- header # json "`mod :: io/json`" |Concepts #concepts | Syntax #syntax | API #api | Keywords #keywords | Errors #errors | Demos #demos | Refs #references -->
+<!-- header # json "io/json" |Concepts #concepts | Syntax #syntax | API #api | Keywords #keywords | Errors #errors | Demos #demos | Refs #references -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -42,6 +47,8 @@ amk, so nothing runs in a shell. It is part of [the io module](io.md).
 
 ## Concepts
 
+The terms this page uses:
+
 | Term | Meaning |
 | --- | --- |
 | JSON5 | JSON with comments, trailing commas, unquoted keys, single-quoted strings and hex numbers; see [json5.org](https://json5.org/) |
@@ -52,6 +59,8 @@ amk, so nothing runs in a shell. It is part of [the io module](io.md).
 <a id="syntax"></a>
 
 ## Syntax
+
+The decorators over a JSON define:
 
 | Form | Does |
 | --- | --- |
@@ -65,6 +74,8 @@ a JSON5 body without rewriting it.
 
 ## API
 
+The functions, and what each answers:
+
 | Form | Answers |
 | --- | --- |
 | `$(json.validate name, schema)` | The errors of the define `name` against the define `schema`, joined by `; `; nothing when it is valid |
@@ -77,6 +88,8 @@ Each error names its path, as in
 <a id="keywords"></a>
 
 ## Keywords
+
+The schema keywords a check reads, and what each checks:
 
 | Keywords | Checked |
 | --- | --- |
@@ -106,6 +119,8 @@ See also [io errors](io.md#errors).
 <a id="demos"></a>
 
 ## Demos
+
+The demos that use JSON defines:
 
 | Demo | Shows |
 | --- | --- |

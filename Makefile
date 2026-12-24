@@ -38,13 +38,13 @@ s7.tarball := s7-$(s7.version).tar.gz
 s7.url     := https://cm-gitlab.stanford.edu/bil/s7/-/archive/$(s7.commit)/s7-$(s7.commit).tar.gz
 s7.sha256  := bdf49850444252e7ffada4b6497278697b335580d5611cb1f336a6084828b8fb
 
-# Trilog tags no releases, so its version is the commit it pins.
-trilog.commit  := c3f7dcbd506bbf8bf073ebf6976aae7e855ce8ea
+# Trilog's v0.2.1 tag, pinned by its commit.
+trilog.commit  := 10a6adf6a77f883df40b1a804abc67d87d4cd3c5
 trilog.short   := $(shell printf %.7s $(trilog.commit))
-trilog.version := 0.2.0
+trilog.version := 0.2.1
 trilog.tarball := trilog-$(trilog.short).tar.gz
-trilog.url     := https://github.com/mattvonrocketstein/trilog/archive/$(trilog.commit).tar.gz
-trilog.sha256  := 8bebc1530c7613770730f52406c97b25ce8e8f4386db6cc16c5d1c53a1bafdf3
+trilog.url     := https://github.com/no382001/trilog/archive/$(trilog.commit).tar.gz
+trilog.sha256  := 26ac266df94a8ca8e1eb9e07e866e864f234fec3b376267899d4d8b7de1f44e1
 
 micropython.version := 1.29.0
 micropython.tarball := micropython-$(micropython.version).tar.xz
@@ -120,8 +120,8 @@ gmsl.sha256  := 8f1d7a6a4bb76f4e934b2a1376a9ab0da0d84971e19edf0005689d67feb98a60
 gmsl.files   := gmsl __gmsl
 gmsl.dir     := gmsl/
 
-# amk's own payload members: the prelude patch 0034 reads before every makefile.
-payload.files := payload/__init__.mk $(addprefix payload/lang/amk/awklib/,globals.awk functions.awk joinbody.awk callforms.awk) $(addprefix payload/lang/amk/comp/,definedecorators.awk targetdecorators.awk)
+# amk's own payload members, the dialect under usr/share/amk: the prelude patch 0034 reads before every makefile, and the preprocessor's awk.
+payload.files := payload/usr/share/amk/init.dialect $(addprefix payload/usr/share/amk/awklib/,globals.awk functions.awk joinbody.awk callforms.awk) $(addprefix payload/usr/share/amk/comp/,definedecorators.awk targetdecorators.awk)
 # The mip library needs the micropython and jq engines, so it ships only in a build that has both.
 payload.mip = $(if $(filter-out $(engines),micropython jq),,payload/lib/amk/mip.amk payload/lib/amk/schema/mip.json)
 # The utmpl library needs the micropython engine and the utemplate library.
@@ -156,11 +156,11 @@ payload.graph = $(if $(filter-out $(engines),graphqlite jq),,$(call payload.topi
 
 # The gmsl topic is the loader beside the vendored library, so it ships only with that library.
 payload.gmsl = $(if $(filter gmsl,$(libs)),payload/lib/gmsl/init.amk)
-payload.m5 = payload/lib/amk/m5.mk
+payload.m5 = payload/usr/share/amk/m5.mk
 # flux's safe core reads only make and m5, so every build ships it too.
 payload.flux = payload/lib/amk/flux.mk
-# mkparse is the default parser behind --parse, and its programs run on awk and jq.
-payload.mkparse = $(if $(filter jq,$(engines)),payload/lib/amk/mkparse.mk)
+# mkparse is the default parser behind --parse, and its programs run on awk and jq; under usr/ it is the program's own, so a strip keeps it.
+payload.mkparse = $(if $(filter jq,$(engines)),payload/usr/share/amk-builtins/mkparse.mk)
 # The wasm library builds modules through docker or the host and imports them, so it ships only with the wasm3 engine.
 payload.wasm = $(if $(filter wasm3,$(engines)),$(addprefix payload/lib/amk/,wasm.mk zig.amk wat.amk golang.amk))
 # Every payload.<name> above is a library, and a topic folder with an init.amk and no gate of its own ships whole.
@@ -363,8 +363,9 @@ trilog.objdirs := .
 # Trilog builds as its library's sources for posix with libc, the dev variant that boots from boot/core.pl; the guest's entry point replaces its cli.
 trilog.patches := $(abspath $(wildcard guest/patches/trilog/*.patch))
 trilog.cflags  := -std=c11 -D_POSIX_C_SOURCE=200809L
-trilog.sources := $(addprefix src/kernel/,fmt.c heap.c unify.c term.c solve.c parse.c arena.c gc.c mem.c embedded_none.c image_none.c) \
-                  src/io/io.c src/io/streams.c src/trilog.c src/platform/posix.c src/platform/libc.c
+trilog.variants := src/kernel/image_none.c src/kernel/embedded_none.c src/platform/posix.c src/platform/libc.c
+trilog.sources   = $(patsubst $(trilog.src)/%,%,$(filter-out $(addprefix $(trilog.src)/,src/kernel/image_% src/kernel/embedded_% src/platform/%), \
+                     $(wildcard $(addprefix $(trilog.src)/src/,*.c kernel/*.c io/*.c platform/*.c)))) $(trilog.variants)
 trilog.includes := include src/kernel src/io src/platform
 # MicroPython compiles through its own makefiles, driven by guest/micropy.mk, and its objects land in these directories of the build tree.
 micropython.objdirs := . py extmod shared/runtime shared/readline shared/libc shared/timeutils ports/unix extmod/mbedtls lib/mbedtls/library lib/mbedtls_errors
@@ -480,8 +481,8 @@ show = printf '%-8s %-24s %-6s %s\n' '$(strip $(1))' '$(strip $(2))' \
 .DEFAULT_GOAL := amk
 
 # The docs goals run in docs/docs.amk under the built amk, which a docs goal never rebuilds.
-.PHONY: docs
-docs: | $(artifact.ape)
+.PHONY: docs serve
+docs serve: | $(artifact.ape)
 	$(artifact.ape) -C $(HERE) -f docs/docs.amk $@
 docs.%: | $(artifact.ape)
 	$(artifact.ape) -C $(HERE) -f docs/docs.amk $@
@@ -824,7 +825,7 @@ build/s7-ape/.built: $(s7.src) guest/s7_main.c guest/amk_guest.h $(cosmocc.dir)/
 	  || $(call die, guest, s7 did not compile -- see the tail of $(@D)/build.log)
 	touch $@
 
-build/trilog-ape/.built: $(trilog.src) guest/trilog_main.c guest/amk_guest.h $(cosmocc.dir)/bin/cosmocc
+build/trilog-ape/.built: $(trilog.src) Makefile guest/trilog_main.c guest/amk_guest.h $(cosmocc.dir)/bin/cosmocc
 	$(call log, guest, compiling trilog for cosmocc -- log at $(@D)/build.log)
 	rm -rf $(@D) && mkdir -p $(@D)
 	cd $(@D) && env $(cosmocc.env) sh -c '$(call trilog.compile,cosmocc)' >build.log 2>&1 \
@@ -957,8 +958,8 @@ $(artifact.ape): $(compiled.ape) build/.libs $(tools.files) $(clibs.files) $(for
 	mkdir -p $(bin)
 	rm -rf build/payload$(suffix) && mkdir -p build/payload$(suffix)/bin build/payload$(suffix)/lib
 	$(foreach t,$(tools),$(foreach n,$(call tool.names,$(t)),install -m 0755 $(call dep.file,$(t)) build/payload$(suffix)/bin/$(n);))
-	@# The call channel's shell side rides in bin/ too, so a recipe sources it by name from PATH.
-	install -m 0644 guest/amk.sh build/payload$(suffix)/bin/amk.sh
+	@# The call channel's shell side is the binary's own, under usr/share/amk-builtins; the tools step puts it on PATH, so a recipe sources it by name.
+	mkdir -p build/payload$(suffix)/usr/share/amk-builtins && install -m 0644 guest/amk.sh build/payload$(suffix)/usr/share/amk-builtins/amk.sh
 	$(foreach l,$(libs),$(foreach f,$(addprefix $(call lib.dir,$(l)),$($(l).files)),mkdir -p $(dir $(call payload.dest,lib/$(f))) && install -m 0644 $($(l).src)/$(f:$(call lib.dir,$(l))%=%) $(call payload.dest,lib/$(f));))
 	$(if $(filter micropython,$(engines)),$(foreach p,$(micropython.pylib),mkdir -p $(dir $(call pylib.dest,$(p))) && install -m 0644 $(micropython.src)/$(lastword $(subst :, ,$(p))) $(call pylib.dest,$(p));))
 	$(if $(filter trilog,$(engines)),mkdir -p $(call payload.dest,lib/trilog/boot) $(call payload.dest,lib/trilog/lib) \
@@ -969,7 +970,8 @@ $(artifact.ape): $(compiled.ape) build/.libs $(tools.files) $(clibs.files) $(for
 	$(foreach f,$(payload.lib),mkdir -p $(dir $(call payload.dest,$(f))) && install -m 0644 $(f) $(call payload.dest,$(f));)
 	@# zip names an archive without an extension by appending one, so the payload goes into an .ape copy.
 	cp build/ape$(suffix)/make build/payload$(suffix)/amk.ape
-	cd build/payload$(suffix) && zip -q -r amk.ape bin $(if $(libs)$(filter micropython trilog,$(engines))$(strip $(payload.lib))$(filter lib,$(optin.payload.dirs)),lib) $(filter-out lib,$(optin.payload.dirs)) $(patsubst payload/%,%,$(payload.files))
+	@# usr/ is the program's own and never moves, so it goes in first, ahead of every member a rewrite may reclaim.
+	cd build/payload$(suffix) && zip -q -r amk.ape usr bin $(if $(libs)$(filter micropython trilog,$(engines))$(filter payload/lib/%,$(payload.lib))$(filter lib,$(optin.payload.dirs)),lib) $(filter-out lib usr,$(optin.payload.dirs))
 	rm -f $@ && install -m 0755 build/payload$(suffix)/amk.ape $@
 	for n in $$($(call engines.names,$@)); do ln -sf amk $(bin)/$$n; done
 	$(call log, build, artifact $@ is ready -- $(bin) holds every engine name and alias for it)
@@ -990,7 +992,7 @@ smoke: $(artifact.ape) smoke.demos
 	$(call log, smoke, every engine and every flag in the README command line table is in --help)
 	sh -c "$(artifact.ape) --help" > build/help.txt
 	for f in $(engines.features); do grep -q -- "--$$f ARGS" build/help.txt || { echo "--$$f is missing from --help" >&2; exit 1; }; done
-	awk -F'|' '/^\| `--/ { print $$2 }' README.md | grep -o -- '--[a-z-]*' | grep -v -- '--<' | sort -u \
+	awk -F'|' '/^\| `--/ { print $$2 }' docs/overview.md.j2 | grep -o -- '--[a-z-]*' | grep -v -- '--<' | sort -u \
 	  | while read -r f; do grep -q -- "$$f" build/help.txt || { echo "$$f is in the README table but missing from --help" >&2; exit 1; }; done
 	grep -qx 'This program is amk $(amk.version)$(if $(flavor), $(flavor)) ($(engines.features))' build/help.txt
 	$(call log, smoke, the builtins cold)

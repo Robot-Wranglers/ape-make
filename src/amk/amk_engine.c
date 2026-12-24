@@ -14,6 +14,18 @@
 #include <sys/wait.h>
 #include "amk.h"
 
+/* The init of a state engine: the text runs in main, with print on stderr.  */
+static int
+amk_state_init (const struct amk_engine *e, const char *prog)
+{
+  void *state = amk_ns_state (e, "main", 1);
+  return state != NULL ? e->state->exec (state, &amk_sink_stderr, prog) : 1;
+}
+
+/* A state engine whose command line runs an init ahead of its program, and one whose command line has no state to share.  */
+static const struct amk_init_ops ahead_init UNUSED = { .run = amk_state_init, .ahead = 1 };
+static const struct amk_init_ops main_init UNUSED = { .run = amk_state_init };
+
 /* Each engine's interfaces, then its row: the builtin name, the multi-call names, and the interfaces it has.  */
 #ifdef AMK_ENGINE_GAWK
 static const struct amk_cli_ops awk_cli = { .main = gawk_main, .lead = "--", .argv = 1, .tool = 1 };
@@ -26,19 +38,19 @@ static const struct amk_workspace_ops jq_workspace = {
 };
 #endif
 #ifdef AMK_ENGINE_LUA
-static const struct amk_cli_ops lua_cli = { .main = lua_run_main };
+static const struct amk_cli_ops lua_cli = { .main = lua_run_main, .entry = 1 };
 static const struct amk_state_ops lua_state = {
   .kept = { .create = lua_create }, .exec = lua_exec, .import = lua_import, .hook = lua_hook,
 };
 #endif
 #ifdef AMK_ENGINE_S7
-static const struct amk_cli_ops s7_cli = { .main = s7_run_main };
+static const struct amk_cli_ops s7_cli = { .main = s7_run_main, .entry = 1 };
 static const struct amk_state_ops s7_state = {
   .kept = { .create = s7_create }, .exec = s7_exec, .import = s7_import, .hook = s7_hook,
 };
 #endif
 #ifdef AMK_ENGINE_TRILOG
-static const struct amk_cli_ops trilog_cli = { .main = trilog_run_main };
+static const struct amk_cli_ops trilog_cli = { .main = trilog_run_main, .entry = 1 };
 static const struct amk_state_ops trilog_state = {
   .kept = { .create = trilog_create }, .exec = trilog_exec, .import = trilog_import,
 };
@@ -48,7 +60,7 @@ static const struct amk_workspace_ops trilog_workspace = {
 };
 #endif
 #ifdef AMK_ENGINE_MICROPY
-static const struct amk_cli_ops micropy_cli = { .main = micropy_run_main, .tool = 1, .tool_main = micropython_main };
+static const struct amk_cli_ops micropy_cli = { .main = micropy_run_main, .entry = 1, .tool = 1, .tool_main = micropython_main };
 static const struct amk_state_ops micropy_state = {
   .kept = { .create = micropy_create, .single = 1 }, .exec = micropy_exec, .import = micropy_import, .hook = micropy_hook,
 };
@@ -60,19 +72,19 @@ static const struct amk_state_ops wasm_state = {
 };
 #endif
 #ifdef AMK_ENGINE_QUICKJS
-static const struct amk_cli_ops js_cli = { .main = js_run_main };
+static const struct amk_cli_ops js_cli = { .main = js_run_main, .entry = 1 };
 static const struct amk_state_ops js_state = {
   .kept = { .create = js_create }, .exec = js_exec, .import = js_import, .hook = js_hook,
 };
 #endif
 #ifdef AMK_ENGINE_TCC
-static const struct amk_cli_ops tcc_cli = { .main = tcc_run_main };
+static const struct amk_cli_ops tcc_cli = { .main = tcc_run_main, .entry = 1 };
 static const struct amk_state_ops tcc_state = {
   .kept = { .create = tcc_create }, .exec = tcc_exec, .import = tcc_import, .hook = tcc_hook,
 };
 #endif
 #ifdef AMK_ENGINE_CPYTHON
-static const struct amk_cli_ops cpython_cli = { .main = cpython_run_main, .tool = 1, .tool_main = cpython_tool_main };
+static const struct amk_cli_ops cpython_cli = { .main = cpython_run_main, .entry = 1, .tool = 1, .tool_main = cpython_tool_main };
 static const struct amk_state_ops cpython_state = {
   .kept = { .create = cpython_create, .single = 1 }, .exec = cpython_exec, .import = cpython_import, .hook = cpython_hook,
 };
@@ -93,11 +105,11 @@ static const struct amk_workspace_ops cypher_workspace = {
 };
 #endif
 
-#ifdef AMK_ENGINE_BASH
 #ifdef __COSMOPOLITAN__
 #include <cosmo.h>
 #endif
 
+#ifdef AMK_ENGINE_BASH
 /* bash is the payload's tool, not a linked guest: its command line is that tool's, reached by exec in the caller's fork; a bash on PATH that is this binary under a link is passed over, so the name never calls itself.  */
 static int
 bash_main (int argc UNUSED, char **argv)
@@ -108,7 +120,7 @@ bash_main (int argc UNUSED, char **argv)
   int own = 0;
 
   /* The engine flag is settled before the tools reach PATH, so this run puts them there itself.  */
-  amk_payload_path ();
+  amk_phase_environment ();
   path = getenv ("PATH");
 #ifdef __COSMOPOLITAN__
   own = stat (GetProgramExecutableName (), &self) == 0;
@@ -134,7 +146,31 @@ bash_main (int argc UNUSED, char **argv)
   return 127;
 }
 
-static const struct amk_cli_ops bash_cli = { .main = bash_main, .lead = "-euo pipefail -c", .argv = 1, .whole = 1, .file = 1 };
+static const struct amk_cli_ops bash_cli = { .main = bash_main, .lead = "-euo pipefail -c", .argv = 1, .whole = 1, .file = 1, .entry = 1 };
+
+/* The init of bash: what the program exports is the environment this binary starts again in; one that fails is named on stderr and nothing starts.  */
+static int
+bash_handoff (const char *prog, const char *name, int argc, char **argv)
+{
+  static const char head[] = "trap '[ $? = 0 ] || echo \"amk: the init $0 failed\" >&2' EXIT\n";
+  static const char tail[] = "\nexec \"${COSMOPOLITAN_INIT_ZIPOS}\" \"$@\"\n";
+  char *text = xmalloc (sizeof head + strlen (prog) + sizeof tail);
+  char **av = xmalloc ((argc + 6) * sizeof *av);
+  int i, n = 0;
+  sprintf (text, "%s%s%s", head, prog, tail);
+  av[n++] = (char *) "bash";
+  av[n++] = (char *) "-euo";
+  av[n++] = (char *) "pipefail";
+  av[n++] = (char *) "-c";
+  av[n++] = text;
+  av[n++] = (char *) name;
+  for (i = 1; i < argc; ++i)
+    av[n++] = argv[i];
+  av[n] = NULL;
+  return bash_main (n, av);
+}
+
+static const struct amk_init_ops bash_init = { .handoff = bash_handoff };
 #endif
 
 #ifndef AMK_STR
@@ -154,28 +190,28 @@ const struct amk_engine amk_engines[] =
 #endif
 #ifdef AMK_ENGINE_LUA
     { .name = "lua", .language = "Lua", .implementation = "Lua",
-      .version = AMK_STR (AMK_ENGINE_LUA), .cli = &lua_cli, .state = &lua_state, .deadline = "handle" },
+      .version = AMK_STR (AMK_ENGINE_LUA), .cli = &lua_cli, .state = &lua_state, .init = &ahead_init,.deadline = "handle" },
 #endif
 #ifdef AMK_ENGINE_S7
     { .name = "s7", .aliases = "lisp", .language = "Scheme", .implementation = "s7",
-      .version = AMK_STR (AMK_ENGINE_S7), .cli = &s7_cli, .state = &s7_state, .deadline = "handle" },
+      .version = AMK_STR (AMK_ENGINE_S7), .cli = &s7_cli, .state = &s7_state, .init = &ahead_init,.deadline = "handle" },
 #endif
 #ifdef AMK_ENGINE_TRILOG
     { .name = "trilog", .aliases = "prolog pl", .language = "Prolog", .implementation = "trilog",
       .version = AMK_STR (AMK_ENGINE_TRILOG), .cli = &trilog_cli, .state = &trilog_state,
-      .workspace = &trilog_workspace },
+      .workspace = &trilog_workspace, .init = &ahead_init },
 #endif
 #ifdef AMK_ENGINE_MICROPY
     { .name = "micropy", .aliases = "micropython", .language = "Python", .implementation = "MicroPython",
-      .version = AMK_STR (AMK_ENGINE_MICROPY), .cli = &micropy_cli, .state = &micropy_state, .deadline = "handle" },
+      .version = AMK_STR (AMK_ENGINE_MICROPY), .cli = &micropy_cli, .state = &micropy_state, .init = &ahead_init,.deadline = "handle" },
 #endif
 #ifdef AMK_ENGINE_WASM3
     { .name = "wasm", .aliases = "wasm3", .language = "WebAssembly", .implementation = "wasm3",
-      .version = AMK_STR (AMK_ENGINE_WASM3), .cli = &wasm_cli, .state = &wasm_state, .deadline = "handle" },
+      .version = AMK_STR (AMK_ENGINE_WASM3), .cli = &wasm_cli, .state = &wasm_state, .init = &main_init,.deadline = "handle" },
 #endif
 #ifdef AMK_ENGINE_QUICKJS
     { .name = "js", .language = "JavaScript", .implementation = "QuickJS",
-      .version = AMK_STR (AMK_ENGINE_QUICKJS), .cli = &js_cli, .state = &js_state, .deadline = "handle" },
+      .version = AMK_STR (AMK_ENGINE_QUICKJS), .cli = &js_cli, .state = &js_state, .init = &ahead_init,.deadline = "handle" },
 #endif
 #ifdef AMK_ENGINE_SQLITE
     { .name = "sqlite", .aliases = "sqlite3", .language = "SQL", .implementation = "SQLite",
@@ -187,15 +223,15 @@ const struct amk_engine amk_engines[] =
 #endif
 #ifdef AMK_ENGINE_TCC
     { .name = "tcc", .aliases = "c", .language = "C", .implementation = "TinyCC",
-      .version = AMK_STR (AMK_ENGINE_TCC), .cli = &tcc_cli, .state = &tcc_state },
+      .version = AMK_STR (AMK_ENGINE_TCC), .cli = &tcc_cli, .state = &tcc_state, .init = &main_init },
 #endif
 #ifdef AMK_ENGINE_CPYTHON
     { .name = "cpython", .aliases = "python3", .language = "Python", .implementation = "CPython",
-      .version = AMK_STR (AMK_ENGINE_CPYTHON), .cli = &cpython_cli, .state = &cpython_state },
+      .version = AMK_STR (AMK_ENGINE_CPYTHON), .cli = &cpython_cli, .state = &cpython_state, .init = &ahead_init },
 #endif
 #ifdef AMK_ENGINE_BASH
     { .name = "bash", .aliases = "sh", .language = "Bash", .implementation = "GNU bash",
-      .version = AMK_STR (AMK_ENGINE_BASH), .cli = &bash_cli },
+      .version = AMK_STR (AMK_ENGINE_BASH), .cli = &bash_cli, .init = &bash_init },
 #endif
     { .name = NULL }
   };
@@ -225,6 +261,8 @@ amk_engines_check (void)
                && (e->workspace->kept.create == NULL || e->workspace->get == NULL || e->workspace->update == NULL
                    || e->workspace->load == NULL || e->workspace->dump == NULL))
         missing = "every member of its workspace interface";
+      else if (e->init != NULL && ((e->init->run == NULL) == (e->init->handoff == NULL) || (e->init->run != NULL && e->state == NULL)))
+        missing = "one way to run an init, with a state for one that runs in this process";
       if (missing != NULL)
         OSS (fatal, NILF, _("engine %s: needs %s"), e->name, missing);
     }
@@ -327,7 +365,8 @@ amk_engines_json (FILE *out)
       amk_json_bool (out, "import_target", 1, 0);
       amk_json_bool (out, "exec", s != NULL, 0);
       amk_json_bool (out, "import_lift", s != NULL, 0);
-      amk_json_bool (out, "init", s != NULL, 0);
+      amk_json_bool (out, "entry", e->cli->entry, 0);
+      amk_json_bool (out, "init", e->init != NULL, 0);
       amk_json_bool (out, "hook", s != NULL && s->hook != NULL, 0);
       amk_json_bool (out, "guest_handle", s != NULL, 0);
       amk_json_bool (out, "get", w != NULL, 0);
@@ -502,35 +541,65 @@ amk_hook_fire (enum amk_event event, const struct amk_event_info *info)
     mode->hook (event, info);
 }
 
-/* The init chunk for a row: the environment's, as text or as the file an @ names, else the payload's; null when there is none.  */
-static char *
-amk_init_chunk (const struct amk_engine *e)
+/* Where a row's init comes from: the environment variable's name, then the text it holds, or the file it names after an @ or the payload's member.  */
+struct amk_init_source
+  {
+    char var[64];
+    char member[64];
+    const char *text;
+    const char *file;
+  };
+
+/* The init given for a row, the environment's ahead of the payload's member under the engine's name or an alias; zero when there is none.  */
+static int
+amk_init_find (const struct amk_engine *e, struct amk_init_source *src)
 {
-  char var[64], path[64];
-  const char *env, *file = NULL;
-  char *chunk = NULL, *p;
+  const char *env, *w = e->name;
+  struct stat st;
+  char *p;
+
+  src->text = src->file = NULL;
+  snprintf (src->var, sizeof src->var, "AMK_%s_INIT", e->name);
+  for (p = src->var + 4; *p != '_'; ++p)
+    if (*p >= 'a' && *p <= 'z')
+      *p -= 'a' - 'A';
+  env = getenv (src->var);
+  if (env != NULL && *env != '\0')
+    {
+      if (*env == '@')
+        src->file = env + 1;
+      else
+        src->text = env;
+      return 1;
+    }
+  while (w != NULL && *w)
+    {
+      size_t n = strcspn (w, " ");
+      snprintf (src->member, sizeof src->member, "/zip/__init__.%.*s", (int) n, w);
+      if (stat (src->member, &st) == 0 && S_ISREG (st.st_mode))
+        {
+          src->file = src->member;
+          return 1;
+        }
+      w = w == e->name ? e->aliases : w + n + (w[n] == ' ');
+    }
+  return 0;
+}
+
+/* The text of an init, allocated, or the file's own name when it holds a wasm module, which that engine loads by path; null for a file that cannot be read, which is said and not fatal.  */
+static char *
+amk_init_chunk (const struct amk_init_source *src)
+{
+  char *chunk;
   FILE *f;
   size_t len = 0, cap = 4096;
 
-  sprintf (var, "AMK_%s_INIT", e->name);
-  for (p = var + 4; *p != '_'; ++p)
-    if (*p >= 'a' && *p <= 'z')
-      *p -= 'a' - 'A';
-  env = getenv (var);
-  if (env != NULL && *env == '@')
-    file = env + 1;
-  else if (env != NULL && *env != '\0')
-    return xstrdup (env);
-  else
-    {
-      sprintf (path, "/zip/__init__.%s", e->name);
-      file = path;
-    }
-  f = fopen (file, "r");
+  if (src->text != NULL)
+    return xstrdup (src->text);
+  f = fopen (src->file, "r");
   if (f == NULL)
     {
-      if (file != path)
-        OSS (error, NILF, _("%s: cannot read %s"), var, file);
+      fprintf (stderr, "amk: %s: cannot read %s\n", src->var, src->file);
       return NULL;
     }
   chunk = xmalloc (cap + 1);
@@ -544,32 +613,158 @@ amk_init_chunk (const struct amk_engine *e)
     }
   chunk[len] = '\0';
   fclose (f);
+  if (len >= 4 && memcmp (chunk, "\0asm", 4) == 0)
+    {
+      free (chunk);
+      return xstrdup (src->file);
+    }
   return chunk;
 }
 
-/* Every row with a state interface runs its init chunk, once, in main, with print on stderr; any other row with a chunk is refused.  */
+/* The init a command line runs ahead of its program, set only for a payload's entry.  */
+const char *amk_init_text = NULL;
+
+/* Every init that runs in this process, in table order; the entry's own waits for its command line when that shares its state; a row that takes no init is refused one, and an init that fails ends the run.  */
 void
-amk_engine_init (void)
+amk_init_run (const struct amk_engine *entry)
 {
   const struct amk_engine *e;
+  for (e = amk_engines; e->name; ++e)
+    {
+      struct amk_init_source src;
+      char *chunk;
+      if (!amk_init_find (e, &src))
+        continue;
+      if (e->init == NULL)
+        {
+          fprintf (stderr, "amk: %s has no init, and %s gives it one\n", e->name, src.file == src.member ? src.member : src.var);
+          exit (MAKE_FAILURE);
+        }
+      if (e->init->run == NULL || (chunk = amk_init_chunk (&src)) == NULL)
+        continue;
+      if (e == entry && e->init->ahead)
+        {
+          amk_init_text = chunk;
+          continue;
+        }
+      if (e->init->run (e, chunk) != 0)
+        {
+          fprintf (stderr, "amk: the init %s failed\n", src.file != NULL ? src.file : src.var);
+          exit (MAKE_FAILURE);
+        }
+      free (chunk);
+    }
+}
+
+/* Each init that hands off, ahead of everything the payload runs: the engine takes this process and starts the binary again in the environment it leaves. The accumulator names the ones this tree of processes has been through, by binary, so none runs twice and a different bundle still runs its own.  */
+void
+amk_phase_bash_init (int argc, char **argv)
+{
+#ifdef __COSMOPOLITAN__
+  static const char acc[] = "_AMK_INIT_ACC";
+  const struct amk_engine *e;
+  struct stat self;
+
+  if (stat (GetProgramExecutableName (), &self) != 0)
+    return;
+  for (e = amk_engines; e->name; ++e)
+    {
+      struct amk_init_source src;
+      const char *had = getenv (acc);
+      char mark[96], *next, *name;
+      int rc;
+      if (e->init == NULL || e->init->handoff == NULL || !amk_init_find (e, &src))
+        continue;
+      snprintf (mark, sizeof mark, "%llx-%llx-%s;", (unsigned long long) self.st_dev, (unsigned long long) self.st_ino, e->name);
+      if (had != NULL && strstr (had, mark) != NULL)
+        continue;
+      next = xmalloc ((had != NULL ? strlen (had) : 0) + strlen (mark) + 1);
+      sprintf (next, "%s%s", had != NULL ? had : "", mark);
+      setenv (acc, next, 1);
+      free (next);
+      /* A shell searches PATH for a sourced name with no slash, so a bare one is spelled from here.  */
+      name = xmalloc ((src.file != NULL ? strlen (src.file) : 0) + sizeof src.var + 3);
+      sprintf (name, "%s%s", src.file != NULL && strchr (src.file, '/') == NULL ? "./" : "", src.file != NULL ? src.file : src.var);
+      if (src.file == src.member && getenv ("AMK_NO_PATH"))
+        amk_warn ("AMK_NO_PATH is set, and the init needs the payload's %s to read %s", e->name, name);
+      rc = e->init->handoff (src.text != NULL ? src.text : ". \"$0\"", name, argc, argv);
+      amk_warn ("the init %s did not run", name);
+      exit (rc);
+    }
+#else
+  (void) argc;
+  (void) argv;
+#endif
+}
+
+/* The environment as copied words, null at the end.  */
+static char **
+amk_env_copy (void)
+{
+  size_t n = 0, i;
+  char **copy;
+  while (environ[n] != NULL)
+    ++n;
+  copy = xmalloc ((n + 1) * sizeof *copy);
+  for (i = 0; i < n; ++i)
+    copy[i] = xstrdup (environ[i]);
+  copy[n] = NULL;
+  return copy;
+}
+
+/* The word of an environment that names what word names, or null.  */
+static const char *
+amk_env_find (char **env, const char *word)
+{
+  size_t n = strcspn (word, "=") + 1;
+  for (; *env != NULL; ++env)
+    if (strncmp (*env, word, n) == 0)
+      return *env;
+  return NULL;
+}
+
+/* What an init changed in the environment reaches make's own copy, read before it ran, so makefiles and recipes see it; the names make keeps for itself stay its own.  */
+static void
+amk_env_settle (char **was)
+{
+  static const char *const own[] = { "SHELL=", "MAKEFLAGS=", "MAKELEVEL=", "MAKE_RESTARTS=" };
+  char **p;
+  size_t i;
+  for (p = environ; *p != NULL; ++p)
+    {
+      const char *had = amk_env_find (was, *p);
+      size_t n = strcspn (*p, "=");
+      if ((*p)[n] == '\0' || (had != NULL && streq (had, *p)))
+        continue;
+      for (i = 0; i < sizeof own / sizeof *own; ++i)
+        if (strncmp (*p, own[i], n + 1) == 0)
+          break;
+      if (i == sizeof own / sizeof *own)
+        define_variable_global (*p, n, *p + n + 1, o_env, 1, NILF)->export = v_export;
+    }
+  for (p = was; *p != NULL; ++p)
+    {
+      size_t n = strcspn (*p, "=");
+      if ((*p)[n] == '=' && amk_env_find (environ, *p) == NULL)
+        undefine_variable_global (*p, n, o_env);
+      free (*p);
+    }
+  free (was);
+}
+
+/* What amk sets up before a makefile is read, the inits last.  */
+void
+amk_phase_engine_init (void)
+{
+  char **was;
   amk_mode_init ();
   amk_pool_init ();
   amk_spawn_init ();
   amk_goal_init ();
   amk_payload_init ();
-  for (e = amk_engines; e->name; ++e)
-    {
-      char *chunk = amk_init_chunk (e);
-      void *state;
-      if (chunk == NULL)
-        continue;
-      if (e->state == NULL)
-        OS (fatal, NILF, _("%s has no init; init is for state engines"), e->name);
-      state = amk_ns_state (e, "main", 1);
-      if (state != NULL)
-        e->state->exec (state, &amk_sink_stderr, chunk);
-      free (chunk);
-    }
+  was = amk_env_copy ();
+  amk_init_run (NULL);
+  amk_env_settle (was);
 }
 
 /* The goal make chose for itself from the first rule, so a later value can be told from a makefile's own.  */
@@ -615,7 +810,7 @@ amk_engine_tool_line (int argc, char **argv)
 static int
 amk_engine_run_tool (const struct amk_engine *e, int argc, char **argv)
 {
-  amk_payload_path ();
+  amk_phase_environment ();
   return e->cli->tool_main (argc, argv);
 }
 

@@ -1,6 +1,11 @@
+---
+kind: mod
+name: dsys/job
+summary: A fork of the parsed image, made at the spawn, running one thing
+---
 {% set topic = "Jobs" %}
 {% set root = ".." %}
-<!-- header # job "`mod :: dsys/job`" |Concepts #concepts | Syntax #syntax | API #api | Errors #errors | Demos #demos | Refs #references -->
+<!-- header # job "dsys/job" |Concepts #concepts | Syntax #syntax | API #api | Errors #errors | Demos #demos | Refs #references -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -27,6 +32,8 @@ owns its members, on these verbs.
 
 ## Concepts
 
+The terms this page uses:
+
 | Term | Meaning |
 | --- | --- |
 | Job | A fork of this image as it stands at the spawn, its own process group, running one kind; see [jobs](runtime.md#jobs) |
@@ -49,26 +56,22 @@ it comes later.
 `dsys/job` adds no decorator. Its forms are make functions, the spawns under
 the noun of what runs and the rest under `amk.job`:
 
-```Makefile
-load dsys/job
+{{ embed("demos/job-spawn.amk") }}
 
-slow:
-	@sleep 1
-fast:
-	@true $(amk.job.send done)
-
-all:
-	@echo 'live=$(eval a := $(amk.goal.spawn slow))$(eval b := $(amk.job.spawn goal=fast))$(amk.job.list)'
-	@echo 'first=$(amk.job.any $(a) $(b))'
-	@echo 'rest=$(amk.job.wait $(a))'
-# live=4242 4243
-# first={"pid": 4243, "code": 0, "signal": 0, "status": "success", "mail": "done"}
-# rest={"pid": 4242, "code": 0, "signal": 0, "status": "success", "mail": "", "kind": "goal"}
+```bash {.cli_example}
+$ ./demos/job-spawn.amk
+```
+```text {.cli_output}
+live=81161 81162
+first={"pid": 81162, "code": 0, "signal": 0, "status": "success", "mail": "done", "kind": "goal"}
+rest={"pid": 81161, "code": 0, "signal": 0, "status": "success", "mail": "", "kind": "goal"}
 ```
 
 <a id="api"></a>
 
 ## API
+
+The calls on the job table:
 
 | Call | Does | Answers |
 | --- | --- | --- |

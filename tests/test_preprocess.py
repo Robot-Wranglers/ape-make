@@ -226,11 +226,11 @@ def test_an_included_makefile_has_its_one_line_defines_rewritten(amk, tmp_path):
 
 
 @pytest.mark.engines("lua")
-def test_the_disable_knob_hands_the_line_to_make(amk, tmp_path):
+def test_dialect_off_hands_the_line_to_make(amk, tmp_path):
   mk = tmp_path / "main.mk"
   mk.write_text("@lua.import\ndefine chunk\nx = 1\nendef\nall:\n\ttrue\n")
-  r = sh(amk, ["-s", "-f", str(mk)], cwd=tmp_path, timeout=120, env={"AMK_DISABLE_PREPROCESS": "1"})
+  r = sh(amk, ["-s", "-f", str(mk)], cwd=tmp_path, timeout=120, env={"AMK_DIALECT": "0"})
   assert r.returncode != 0
   assert "missing separator" in r.stderr, r.stderr
-  r = sh(amk, ["-s", "-f", str(mk)], cwd=tmp_path, timeout=120, env={"AMK_DISABLE_PREPROCESS": "0"})
+  r = sh(amk, ["-s", "-f", str(mk)], cwd=tmp_path, timeout=120, env={"AMK_DIALECT": "1"})
   assert r.returncode == 0, r.stdout + r.stderr

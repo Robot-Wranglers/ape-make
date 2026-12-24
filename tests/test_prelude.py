@@ -1,10 +1,10 @@
 """Pins the prelude.
 
-Patch 0034 has make read the payload's `__init__.mk` before any makefile, with no shell
+Patch 0034 has make read the binary's own `usr/share/amk/init.dialect` before any makefile, with no shell
 in between: bash with strict flags, silent stop-on-error make that warns on undefined
 variables, `AMK_GOAL` as the default goal when set, and `__file__` as the entry makefile.
 An environment knob or a later assignment wins, the first target is still the default
-goal when nothing names one, and `AMK_NO_PRELUDE` skips the whole thing.
+goal when nothing names one, and `AMK_DIALECT=0` skips it with the decorator rewrite, for stock make.
 """
 
 import pytest
@@ -13,7 +13,7 @@ from conftest import packed, sh
 
 
 def test_payload_carries_the_prelude_and_no_boot_script(amk):
-  assert "__file__" in packed(amk, "__init__.mk")
+  assert "__file__" in packed(amk, "usr/share/amk/init.dialect")
   r = sh(amk, ["--awk", "{ }", "/zip/__main__.sh"])
   assert r.returncode != 0, "a boot script would cost every start a shell"
 
@@ -26,12 +26,19 @@ def test_prelude_stays_out_of_the_makefile_list(amk, tmp_path):
   assert r.stdout.split() == [str(mk), "1"]
 
 
-def test_no_prelude_knob_gives_plain_make(amk, tmp_path):
+def test_dialect_off_gives_stock_make(amk, tmp_path):
   mk = tmp_path / "a.mk"
   mk.write_text("all:\n\t@echo shell=$(SHELL) file=$(value __file__)\n")
-  r = sh(amk, ["-f", str(mk)], cwd=tmp_path, env={"AMK_NO_PRELUDE": "1"})
+  r = sh(amk, ["-f", str(mk)], cwd=tmp_path, env={"AMK_DIALECT": "0"})
   assert r.returncode == 0, r.stdout + r.stderr
   assert r.stdout.strip() == "shell=/bin/sh file="
+  deco = tmp_path / "deco.mk"
+  deco.write_text("@amk.fxn!\ndefine twice\n$(1)$(1)\nendef\nall:\n\t@echo $(twice x)\n")
+  r = sh(amk, ["-f", str(deco)], cwd=tmp_path, env={"AMK_DIALECT": "0"})
+  assert r.returncode != 0 and "missing separator" in r.stderr, r.stdout + r.stderr
+  for on in ("1", ""):
+    r = sh(amk, ["-f", str(deco)], cwd=tmp_path, env={"AMK_DIALECT": on})
+    assert r.returncode == 0 and r.stdout.strip() == "xx", (on, r.stdout + r.stderr)
 
 
 def test_defaults_land_before_the_makefile(amk, tmp_path):

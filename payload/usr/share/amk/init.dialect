@@ -1,5 +1,5 @@
 #
-# payload/__init__.mk:
+# payload/usr/share/amk/init.dialect:
 #  the prelude amk reads before every makefile: the shell and its flags,
 #  quiet make, the amk command, the amk.fxn! decorator, and m5.
 #  each value is a default, and a later assignment in a makefile wins.

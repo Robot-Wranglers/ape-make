@@ -1,0 +1,45 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/tuplespace-forms.amk: one space, reached from a guest import, a shell recipe, a guest target and SQL.
+
+load tspace
+
+JOBS_DB ?= .amk/jobs.db
+$(shell mkdir -p $(dir $(JOBS_DB)))
+
+# declare a space: its backing and seed, as json
+@tspace
+define jobs
+  {"owned": "$(JOBS_DB)", "seed": [["job", 1], ["job", 2]]}
+endef
+
+# a guest import with the space bound by name; lifts count_jobs into make
+@jobs.lua
+define jobs_lib
+  function count_jobs() return #jobs.read("job", "integer") end
+endef
+
+# a shell target whose recipe has every space's verbs
+@jobs.amk
+define fill
+  jobs.out job 3
+endef
+
+# a guest target with the space bound by name
+@jobs.micropy.target: fill
+define report
+  print("jobs:", len(jobs.read("job", int)))
+endef
+
+# a target that runs its body as SQL on the default space
+@tspace.target
+define tally
+  SELECT count(*) AS n FROM tspace
+endef
+
+__main__:
+	echo 'before: $(eval before := $(count_jobs ))$(before)'
+	echo '$(amk.goal report)'
+	echo 'after: $(eval after := $(count_jobs ))$(after)'
+	echo 'default space: $(amk.goal tally)'
+	test $(after) -eq $$(( $(before) + 1 ))

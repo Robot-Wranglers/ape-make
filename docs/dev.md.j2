@@ -1,9 +1,9 @@
-<!-- header # developers "Developers" | ^ overview.md#dev | Building #building | Testing #testing | Profiling #profiling | Dependencies #dependencies | Patches #patches | Releases #releases | Layout #layout | Payload #payload-internals | The APE Loader #ape-loader | Refs #references -->
-<h1><a id="developers"></a><a href="overview.md#dev"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.up.dark.svg"><img src="img/hdr/docs-dev.developers.up.svg" alt="up"></picture></a>Developers<a href="#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.9.dark.svg"><img align=right src="img/hdr/docs-dev.developers.9.svg" alt="Refs"></picture></a><a href="#ape-loader"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.8.dark.svg"><img align=right src="img/hdr/docs-dev.developers.8.svg" alt="The APE Loader"></picture></a><a href="#payload-internals"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.7.dark.svg"><img align=right src="img/hdr/docs-dev.developers.7.svg" alt="Payload"></picture></a><a href="#layout"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.6.dark.svg"><img align=right src="img/hdr/docs-dev.developers.6.svg" alt="Layout"></picture></a><a href="#releases"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.5.dark.svg"><img align=right src="img/hdr/docs-dev.developers.5.svg" alt="Releases"></picture></a><a href="#patches"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.4.dark.svg"><img align=right src="img/hdr/docs-dev.developers.4.svg" alt="Patches"></picture></a><a href="#dependencies"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.3.dark.svg"><img align=right src="img/hdr/docs-dev.developers.3.svg" alt="Dependencies"></picture></a><a href="#profiling"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.2.dark.svg"><img align=right src="img/hdr/docs-dev.developers.2.svg" alt="Profiling"></picture></a><a href="#testing"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.1.dark.svg"><img align=right src="img/hdr/docs-dev.developers.1.svg" alt="Testing"></picture></a><a href="#building"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.0.dark.svg"><img align=right src="img/hdr/docs-dev.developers.0.svg" alt="Building"></picture></a><br clear="all"></h1>
+<!-- header # developers "Developers" | ^ overview.md#references | Building #building | Testing #testing | Profiling #profiling | Dependencies #dependencies | Patches #patches | Releases #releases | Layout #layout | Payload #payload-internals | APE Loader #ape-loader | Refs #references -->
+<h1><a id="developers"></a><a href="overview.md#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.up.dark.svg"><img src="img/hdr/docs-dev.developers.up.svg" alt="up"></picture></a>Developers<a href="#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.9.dark.svg"><img align=right src="img/hdr/docs-dev.developers.9.svg" alt="Refs"></picture></a><a href="#ape-loader"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.8.dark.svg"><img align=right src="img/hdr/docs-dev.developers.8.svg" alt="The APE Loader"></picture></a><a href="#payload-internals"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.7.dark.svg"><img align=right src="img/hdr/docs-dev.developers.7.svg" alt="Payload"></picture></a><a href="#layout"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.6.dark.svg"><img align=right src="img/hdr/docs-dev.developers.6.svg" alt="Layout"></picture></a><a href="#releases"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.5.dark.svg"><img align=right src="img/hdr/docs-dev.developers.5.svg" alt="Releases"></picture></a><a href="#patches"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.4.dark.svg"><img align=right src="img/hdr/docs-dev.developers.4.svg" alt="Patches"></picture></a><a href="#dependencies"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.3.dark.svg"><img align=right src="img/hdr/docs-dev.developers.3.svg" alt="Dependencies"></picture></a><a href="#profiling"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.2.dark.svg"><img align=right src="img/hdr/docs-dev.developers.2.svg" alt="Profiling"></picture></a><a href="#testing"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.1.dark.svg"><img align=right src="img/hdr/docs-dev.developers.1.svg" alt="Testing"></picture></a><a href="#building"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-dev.developers.0.dark.svg"><img align=right src="img/hdr/docs-dev.developers.0.svg" alt="Building"></picture></a><br clear="all"></h1>
 <!-- /header -->
 
-Building, releasing, and the layout of the build tree. Testing, payload internals,
-dependencies, and patches stay in the [overview](overview.md#dev).
+Building, testing, releasing, dependencies, patches, payload internals, and the
+layout of the build tree.
 
 <a id="building"></a>
 
@@ -11,25 +11,25 @@ dependencies, and patches stay in the [overview](overview.md#dev).
 
 Simple builds:
 
-```bash
-# overview 
-make help
+```bash {.cli_example}
+# overview
+$ make help
 
 # creates ./amk with the default engines
-make           
+$ make
 ```
 
 Opting in and out:
 
-```bash
+```bash {.cli_example}
 # the default engines plus kv
-make amk with=kv
+$ make amk with=kv
 
 # no $(s7), and no s7 download
-make amk without=s7
+$ make amk without=s7
 
 # neither scripting engine
-make amk without='s7 lua'
+$ make amk without='s7 lua'
 ```
 
 `with` adds an engine that is off by default, `without` leaves any engine out, and
@@ -49,15 +49,17 @@ A distribution is a named choice of what is linked in, built beside the default 
 `dist=omnibus` adds every engine that is off by default and every library such an engine
 links against:
 
-```bash
+```bash {.cli_example}
 # out/bin-omnibus/amk, beside out/bin/amk
-make build dist=omnibus
+$ make build dist=omnibus
 
 # lands ./amk-omnibus
-make amk dist=omnibus
+$ make amk dist=omnibus
 ```
 
-| | Default | `dist=omnibus` |
+How the two builds differ:
+
+| Build | Default | `dist=omnibus` |
 | --- | --- | --- |
 | Adds | | CPython 3.12 as the `cpython` engine, OpenSSL 3.5, and a certificate bundle |
 | Artifact | `out/bin/amk` | `out/bin-omnibus/amk` |
@@ -76,24 +78,25 @@ no setup; `SSL_CERT_FILE` names another bundle.
 
 Development flow:
 
-```bash
+```bash {.cli_example}
 # fetch every pinned input not already here, verify all of them
-make deps
+$ make deps
 
 # unpack make into src/ and apply patches/ in order
-make patch
+$ make patch
 
 # out/bin/amk, the fat ape with the selected engines linked in
-make build
+$ make build
 
 # the builtins, the commands, the payload tools, a zygote, and a bundle
-make smoke
+$ make smoke
 
 # what is built here, and which of it is an artifact
-make stat
+$ make stat
 
-# out/bin/amk into ~/.local/bin, or into /usr/local/bin with install.global; bindir.user= and bindir.global= override
-make install
+# out/bin/amk into ~/.local/bin, or into /usr/local/bin with install.global;
+# bindir.user= and bindir.global= override
+$ make install
 ```
 
 Guests build on their own with `make guests`.
@@ -117,15 +120,15 @@ request falls back to the caller's command, `--ape-unpack` honors its staleness 
 and rejects a climbing name, and a bundle runs, recurses, and serves with nothing else
 on disk. The suite needs pytest and the binary, nothing else.
 
-```bash
+```bash {.cli_example}
 # the suite against out/bin/amk
-make test
+$ make test
 
 # a runner that is not on PATH, and flags through to pytest
-make test pytest=../../.venv/bin/pytest pytest.args='-k resident -v'
+$ make test pytest=../../.venv/bin/pytest pytest.args='-k resident -v'
 
 # any binary at all, run from tests/ directly
-AMK_BIN=/usr/local/bin/amk pytest tests
+$ AMK_BIN=/usr/local/bin/amk pytest tests
 ```
 
 Docker Desktop's Rosetta layer segfaults every ape, so `--platform linux/amd64`
@@ -146,13 +149,13 @@ by name. It times three kinds of expansion:
 Turn it on with the flag or the environment variable. Both take a file, or send the
 table to stderr without one:
 
-```bash
+```bash {.cli_example}
 # the table on stderr
-amk --profile -f Makefile
+$ amk --profile -f Makefile
 
 # the table appended to prof.txt
-amk --profile=prof.txt -f Makefile
-AMK_PROFILE=prof.txt amk -f Makefile
+$ amk --profile=prof.txt -f Makefile
+$ AMK_PROFILE=prof.txt amk -f Makefile
 ```
 
 The flag works anywhere on the command line and is removed before make, an engine, or a
@@ -160,7 +163,7 @@ zygote sees it. When the process exits, amk appends one table: a header with the
 the wall time, and the number of names, then one row per name, sorted by self time with
 the largest first.
 
-```text
+```text {.cli_output}
 # amk profile pid=83032 wall=0.035s names=17
    self_ms   total_ms    count  name
     28.558     28.559        4  fn shell
@@ -219,9 +222,9 @@ A consumer that needs make fitted to itself keeps a series of its own and applie
 this one, without forking the tree. `patch.dirs` names the directories in order, and
 `flavor` names the build so its patched tree and artifact land beside the plain ones:
 
-```bash
-make build flavor=cmk patch.dirs='patches ../ape/patches'
+```bash {.cli_example}
 # src/make-4.4.1-cmk, build/ape-cmk, out/bin-cmk/amk; the guests are shared
+$ make build flavor=cmk patch.dirs='patches ../ape/patches'
 ```
 
 Both must be given together. The overlay's patches are written against the tree this series
@@ -236,12 +239,12 @@ takes the highest `v` tag, raises its last number by one, and builds `amk` as th
 version. The tag is made with the release, after the tests pass, so a failed run uses no
 number. A commit that changes only docs or images starts no run.
 
-```bash
+```bash {.cli_example}
 # push the branch and watch the run
-make release
+$ make release
 
 # release main again without a new commit
-gh workflow run release.yml --ref main
+$ gh workflow run release.yml --ref main
 ```
 
 `make release` refuses to run with tracked changes uncommitted, starts the `Release`
@@ -297,6 +300,82 @@ is reported.
 `make clean` drops `./amk` along with `src build out`, which discards those relocatables
 and costs a full rebuild. The downloads and the unpacked toolchain always stay.
 
+<a id="ffi-sources"></a>
+
+## FFI Sources
+
+Where each part of the [FFI](FFI.md) lives. Modules are under `src/amk/`; a hook patch is under
+`patches/` and holds the code that must read one of make's own statics.
+
+The engine rows, `amk_engines_check`, `$(eng ...)`, `.argv`, init, hooks
+:   `amk_engine.c`
+
+Namespaces, workspaces, handles, workspace verbs, backings, `import`, the refusals
+:   `amk_workspace.c`
+
+`$(eng.target ...)`, `$(eng.import.target ...)`
+:   `amk_workspace.c`, with its rule in `0013-read.patch` and its job in `0007-job.patch`
+
+Registering the builtins, the star forms
+:   `0006-function.patch`
+
+`@builtin` above `define`, the prelude, `AMK_DIALECT`
+:   `0013-read.patch`
+
+`>>name<<` in an imported body, the value policy, `.AMK_FILE`, `.AMK_NOCACHE`, a recipe value's output
+:   `amk_goal.c`, with its job sites in `0007-job.patch` and `0002-commands.patch`
+
+`@amk.file`, `@amk.nocache`, the mark kind
+:   `payload/usr/share/amk/comp/targetdecorators.awk`, `payload/usr/share/amk/init.dialect`
+
+`$(amk.mode ...)`, the mode table, `amk.` settings
+:   `amk_mode.c`, with its event sites in `0014-mode.patch`
+
+The `dataflow` mode, `amk.dataflow_dir`
+:   `amk_dataflow.c`
+
+The guest handle, `$(amk.goal name)`, `$(amk.goal.maybe name)`, `$(amk.stdin text)`
+:   `amk_guest.c`
+
+`AMK_ASK`, `AMK_REPLY`, forwarding, `halt`
+:   `amk_chan.c`
+
+The host handle: `$(amk.spawn ...)`, `$(amk.wait ...)`, `$(amk.kill ...)`, `$(amk.stop ...)`, `$(amk.resume ...)`, `$(amk.foreground ...)`, `amk.send`, `amk.exit_code`, `AMK_MAIL`
+:   `amk_spawn.c` for the job functions, registered by `amk_spawn_init`; `amk.send` and `amk.exit_code` in `guest/<engine>_main.c`, and js's `amk.exited` in its prelude there
+
+`--serve`, `--client`
+:   `amk_serve.c`
+
+`--bundle`, `--ape-unpack`, `--ape-list`
+:   `amk_payload.c`
+
+A decorator above a define, `--preprocessor`, `AMK_DIALECT`, the `_star` macro a decorator calls
+:   `payload/usr/share/amk/comp/definedecorators.awk`, `amk_preprocess.c`, `amk_engine.c`
+
+The grammar symbols and the functions every amk awk program shares, `amk_die` and `joinlines` among them
+:   `payload/usr/share/amk/awklib/globals.awk`, `payload/usr/share/amk/awklib/functions.awk`
+
+`@amk.target`, its join kinds, the docstring block
+:   `payload/usr/share/amk/comp/definedecorators.awk`, `payload/usr/share/amk/awklib/joinbody.awk`
+
+Multi-call names, `--list-engines`, `--version`, `--help`, `__main__`
+:   `0010-main.patch`, `amk_engine.c`
+
+`$(amk.require ...)`, `$(amk.sys ...)`, `$(amk.dedent ...)`, `$(cksum ...)`, `$(re.match ...)`, `$(amk.kwarg ...)`
+:   `amk_builtins.c`
+
+`$(amk.fxns? ...)`, `$(amk.vars? ...)`
+:   `amk_engine.c`
+
+`load`, `-load`, the extensions the rows claim, `.LOADED`, `amk.loaded`, `AMKPATH`
+:   `amk_ns.c`, `amk_engine.c`, with its hook in `0009-load.patch` and the shared lookup `amk.lib.path` over `amk.lib.roots` in `payload/usr/share/amk/init.dialect`
+
+`$(amk.warning ...)`, the silent-honoring warning
+:   `amk_builtins.c`
+
+Each guest's verbs
+:   `guest/<engine>_main.c`
+
 <a id="payload-internals"></a>
 
 ## Payload Internals
@@ -322,7 +401,7 @@ clients match it.
 
 <a id="ape-loader"></a>
 
-## The APE Loader
+## APE Loader
 
 An ape's header installs its loader at `$TMPDIR/.ape-1.10` on first run. A caller that
 cannot go through a shell can name that loader explicitly.
@@ -334,7 +413,7 @@ cannot go through a shell can name that loader explicitly.
 Related pages:
 
 - [Tools](overview.md#tools) and [engines](overview.md#engines), the pinned inputs a build fetches.
-- [Payloads](payloads.md), what the build zips into the binary.
+- [Payloads](bundling.md), what the build zips into the binary.
 - [Syntax highlighting](syntax-hl.md), the editor support built from this tree.
 
 Further reading:

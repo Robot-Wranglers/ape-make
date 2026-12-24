@@ -34,11 +34,31 @@ def tools(amk, tmp_path_factory):
   return os.path.dirname(found)
 
 
-def test_only_the_tool_engines_are_linked(amk, engines, tools):
+def test_amk_and_only_the_tool_engines_are_linked(amk, engines, tools):
   links = sorted(n for n in os.listdir(tools) if os.path.islink(os.path.join(tools, n)))
   extra = (micropy_names if "micropy" in engines else []) + (cpython_names if "cpython" in engines else [])
-  assert links == sorted(names + extra), links
+  assert links == sorted(["amk"] + names + extra), links
   assert all(os.readlink(os.path.join(tools, n)) == os.path.realpath(amk) for n in links)
+
+
+def test_a_launcher_beside_the_amk_link_runs_the_program(amk, tmp_path):
+  (tmp_path / "prog.sh").write_text('echo "prog ran with $*"\n')
+  (tmp_path / "bin").mkdir()
+  (tmp_path / "bin" / "prog").write_text('#!/bin/sh\nexec "${0%/*}/amk" "$@"\n')
+  (tmp_path / "bin" / "prog").chmod(0o755)
+  made = tmp_path / "made.amk"
+  assert sh(amk, ["--bundle-main", "prog.sh", "--out", str(made)], cwd=tmp_path).returncode == 0
+  out = tmp_path / "prog.amk"
+  r = sh(made, ["--bundle-cp", "bin/prog", "/zip/bin/", "--out", str(out)], cwd=tmp_path)
+  assert r.returncode == 0, r.stderr
+  cache = tmp_path / "cache"
+  r = subprocess.run(["/bin/sh", "-c", 'exec "$0" "$@"', str(out), "first"], capture_output=True, text=True,
+                     env={"PATH": "/usr/bin:/bin", "XDG_CACHE_HOME": str(cache)}, timeout=120)
+  assert r.stdout.strip() == "prog ran with first", r.stdout + r.stderr
+  launcher = next(cache.glob("amk/*/bin/prog"))
+  r = subprocess.run([str(launcher), "again"], capture_output=True, text=True,
+                     env={"PATH": "/usr/bin:/bin", "XDG_CACHE_HOME": str(cache)}, timeout=120)
+  assert r.stdout.strip() == "prog ran with again", r.stdout + r.stderr
 
 
 @pytest.mark.engines("cpython")
@@ -132,10 +152,9 @@ def test_a_micropython_name_has_the_payload_modules(tools, tmp_path, path):
 @pytest.mark.engines("micropy")
 @pytest.mark.parametrize("path", [None, "elsewhere"])
 def test_a_boot_script_calls_micropython_unmodified(amk, tmp_path, path):
-  (tmp_path / "entry.mk").write_text("all:\n\t@true\n")
-  (tmp_path / "__main__.sh").write_text("micropython -c 'import asyncio, mip, sys; print(sys.argv)' a\n")
+  (tmp_path / "tool.sh").write_text("micropython -c 'import asyncio, mip, sys; print(sys.argv)' a\n")
   out = tmp_path / "tool.amk"
-  r = sh(amk, ["--bundle", "entry.mk", "__main__.sh", "--out", str(out)], cwd=tmp_path)
+  r = sh(amk, ["--bundle-main", "tool.sh", "--out", str(out)], cwd=tmp_path)
   assert r.returncode == 0, r.stderr
   empty = tmp_path / "empty"
   empty.mkdir()
@@ -209,10 +228,9 @@ def test_ensurepip_installs_a_user_pip_that_the_name_then_runs(tools, tmp_path):
 @pytest.mark.engines("cpython")
 @pytest.mark.parametrize("home", [None, "set"])
 def test_a_boot_script_calls_python3_unmodified(amk, tmp_path, home):
-  (tmp_path / "entry.mk").write_text("all:\n\t@true\n")
-  (tmp_path / "__main__.sh").write_text("python3 -c 'import ssl, asyncio, sys; print(sys.argv)' a\n")
+  (tmp_path / "tool.sh").write_text("python3 -c 'import ssl, asyncio, sys; print(sys.argv)' a\n")
   out = tmp_path / "tool.amk"
-  r = sh(amk, ["--bundle", "entry.mk", "__main__.sh", "--out", str(out)], cwd=tmp_path)
+  r = sh(amk, ["--bundle-main", "tool.sh", "--out", str(out)], cwd=tmp_path)
   assert r.returncode == 0, r.stderr
   empty = tmp_path / "empty"
   empty.mkdir()
@@ -241,15 +259,14 @@ def test_the_cpython_flag_alone_still_takes_a_program(amk, tmp_path):
 
 
 def test_a_boot_script_calls_them_unmodified(amk, tmp_path):
-  (tmp_path / "entry.mk").write_text("all:\n\t@true\n")
-  (tmp_path / "__main__.sh").write_text("\n".join([
+  (tmp_path / "tool.sh").write_text("\n".join([
     "echo '{\"a\":1}' | jq -c .a",
     "sqlite3 :memory: 'select 2+3'",
     "printf 'x y\\n' | awk '{ print $2 }'",
     "",
   ]))
   out = tmp_path / "tool.amk"
-  r = sh(amk, ["--bundle", "entry.mk", "__main__.sh", "--out", str(out)], cwd=tmp_path)
+  r = sh(amk, ["--bundle-main", "tool.sh", "--out", str(out)], cwd=tmp_path)
   assert r.returncode == 0, r.stderr
   empty = tmp_path / "empty"
   empty.mkdir()

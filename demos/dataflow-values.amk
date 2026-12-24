@@ -1,0 +1,25 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/dataflow-values.amk: a file, a python stage and a lua stage, each reading the value before it.
+
+@amk.file
+numbers.txt:
+	printf '3\n1\n2\n' > $@
+
+@micropy.target
+define sorted
+  for n in sorted(int(x) for x in """>>numbers.txt<<""".split()):
+      print(n)
+endef
+
+@lua.target
+define total
+  local t = 0
+  for n in ([[>>sorted<<]]):gmatch("%S+") do t = t + n end
+  print(t)
+endef
+
+__main__:
+	test "$(strip $(amk.goal sorted))" = "1 2 3"
+	test "$(amk.goal total)" = 6
+	echo "sorted $(strip $(amk.goal sorted)), total $(amk.goal total)"

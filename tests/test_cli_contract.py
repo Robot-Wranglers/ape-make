@@ -3,7 +3,7 @@
 An engine and each of its aliases run a program through the builtin, as an imported
 target, as the binary's name, and as a flag, and reach the same kept state. Every builtin
 outside an engine's interface stops make naming the engine; so does an init chunk for an
-engine without the state interface. Every engine the build lists has test programs.
+engine that takes none. Every engine the build lists has test programs.
 """
 
 import pytest
@@ -119,9 +119,9 @@ def test_a_handle_outside_the_interface_is_not_made(amk, tmp_path, engine):
     assert "own:1" in r.stdout, f"W.{op}: " + r.stdout + r.stderr
 
 
-def test_an_init_chunk_without_the_state_interface_refuses(amk, tmp_path, engine):
+def test_an_init_chunk_for_an_engine_that_takes_none_refuses(amk, tmp_path, engine):
   e = engine["name"]
-  if "state" in interfaces(engine):
+  if engine["capabilities"]["init"]:
     return
   r = run(amk, tmp_path, [], env={f"AMK_{e.upper()}_INIT": "1"})
   assert r.returncode != 0, r.stdout + r.stderr
@@ -156,6 +156,8 @@ def test_the_list_names_every_built_engine(engines):
 def test_the_list_matches_the_interface(engine):
   caps, ifaces = engine["capabilities"], interfaces(engine)
   assert caps["exec"] == caps["import_lift"] == caps["guest_handle"] == ("state" in ifaces), engine
+  assert caps["init"] == ("state" in ifaces or engine["name"] == "bash"), engine
+  assert caps["entry"] == (engine["name"] == "bash" or caps["stdin_program"]), engine
   assert caps["get"] == caps["update"] == caps["load"] == caps["dump"] == caps["channel"] == ("workspace" in ifaces), engine
   assert (engine["namespaces"] is None) == (not ifaces), engine
   assert engine["interface"] == (ifaces[0] if ifaces else None), engine

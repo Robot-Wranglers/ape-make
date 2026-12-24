@@ -611,7 +611,15 @@ s7_run_main (int argc, char **argv)
   if (input != NULL)
     s7_set_current_input_port (sc, s7_open_input_string (sc, input));
 
-  rc = s7_run_chunk (sc, argv[1]);
+  rc = 0;
+  if (amk_init_text != NULL)
+    {
+      int out = amk_init_begin ();
+      rc = s7_run_chunk (sc, amk_init_text);
+      amk_init_end (out);
+    }
+  if (rc == 0)
+    rc = s7_run_chunk (sc, argv[1]);
   free (input);
   s7_free (sc);
   fflush (stdout);

@@ -1,0 +1,137 @@
+/* breadcrumb links read in the bar's own text colour, underlined only on hover */
+.wy-breadcrumbs .breadcrumb-item a {
+  color: inherit;
+}
+
+.wy-nav-content > div[role="navigation"] .wy-breadcrumbs a.icon-home {
+  color: #0c0c0c;
+}
+
+[data-theme="dark"] .wy-nav-content > div[role="navigation"] .wy-breadcrumbs a.icon-home {
+  color: #e5e9f0;
+}
+
+.wy-breadcrumbs .breadcrumb-item a:hover {
+  text-decoration: underline;
+}
+
+/* the bar's holder spans the content area and carries the stickiness */
+.wy-nav-content.wy-nav-crumbs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+
+[data-theme="dark"] .wy-nav-content.wy-nav-crumbs {
+  background: none;
+}
+
+.wy-nav-content.wy-nav-crumbs > div[role="navigation"] {
+  position: static;
+  margin: 0;
+}
+
+/* the section the address names carries the page's selection accent */
+.wy-menu-vertical a.current-section {
+  background: rgba(94, 129, 172, 0.35) !important;
+  color: var(--nord6);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--nord10), 0 1px 2px rgba(46, 52, 64, 0.25);
+}
+
+.wy-menu-vertical a.current-section:hover {
+  background: rgba(94, 129, 172, 0.45) !important;
+  color: var(--nord6);
+}
+
+/* a jump to a heading stops below the sticky breadcrumb bar */
+html {
+  scroll-padding-top: 3.5rem;
+}
+
+/* the narrow page's site nav opens at the sidebar's own width, not 85% of the screen */
+.wy-nav-side.shift {
+  width: min(var(--tkt-sidebar-w, 300px), 85%);
+}
+
+.wy-nav-side.shift .wy-side-scroll,
+.wy-nav-side.shift .wy-menu-vertical,
+.wy-nav-side.shift .wy-side-nav-search {
+  width: 100%;
+}
+
+.wy-nav-content-wrap.shift {
+  left: min(var(--tkt-sidebar-w, 300px), 85%);
+}
+
+/* the page contents dropdown under the breadcrumb's list button */
+.wy-breadcrumbs-menu {
+  position: relative;
+}
+
+.crumb-toc {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 300;
+  min-width: 16rem;
+  max-width: min(24rem, 90vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 0.5em 0;
+  margin-top: 0.4em;
+  line-height: 1.4;
+  background: #fff;
+  border: 1px solid #d6dbe0;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(27, 31, 35, 0.15);
+}
+
+.crumb-toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crumb-toc ul ul {
+  padding-left: 1em;
+}
+
+.crumb-toc a {
+  display: block;
+  padding: 0.25em 1em;
+  font-size: 0.9rem;
+  font-weight: normal;
+  color: #0c0c0c;
+}
+
+.crumb-toc ul ul a {
+  font-size: 0.85rem;
+  color: #4c566a;
+}
+
+.crumb-toc a:hover {
+  background: #eceff4;
+}
+
+[data-theme="dark"] .crumb-toc {
+  background: #2e3440;
+  border-color: #4c566a;
+}
+
+[data-theme="dark"] .crumb-toc a {
+  color: #e5e9f0;
+}
+
+[data-theme="dark"] .crumb-toc ul ul a {
+  color: #d8dee9;
+}
+
+[data-theme="dark"] .crumb-toc a:hover {
+  background: #3b4252;
+}

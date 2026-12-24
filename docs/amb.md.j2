@@ -1,6 +1,11 @@
+---
+kind: mod
+name: amb
+summary: McCarthy's amb for s7, backtracking on delimited control
+---
 {% set eng = "lisp" %}
 {% set root = ".." %}
-<!-- header # amb "`mod :: {{ eng }} :: amb`" |Concepts #concepts | Syntax #syntax | API #api | Search #example-search | Errors #errors | Demos #demos | Refs #references -->
+<!-- header # amb "amb" |Concepts #concepts | Syntax #syntax | API #api | Search #example-search | Errors #errors | Demos #demos | Refs #references -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -33,6 +38,8 @@ choices onto is [the plex module](plex.md#choice).
 
 ## Concepts
 
+The terms this page uses:
+
 | Term | Meaning |
 | --- | --- |
 | Metacontinuation | The one mutable cell `reset` and `shift` are built from, holding where the nearest `reset` returns |
@@ -55,7 +62,9 @@ amb is s7 only, so its one table set is s7's.
 <a id="api-s7"></a>
 <a id="delimited-control"></a>
 
-### Delimited control
+### Delimited Control
+
+The two forms the rest is built from:
 
 | Form | Answers |
 | --- | --- |
@@ -71,13 +80,13 @@ The captured rest may be called any number of times, or not at all:
 
 The three forms as a demo, a `reset` alone, the rest called twice, and the rest dropped:
 
-```Makefile
-{{ open("demos/stdlib-amb-control.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/stdlib-amb-control.amk") }}
 
 <a id="choice"></a>
 
 ### Choice
+
+The forms that choose, abandon a choice, and collect the results:
 
 | Form | Does |
 | --- | --- |
@@ -85,6 +94,8 @@ The three forms as a demo, a `reset` alone, the rest called twice, and the rest 
 | `(amb options exhausted)` | The same, then calls `exhausted` once every option is spent |
 | `(fail)` | Abandons the current option; the rest of the body does not run |
 | `(amb-collect thunk)` | Every value the thunk reaches, one per branch that neither fails nor runs out, in search order |
+
+A `fail` that drops the even options, then two nested choices:
 
 ```scheme
 (amb-collect
@@ -112,12 +123,12 @@ A search is a body under `amb-collect` that chooses, checks, and returns. Every 
 through a graph is one `amb` per step and one `fail` per revisit; the recursion is the
 search, and the edge from `d` back to `b` is the cycle the `fail` cuts:
 
-```Makefile
-{{ open("demos/stdlib-amb-graph.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/stdlib-amb-graph.amk") }}
 
+```bash {.cli_example}
+$ ./demos/stdlib-amb-graph.amk
 ```
-$ amk -f demos/stdlib-amb-graph.amk
+```text {.cli_output}
 paths: ((a b c d e) (a b d e) (a c d e))
 ```
 
@@ -127,6 +138,8 @@ after the last option's branch and before the enclosing choice moves on.
 <a id="errors"></a>
 
 ## Errors
+
+Each condition amb refuses, and the message it gives:
 
 | Condition | Message |
 | --- | --- |
@@ -147,8 +160,10 @@ Each runs from the repository with `amk -f`, or any one target by name.
 The same graph walk run as tasks on a plex is [`plex-choice.amk`]({{ root }}/demos/plex-choice.amk),
 embedded under [plex choice](plex.md#choice).
 
+```bash {.cli_example}
+$ ./demos/stdlib-amb-yinyang.amk
 ```
-$ amk -f demos/stdlib-amb-yinyang.amk
+```text {.cli_output}
 yin-yang: @*@**@***@****@*****
 ```
 
@@ -156,9 +171,7 @@ The yin-yang puzzle, in which `yin` and `yang` each hold their own binding's con
 and a counter escapes after 20 characters, adapted from the
 [call/cc examples](https://en.wikipedia.org/wiki/Call-with-current-continuation#Examples) on Wikipedia:
 
-```Makefile
-{{ open("demos/stdlib-amb-yinyang.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/stdlib-amb-yinyang.amk") }}
 
 <a id="references"></a>
 

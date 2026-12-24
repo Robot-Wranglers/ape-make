@@ -741,7 +741,15 @@ js_run_main (int argc, char **argv)
     }
   if (js_state_open (&rt, &ctx, argc - 1, argv + 1) != 0)
     return 1;
-  rc = js_run_chunk (ctx, argv[1], 0);
+  rc = 0;
+  if (amk_init_text != NULL)
+    {
+      int out = amk_init_begin ();
+      rc = js_run_chunk (ctx, amk_init_text, 0);
+      amk_init_end (out);
+    }
+  if (rc == 0)
+    rc = js_run_chunk (ctx, argv[1], 0);
   js_state_close (rt, ctx);
   fflush (stdout);
   return rc;

@@ -1,0 +1,24 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/jobman-ci.amk: three goals run as jobs, two at a time, under a jobman's pool.
+
+load dsys/jobman
+
+@jobman
+define ci
+  { "size": 2, "fail_fast": true }
+endef
+
+lint:
+	@echo linted
+test:
+	@echo tested
+build:
+	@echo built
+
+@lua.target
+define __main__
+  for _, r in ipairs(amk.jobman.ci.map({ {'lint'}, {'test'}, {'build'} })) do
+    print(r.status)
+  end
+endef

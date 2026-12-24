@@ -114,7 +114,7 @@ the profile, and answers a served request.
 
    stopchar_map[(int)' '] = MAP_BLANK;
    stopchar_map[(int)'\t'] = MAP_BLANK;
-@@ -887,6 +947,50 @@
+@@ -887,6 +947,52 @@
  #endif
  }
 
@@ -133,7 +133,9 @@ the profile, and answers a served request.
 +    N_("  --bundle-rm NAMES...        Remove those payload members; a directory takes all under it.\n"),
 +    N_("  --bundle FILES...           Copy in, with the first file as the makefile entry a bare run takes.\n"),
 +    N_("  --bundle-main FILE FILES... Copy in, with FILE as the entry of the engine that claims its extension.\n"),
-+    N_("  --bundle-strip              Remove every payload member but the program's own and the tools under bin/.\n"),
++    N_("  --bundle-init FILE FILES... Copy in, with FILE as the init of the engine that claims its extension.\n"),
++    N_("  --bundle-strip [PARTS]    Remove parts of the payload, joined by commas: modules, the default, every member but the program's own and the tools; tools, bin/ and usr/share/amk-builtins; dialect, usr/share/amk, for stock make; all, the three.\n"),
++    N_("  --bundle-strip-all          The same as --bundle-strip all.\n"),
 +    N_("  --out DEST, --in-place      Where a flag that changes the payload writes: a new copy, or this program itself.\n"),
 +    N_("  --preprocessor [FILE]       Print the makefile, or stdin, with its decorators rewritten, and do nothing else.\n"),
 +    N_("  --parse ARGS...             Run the parser with ARGS unread; mkparse reads a file, - or ./Makefile, first.\n"),
@@ -184,7 +186,7 @@ the profile, and answers a served request.
    die (bad ? MAKE_FAILURE : MAKE_SUCCESS);
  }
 
-@@ -1194,6 +1288,131 @@
+@@ -1194,6 +1288,97 @@
    /* Useful for attaching debuggers, etc.  */
    SPIN ("main-entry");
 
@@ -228,45 +230,10 @@ the profile, and answers a served request.
 +    (void) base;
 +  }
 +
-+  /* The listing is settled ahead of the boot like unpack, and takes no argument.  */
-+  if (argc >= 2 && strcmp (argv[1], "--ape-list") == 0)
-+    exit (amk_ape_list ());
-+
-+  /* Unpack is settled ahead of the boot, so no distribution ever sees the flag.  */
++  /* The payload's operations are settled ahead of its entry, so no distribution sees the flags and a bundle can be bundled again.  */
 +  if (argc >= 2)
 +    {
-+      const char *name = NULL, *dest = NULL, *rest[2] = { NULL, NULL };
-+      int i, n = 0, force = 0;
-+      for (i = 2; i < argc; ++i)
-+        if (strcmp (argv[i], "--force") == 0)
-+          force = 1;
-+        else if (n < 2)
-+          rest[n++] = argv[i];
-+      if (strncmp (argv[1], "--ape-unpack=", 13) == 0)
-+        {
-+          name = argv[1] + 13;
-+          dest = rest[0];
-+        }
-+      else if (strcmp (argv[1], "--ape-unpack") == 0
-+               || strcmp (argv[1], "-x") == 0)
-+        {
-+          name = rest[0] ? rest[0] : "";
-+          dest = rest[1];
-+        }
-+      if (name)
-+        {
-+          int r = amk_ape_unpack (name, dest, force);
-+          /* The path is the only output, so a caller can include what it names.  */
-+          if (r == MAKE_SUCCESS)
-+            puts (dest && *dest ? dest : name);
-+          exit (r);
-+        }
-+    }
-+
-+  /* The payload's verbs are settled ahead of the boot too, so a bundle can be bundled again.  */
-+  if (argc >= 2)
-+    {
-+      int r = amk_payload_verb (argc, argv);
++      int r = amk_phase_payload_operations (argc, argv);
 +      if (r >= 0)
 +        exit (r);
 +    }
@@ -275,13 +242,14 @@ the profile, and answers a served request.
 +  if (argc >= 2 && strcmp (argv[1], "--preprocessor") == 0)
 +    exit (amk_preprocess_main (argc - 2, argv + 2));
 +
-+  amk_payload_path ();
++  amk_phase_environment ();
++  amk_phase_bash_init (argc, argv);
 +  /* A parser run is settled before a bundle's entry could take the line, and its variables join the environment make reads.  */
-+  amk_parse_main (&argc, &argv);
++  amk_phase_cli_dispatch (&argc, &argv);
 +  envp = environ;
-+  amk_payload_boot (argc, argv);
++  amk_phase_main_entry (argc, argv);
 +
-+  /* Settle the resident role before any option decoding, since a client hands
++  /* Settle the zygote role before any option decoding, since a client hands
 +     its own argv over untouched and never reads a makefile.  */
 +  if (argc >= 3 && strcmp (argv[1], "--client") == 0)
 +    amk_client (argv[2], argc - 3, argv + 3);
@@ -306,7 +274,7 @@ the profile, and answers a served request.
 +    }
 +  }
 +  /* A zygote holds the bundle's entry among its own options.  */
-+  amk_payload_main (&argc, &argv);
++  amk_phase_default_entry (&argc, &argv);
 +  if (amk_serve_argv != 0) {
 +    amk_serve_argc = argc;
 +    amk_serve_argv = argv;
@@ -367,7 +335,7 @@ the profile, and answers a served request.
 +    amk_ask_init ();
 +
 +    /* Each engine's init chunk runs first, so what it defines and subscribes is there for the parse and for every zygote request.  */
-+    amk_engine_init ();
++    amk_phase_engine_init ();
 +
      /* Read all the makefiles.  */
      read_files = read_all_makefiles (makefiles == 0 ? 0 : makefiles->list);

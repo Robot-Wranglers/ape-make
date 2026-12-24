@@ -1,0 +1,22 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/dataflow-bash.amk: a shell command's output as a value, counted by a lua stage.
+
+$(amk.mode dataflow)
+$(amk.include bash)
+
+@bash.target
+define engines
+  amk --list-engines | jq -r '.engines[].name'
+endef
+
+@lua.target
+define count
+  local n = 0
+  for _ in ([[>>engines<<]]):gmatch("[^\n]+") do n = n + 1 end
+  print(n .. " engines total")
+endef
+
+__main__:
+	case "$(amk.goal count)" in [1-9]*" engines total") ;; *) exit 1 ;; esac
+	echo "$(amk.goal count)"

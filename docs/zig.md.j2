@@ -1,0 +1,10 @@
+---
+kind: engine
+name: Zig
+---
+<!-- header # zig "Zig" | ^ overview.md#engines -->
+<!-- /header -->
+
+A [stacked engine](FFI.md#stacked-engines) on the [wasm guest](wasm.md), with zig from alpine's package as the compiler.  `load zig` registers it; a define under `@zig.import`, or a `.zig` file given to `load`, is built as a freestanding module, and every exported function is a make function.  Compile in docker, run in-process, [cached](wasm.md#cache) by content.
+
+{{ embed("demos/wasm-zig.amk") }}

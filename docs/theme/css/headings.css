@@ -1,0 +1,42 @@
+/* section headings hang a step left of the text, with their rules, so the left margin shows the page's structure */
+.rst-content {
+  --hang-h1: 1.4rem;
+  --hang-h2: 1rem;
+  --hang-h3: 0.6rem;
+  --hang-h4: 0.3rem;
+}
+
+.rst-content h1 {
+  margin-left: calc(-1 * var(--hang-h1));
+}
+
+.rst-content h2 {
+  margin-left: calc(-1 * var(--hang-h2));
+}
+
+.rst-content h3 {
+  margin-left: calc(-1 * var(--hang-h3));
+}
+
+.rst-content h4 {
+  margin-left: calc(-1 * var(--hang-h4));
+}
+
+.rst-content h2 + hr:not(.section-rule):not([style]) {
+  margin-left: calc(-1 * var(--hang-h2));
+  width: calc(100% + var(--hang-h2));
+}
+
+.rst-content h3 + hr:not(.section-rule):not([style]) {
+  margin-left: calc(-1 * var(--hang-h3));
+  width: calc(100% + var(--hang-h3));
+}
+
+@media (max-width: 768px) {
+  .rst-content {
+    --hang-h1: 0rem;
+    --hang-h2: 0rem;
+    --hang-h3: 0rem;
+    --hang-h4: 0rem;
+  }
+}

@@ -1,0 +1,28 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/fsm-door.amk: a door machine whose entry actions are targets that send it the next event.
+
+load dsys/fsm
+
+@fsm
+define door
+  {
+    "id": "door",
+    "initial": "closed",
+    "states": {
+      "closed": { "entry": "knock", "on": { "open": "opened" } },
+      "opened": { "entry": "greet", "on": { "leave": "gone" } },
+      "gone":   { "type": "final" }
+    }
+  }
+endef
+
+knock:
+	@echo knock knock
+	$(door.send open)
+
+greet:
+	@echo opened by $(door.event)
+	$(door.send leave)
+
+__main__: door.__main__

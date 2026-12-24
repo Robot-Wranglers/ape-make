@@ -1,0 +1,8 @@
+{#- A page's headings for the sidebar: a leading title heading is the page's own row, so its children come first, then every heading after it; a page with no title lists all its headings. #}
+{%- set items = nav_item.toc.items %}
+{%- if items[0].level == 1 %}
+    {%- set toc_item = {"children": items[0].children + items[1:]} %}
+{%- else %}
+    {%- set toc_item = {"children": items} %}
+{%- endif %}
+{%- include 'toc.html' %}

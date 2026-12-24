@@ -1,0 +1,16 @@
+<!-- header # modules "Modules" | ^ overview.md#libraries -->
+<!-- /header -->
+
+Modules ship in the payload and load with `load`.
+
+```Makefile
+load dsys/fsm
+```
+
+The modules in the payload:
+
+| Module | Summary |
+| --- | --- |
+{% for m in catalogue("mod") -%}
+| [{{ m.name }}]({{ m.page }}) | {{ m.summary }} |
+{% endfor %}

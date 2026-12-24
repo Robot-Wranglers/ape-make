@@ -1,0 +1,19 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/dataflow-dollar.amk: the same shell line as a bash body and as a recipe, where only the recipe needs make's escaping.
+
+$(amk.include bash)
+
+@bash.target
+define body
+  n=2; echo "body: $n $(echo sub)"
+endef
+
+recipe:
+	n=2; echo "recipe: $$n $$(echo sub)"
+
+__main__:
+	test "$(amk.goal body)" = "body: 2 sub"
+	test "$(amk.goal recipe)" = "recipe: 2 sub"
+	echo "$(amk.goal body)"
+	echo "$(amk.goal recipe)"

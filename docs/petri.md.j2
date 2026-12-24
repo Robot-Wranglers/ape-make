@@ -1,6 +1,11 @@
+---
+kind: mod
+name: dsys/petri
+summary: Petri nets embedded as data
+---
 {% set topic = "Petri nets" %}
 {% set root = ".." %}
-<!-- header # petri "`mod :: dsys/petri`" |Concepts #concepts | Syntax #syntax | Runtime #amk-block | Endings #endings | Strategy #strategy | API #api | Reduction #reduction | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
+<!-- header # petri "dsys/petri" |Concepts #concepts | Syntax #syntax | Runtime #amk-block | Endings #endings | Strategy #strategy | API #api | Reduction #reduction | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -36,13 +41,15 @@ Lowering or lifting other abstractions to/from petri nets as a compilation proje
 <br/>
 Net firing, one transition at a time.  <br>Transition fires when the input place holds enough tokens; firing moves them to outputs. <br/>
 <br/>
-<img width=366 src="img/petri-net-card.gif" alt="A Petri net firing: tokens move from input places through transitions to output places"><br>
+<a href="img/petri-net-card.gif"><img width=366 src="img/petri-net-card.gif" alt="A Petri net firing: tokens move from input places through transitions to output places"></a><br>
 <sub><a href="https://commons.wikimedia.org/wiki/File:Animated_Petri_net_commons.gif">(mediawiki commons)</a></sub>
 </p>
 
 <a id="concepts"></a>
 
 ## Concepts
+
+The parts of a net, and what each is in amk:
 
 | Term | Meaning |
 | --- | --- |
@@ -77,6 +84,8 @@ define net
   }
 endef
 ```
+
+The forms that declare a net:
 
 | Form | Declares |
 | --- | --- |
@@ -113,7 +122,7 @@ its directory, `./`, since a bare name is looked up as a library.
 
 <a id="amk-block"></a>
 
-## The amk Block
+## amk Block
 
 The three top-level keys are the net as any Petri tool reads it: its structure and its
 initial marking. The `amk` key is everything amk adds to run it as a program: what each
@@ -232,6 +241,8 @@ time an open net's wait, as [endings](#endings) describes.
 
 ## API
 
+The calls on a declared net:
+
 | Call | Does | Answers |
 | --- | --- | --- |
 | `<net>.__main__` | Fires the net until no transition is enabled and none is in flight; then it ends at the final marking, fails if a final marking is declared and missed, or, with open places, waits for the environment | A target |
@@ -301,6 +312,8 @@ routes the form's extension to it.
 
 ## Errors
 
+Each mistake in a net, and its message:
+
 | Condition | Message |
 | --- | --- |
 | A transition listed twice | `n: transition t is declared twice` |
@@ -314,6 +327,8 @@ routes the form's extension to it.
 <a id="demos"></a>
 
 ## Demos
+
+Runnable nets under `demos/`:
 
 | Demo | Shows |
 | --- | --- |
@@ -344,6 +359,4 @@ The nets that `@workflow.dag` and `@kahn` compile are of the same form. A net is
 what a schema cannot say, as [errors](#errors) lists: an arc that does not join a place and a
 transition, or a transition with no input place.
 
-```json
-{{ open("payload/lib/dsys/schema/petri.json").read().rstrip() }}
-```
+{{ embed("payload/lib/dsys/schema/petri.json") }}

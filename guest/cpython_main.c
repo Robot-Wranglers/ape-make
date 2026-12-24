@@ -383,7 +383,16 @@ cpython_run_main (int argc, char **argv)
   PyDict_SetItemString (globals, "__name__", PyUnicode_FromString ("__main__"));
   PyDict_SetItemString (globals, "__builtins__", PyEval_GetBuiltins ());
   PyDict_SetItemString (globals, "amk", cpython_amk ());
-  rc = cpython_run_chunk (argv[1], globals);
+  rc = 0;
+  if (amk_init_text != NULL)
+    {
+      int out = amk_init_begin ();
+      rc = cpython_run_chunk (amk_init_text, globals);
+      cpython_flush ();
+      amk_init_end (out);
+    }
+  if (rc == 0)
+    rc = cpython_run_chunk (argv[1], globals);
   Py_DECREF (globals);
   cpython_flush ();
   return rc;

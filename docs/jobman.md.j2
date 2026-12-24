@@ -1,5 +1,10 @@
+---
+kind: mod
+name: dsys/jobman
+summary: Job control over a pool that bounds how many jobs run at once
+---
 {% set root = ".." %}
-<!-- header # jobman "`mod :: dsys/jobman`" |Concepts #concepts | Syntax #syntax | API #api | Errors #errors | Demos #demos | Refs #references -->
+<!-- header # jobman "dsys/jobman" |Concepts #concepts | Syntax #syntax | API #api | Errors #errors | Demos #demos | Refs #references -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -11,19 +16,7 @@ the jobman library gives each guest `amk.jobman`, which wraps the job functions,
 handle that spawns under the [pool's](pool.md) bound. A jobman is a host plex: it owns the
 jobs it spawned, waits only on them, and can race them or end them all.
 
-```Makefile
-load dsys/jobman
-
-@jobman
-define ci
-  { "size": 2, "fail_fast": true }
-endef
-
-@lua.target
-define __main__
-  for _, r in ipairs(amk.jobman.ci.map({ {'lint'}, {'test'}, {'build'} })) do print(r.status) end
-endef
-```
+{{ embed("demos/jobman-ci.amk") }}
 
 The jobman runs the goals `lint`, `test` and `build`, two at a time, as jobs; your targets do the work.
 
@@ -35,6 +28,8 @@ Where jobs sit among the other concurrency flavors is in
 <a id="concepts"></a>
 
 ## Concepts
+
+The terms this page uses:
 
 | Term | Meaning |
 | --- | --- |
@@ -74,6 +69,8 @@ define run
 endef
 ```
 
+The two ways to declare a pool of jobs:
+
 | Form | Declares |
 | --- | --- |
 | `@jobman` above `define name { "size": .., "labels": [..], "strategy": .., "fail_fast": .. } endef` | A pool of jobs of the define's name, from json over the defaults |
@@ -99,6 +96,8 @@ refusal; `spawn` called bare spawns goals.
 
 ### make
 
+The job calls from a makefile:
+
 | Call | Pool | Answers |
 | --- | --- | --- |
 | `$(amk.spawn one two)` | none | The pid, as text |
@@ -116,6 +115,8 @@ see [`dsys/job`](job.md#api).
 <a id="job-catalog-lua"></a>
 
 ### lua
+
+The job calls from lua:
 
 | Call | Pool | Answers |
 | --- | --- | --- |
@@ -139,6 +140,8 @@ see [`dsys/job`](job.md#api).
 
 ### micropy
 
+The job calls from micropy:
+
 | Call | Pool | Answers |
 | --- | --- | --- |
 | `m = amk.jobman` | | The module |
@@ -160,6 +163,8 @@ see [`dsys/job`](job.md#api).
 <a id="job-catalog-js"></a>
 
 ### js
+
+The job calls from js:
 
 | Call | Pool | Answers |
 | --- | --- | --- |
@@ -185,6 +190,8 @@ see [`dsys/job`](job.md#api).
 
 ### s7
 
+The job calls from s7:
+
 | Call | Pool | Answers |
 | --- | --- | --- |
 | `(amk-jobman-spawn-kind 'goal "one")`, `(amk-jobman-spawn-kind 'call "fn" "arg")`, `(amk-jobman-spawn '("one" "two") :foreground #t :stdout "log")` for goals | none | The pid, an integer |
@@ -209,6 +216,8 @@ it still had running. A guest may also call the job functions bare, `amk.kill(pi
 
 ## Errors
 
+Each condition jobman refuses, and the message it gives:
+
 | Condition | Message |
 | --- | --- |
 | A body that fails [the jobman schema]({{ root }}/payload/lib/dsys/schema/jobman.json) under `@jobman` | `odd: does not meet schema/jobman.json: Additional property 'colour' not allowed` |
@@ -228,8 +237,11 @@ through `amk.call`.
 
 ## Demos
 
+The demos that use jobman:
+
 | Demo | Shows |
 | --- | --- |
+| [`jobman-ci.amk`]({{ root }}/demos/jobman-ci.amk) | Three goals mapped as jobs, two at a time, under a `fail_fast` jobman; embedded under [overview](#overview) |
 | [`pool-basic.amk`]({{ root }}/demos/pool-basic.amk) | Three jobs spawned through `amk.jobman.__jobs__` from lua, serialized by a pool of one |
 | [`pool-locking.amk`]({{ root }}/demos/pool-locking.amk) | Jobs through the same handle, contending on a mutex and a horcrux |
 | [`supervise-1.amk`]({{ root }}/demos/supervise-1.amk) | A supervisor written by hand in js: goals spawned, awaited, stopped and resumed through the `__jobs__` jobman |

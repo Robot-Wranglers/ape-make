@@ -628,7 +628,15 @@ trilog_run_main (int argc, char **argv)
   t = trilog_state_open ();
   if (t == NULL)
     return 1;
-  rc = trilog_run_text (t, "'$amk_chunk'('" TRILOG_CHUNK "', true)", argv[1]);
+  rc = 0;
+  if (amk_init_text != NULL)
+    {
+      int out = amk_init_begin ();
+      rc = trilog_run_text (t, "'$amk_chunk'('" TRILOG_CHUNK "', true)", amk_init_text);
+      amk_init_end (out);
+    }
+  if (rc == 0)
+    rc = trilog_run_text (t, "'$amk_chunk'('" TRILOG_CHUNK "', true)", argv[1]);
   trilog_free (t);
   return rc;
 }

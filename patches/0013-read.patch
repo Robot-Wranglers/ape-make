@@ -26,8 +26,8 @@ A load line keeps a leading ./ on its names, since amk's load reads it as the wo
      free (value);
    }
 
-+  /* The payload's prelude, read like an entry of the list above, then taken back out of the list so the first word still names the entry makefile.  */
-+  if (!getenv ("AMK_NO_PRELUDE"))
++  /* The dialect's prelude, read like an entry of the list above, then taken back out of the list so the first word still names the entry makefile.  */
++  if (amk_dialect ())
 +    {
 +      eval_makefile (strcache_add (AMK_PRELUDE_MK), RM_NO_DEFAULT_GOAL|RM_INCLUDED|RM_DONTCARE);
 +      define_variable_cname ("MAKEFILE_LIST", "", o_file, 0);

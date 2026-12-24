@@ -1,0 +1,17 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/dataflow-maybe.amk: goals that may fail, read without stopping make.
+
+lint:
+	echo clean
+
+test:
+	false
+
+report:
+	echo "lint: $(amk.goal.maybe lint) ($(amk.goal.maybe.status))"
+	echo "tests: $(amk.goal.maybe test) ($(amk.goal.maybe.status))"
+
+__main__:
+	test "$$(${amk} report 2>/dev/null)" = "$$(printf 'lint: clean (success)\ntests:  (failed)')"
+	${amk} report 2>/dev/null

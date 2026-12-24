@@ -3,7 +3,7 @@ after --parse untouched; mkparse reads the first word as the file.
 
 Pinned: mkparse's file rules (named, `-` for stdin, `./Makefile` by default, missing), mkparse
 as the default and its views, the shallow scan that reads the source without make, pass-through order and quoting, parser lookup by path and
-AMK_PATH, a non-makefile parser exec'd directly, and the refusals.
+AMK_PATH ahead of the binary's own mkparse, which a strip keeps, a non-makefile parser exec'd directly, and the refusals.
 """
 
 import json
@@ -195,6 +195,34 @@ def test_a_parser_name_is_found_under_amk_path(amk, tmp_path):
   lib.mkdir(parents=True)
   (lib / "echo.mk").write_text(echo_parser)
   r = parse(amk, tmp_path, "--parser", "echo", "--parse", str(f), "x", env={"AMK_PATH": str(tmp_path / "lib")})
+  assert r.returncode == 0, r.stderr
+  assert echoed(r) == [str(f), "x"], r.stdout
+
+
+def test_mkparse_is_the_binarys_own(amk, tmp_path):
+  listed = sh(amk, ["--bundle-ls"]).stdout.split()
+  assert "/zip/usr/share/amk-builtins/mkparse.mk" in listed, listed
+  assert "/zip/lib/amk/mkparse.mk" not in listed and "/zip/usr/share/amk/mkparse.mk" not in listed, listed
+  r = sh(amk, ["--bundle-rm", "/zip/usr/share/amk-builtins/mkparse.mk", "--out", str(tmp_path / "u.amk")])
+  assert r.returncode == 2 and "belongs to the program itself" in r.stderr, r.stderr
+
+
+def test_a_stripped_binary_still_parses(amk, tmp_path):
+  bare = tmp_path / "bare.amk"
+  r = sh(amk, ["--bundle-strip", "--out", str(bare)])
+  assert r.returncode == 0, r.stderr
+  f = write(tmp_path)
+  r = parse(bare, tmp_path, "--parse", str(f))
+  assert r.returncode == 0, r.stderr
+  assert {"build", "dep"} <= names(r), r.stdout
+
+
+def test_a_library_root_parser_comes_before_the_binarys_own(amk, tmp_path):
+  f = write(tmp_path)
+  lib = tmp_path / "lib" / "amk"
+  lib.mkdir(parents=True)
+  (lib / "mkparse.mk").write_text(echo_parser)
+  r = parse(amk, tmp_path, "--parse", str(f), "x", env={"AMK_PATH": str(tmp_path / "lib")})
   assert r.returncode == 0, r.stderr
   assert echoed(r) == [str(f), "x"], r.stdout
 

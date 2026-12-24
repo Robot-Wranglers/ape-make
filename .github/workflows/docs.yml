@@ -1,0 +1,37 @@
+# A push to main that touches the docs, or a manual run, publishes the mkdocs site to gh-pages; a pull request only builds it.
+name: Docs
+on:
+  workflow_dispatch: {}
+  pull_request:
+    paths: [ 'docs/**', 'demos/**', 'payload/lib/**/schema/**', '.github/workflows/docs.yml' ]
+  push:
+    branches: [ "main" ]
+    paths: [ 'docs/**', 'demos/**', 'payload/lib/**/schema/**', '.github/workflows/docs.yml' ]
+permissions:
+  contents: write
+concurrency:
+  group: docs
+  cancel-in-progress: false
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v7
+
+      - run: uv run --quiet --script docs/tools/render.py --check .
+
+      - run: uv run --quiet --script docs/tools/render.py . docs/.stage
+
+      - run: cd docs && uv run --quiet --with mkdocs==1.6.1 --with pymdown-extensions==10.16 mkdocs build --clean --strict
+
+      - name: Publish to gh-pages
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          cd docs && uv run --quiet --with mkdocs==1.6.1 --with pymdown-extensions==10.16 mkdocs gh-deploy --no-history

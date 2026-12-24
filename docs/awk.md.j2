@@ -1,0 +1,22 @@
+---
+kind: engine
+name: Awk (gawk)
+---
+<!-- header # awk "Awk" | ^ overview.md#engines -->
+<!-- /header -->
+
+<a id="gawk"></a>
+
+Another simple inline, enjoy floats
+
+```Makefile
+percent := $(awk BEGIN { print 100 * 3 / 8 })
+```
+
+An example with an argv
+
+```Makefile
+longest := $(awk.argv -v RS=[[:space:]]+, \
+  length > n { n = length; w = $$0 } END { print w }, \
+  make awk portable jq)
+```

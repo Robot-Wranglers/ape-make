@@ -1,0 +1,67 @@
+<!-- header # cli "Command Line" | ^ overview.md#introducing | General #general | Zygote #zygote | Bundling #bundling | Configuration config.md#environment -->
+<!-- /header -->
+
+<a id="environment-and-cli"></a>
+
+Several new flags are added by `amk` to defaults for `make`, each read ahead of other option decoding.  Other pages have the details; see also `amk --help`.  The environment variables `amk` reads are on the [configuration page](config.md#environment).
+
+<a id="general"></a>
+
+## General
+
+<table>
+<thead>
+<tr><th>Flag</th><th>Takes</th><th>Does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>--&lt;engine&gt;</code></td><td>The engine's arguments</td><td>Runs that engine with the rest of the line: <code>--awk</code>, <code>--jq</code>, <code>--lua</code>, <code>--s7</code>, <code>--micropy</code>, <code>--js</code>, <code>--wasm</code>, <code>--sqlite</code></td></tr>
+<tr><td><code>--list-engines</code></td><td></td><td>Prints every engine as JSON: its names, language, guest and version, interface, and the capabilities it supports</td></tr>
+<tr><td><code>--preprocessor [FILE]</code></td><td>A makefile, or stdin</td><td>Prints the makefile with its <a href="engines.md#extended-grammar">decorators</a> rewritten and does nothing else, exiting 76 on a refused decorator line; <code>AMK_DIALECT=0</code> skips that rewrite inside amk</td></tr>
+<tr><td><code>--profile</code><br><code>--profile=FILE</code></td><td>An optional output file</td><td>Sets <code>AMK_PROFILE</code> to FILE, or to stderr without one, from anywhere on the line</td></tr>
+</tbody>
+</table>
+
+<a id="zygote"></a>
+
+## Zygote
+
+Flags that start, reach, or wrap a [zygote](zygote.md).
+
+<table>
+<thead>
+<tr><th>Flag</th><th>Takes</th><th>Does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>--serve SOCK</code></td><td>A socket path, then make's arguments</td><td>Parses once and answers requests on the socket as the <a href="zygote.md">zygote</a></td></tr>
+<tr><td><code>--client SOCK</code></td><td>A socket path, then the request, optionally <code>-- &lt;cold command&gt;</code></td><td>Runs the request against a zygote, or the cold command when refused</td></tr>
+<tr><td><code>--resident</code></td><td>make's arguments</td><td>One command served by a zygote it starts and reaps itself</td></tr>
+</tbody>
+</table>
+
+<a id="bundling"></a>
+
+## Bundling
+
+Flags that read, write, or unpack the payload; see [bundling](bundling.md).
+
+<table>
+<thead>
+<tr><th>Flag</th><th>Takes</th><th>Does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>--ape-unpack NAME</code><br><code>-x NAME</code><br><code>--ape-unpack=NAME [DEST]</code></td><td>A payload member, an optional destination</td><td>Copies the member out and prints its <a href="bundling.md">path</a></td></tr>
+<tr><td><code>--force</code></td><td></td><td>With <code>--ape-unpack</code>, overwrites a destination that exists</td></tr>
+<tr><td><code>--ape-list</code></td><td></td><td>Prints every payload member, one per line, sorted, as <code>--ape-unpack</code> names them</td></tr>
+<tr><td><code>--bundle FILES... --out DEST</code></td><td>Makefiles and directories, the output path</td><td>Writes a copy of amk whose default entry is that <a href="bundling.md#payload-operations">program</a></td></tr>
+<tr><td><code>--bundle-main FILE FILES... --out DEST</code></td><td>An entry file, more files and directories, the output path</td><td>Writes a copy of amk whose <a href="bundling.md#entry-script">entry</a> is that file, run by the engine that claims its extension</td></tr>
+<tr><td><code>--bundle-init FILE FILES... --out DEST</code></td><td>An init file, more files and directories, the output path</td><td>Writes a copy of amk whose <a href="bundling.md#engine-init">init</a> for the engine that claims its extension is that file</td></tr>
+<tr><td><code>--bundle-ls</code></td><td></td><td>Prints every payload member by its path under <code>/zip</code>, one per line</td></tr>
+<tr><td><code>--bundle-cp SRC... DEST</code></td><td>Files and directories, with the payload's side written under <code>/zip</code></td><td><a href="bundling.md#copy">Copies</a> into the payload or out of it</td></tr>
+<tr><td><code>--bundle-rm NAMES...</code></td><td>Payload members and directories</td><td><a href="bundling.md#remove">Removes</a> those members; a directory takes everything under it</td></tr>
+<tr><td><code>--out DEST</code><br><code>--in-place</code></td><td>The output path, or nothing</td><td>Where a flag that changes the payload <a href="bundling.md#verbs">writes</a>: a new copy, or the binary itself; one of the two is required</td></tr>
+<tr><td><code>--bundle-strip [PARTS] --out DEST</code></td><td>Optional parts joined by commas, <code>modules</code> by default, then the output path</td><td>Writes a copy of amk with those parts <a href="bundling.md#strip">stripped</a>: <code>modules</code>, <code>tools</code>, <code>dialect</code>, or <code>all</code> of them</td></tr>
+<tr><td><code>--bundle-strip-all --out DEST</code></td><td>The output path</td><td>The same as <code>--bundle-strip all</code></td></tr>
+</tbody>
+</table>
+
+See also: [bootstrapping](bundling.md#bootstrapping), [bundling variables](config.md#bundling).

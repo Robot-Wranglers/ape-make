@@ -1,0 +1,23 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/sqlite-edges.amk: a schema as a workspace, a recursive walk over it, and a bound value.
+
+@sqlite.import
+define edges
+  CREATE TABLE e(a INTEGER, b INTEGER);
+  INSERT INTO e VALUES(1,2),(2,3),(3,1);
+endef
+
+# a recursive walk of the cycle
+seen := $(edges.get WITH RECURSIVE r(x) AS \
+  (SELECT 1 UNION SELECT b FROM e, r WHERE a = x) \
+  SELECT json_group_array(x) AS seen FROM r)
+
+# a bound value never becomes SQL text
+$(edges.update --arg a 3 INSERT INTO e VALUES(:a, 4))
+n := $(edges.get --arg a 3 SELECT count(*) AS n FROM e WHERE a = :a)
+
+__main__:
+	test '$(seen)' = '{"seen":[1,2,3]}'
+	test '$(n)' = '{"n":2}'
+	echo 'seen $(seen), n $(n)'

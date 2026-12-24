@@ -1,0 +1,74 @@
+<!-- header # runtime-concepts "Runtime Concepts" | ^ runtime.md | Pools #pools | Modes #modes | Refs #references -->
+<!-- /header -->
+
+The primitives every [flavor](runtime.md#flavors) of the runtime shares: the pools that
+bound them, and the mode a whole run is in.
+
+<a id="pools"></a>
+
+## Pools
+
+Pools is a basic coordination primitive in `amk`.  They are a counting semaphore[^semaphore] initialized with a *(name, max_size)*, plus operators for *increment, decrement*.
+
+Pools generalize the classic jobserver for `make`<sup><a href="runtime.md#ref-jobserver">1</a></sup>, which is *already* an approach for handling bounded-concurrency with a token-pool, but which is also effectively singleton.
+
+You can have as many pools as you want.  Think of them more like building material than *solutions*, but they are concurrency-safe, and robust enough to use from the `amk` host, or from a guest runtime, or from a [forked zygote](zygote.md#fork-and-the-fresh-copy), etc.
+
+Pools can be used to be build other coordination primitives, like a [mutex](dsys.md#locks) or [horcrux](dsys.md#locks), but the usual thing is to attach them to a resource-manager.  Most [runtime flavors](runtime.md#flavors) can express some concept of "budget" or boundedness.. see [process pools](concurrency.md#job-pools) or [actor pools](actor.md#actor-pools) for more details.
+
+See [the pool module documentation](pool.md) for more details.
+
+<a id="bounded-concurrency"></a>
+
+### Bounded Concurrency
+
+Four flavors take a pool token by default, so the pool's size caps how much of that flavor runs at once.
+
+| # | Flavor | Pool | Size |
+| --- | --- | --- | --- |
+| B1 | [Task graph](dataflow.md) | `goals`, one token per running recipe | `-j` |
+| B2 | [Multiprocessing](concurrency.md#job-pools) | `__jobs__`, one token per live job, opened by `load dsys/jobman` | `AMK_MAX_JOBS`, see [jobman](jobman.md) |
+| B3 | [Actor model](actor.md#actor-pools) | The charter's `pool`, `actors` by default, one token per live leaf member | `AMK_MAX_ACTORS`, else `actor.max_actors` |
+| B4 | [Automata & DEDS](concurrency.md#automata) | A net's steps run as jobs under `__jobs__`; a [workflow](workflow.md) task's `pool` bounds that task alone | As B2, then the named pool |
+
+Other flavors bound nothing unless a caller takes tokens itself. [dsys](dsys.md#pool-users) lists where each flavor takes its tokens.
+
+<a id="modes"></a>
+
+## Modes
+
+The runtime is always in one mode, and `default` holds unless another is set. A mode
+changes runtime and storage, never parsing, so a makefile means the same thing under any
+mode.
+
+| Mode | Behaves as |
+| --- | --- |
+| `default` | Classic make: a failed target keeps what it wrote, unless the makefile sets `.DELETE_ON_ERROR` |
+| `dataflow` | Kept values, early cutoff and body freshness, see [dataflow mode](dataflow.md#dataflow-mode) |
+
+<a id="setting-a-mode"></a>
+
+### Setting a Mode
+
+| Setter | Form |
+| --- | --- |
+| makefile     | `$(amk.mode dataflow)`, before any file target is defined |
+| command line | `amk.mode=dataflow` |
+| environment  | `AMK_MODE=dataflow` |
+
+The command line wins over the makefile, and the makefile over the environment. A mode
+covers the whole make process, whoever sets it and in whichever included file. Setting one
+after a file target is defined is fatal, naming that target, so a mode always precedes the
+rules it governs; a build that wants a mode for one part runs that part as its own
+sub-make. `$(amk.mode)` with no argument answers the active mode's name, and an unknown
+name is fatal and lists the modes.
+
+<a id="references"></a>
+
+## References
+
+- [Runtime](runtime.md), the flavors these primitives serve.
+- [Pool](pool.md), the module behind pools.
+- [Dataflow](dataflow.md), the mode besides `default`.
+
+[^semaphore]: Edsger W. Dijkstra, "Cooperating Sequential Processes", EWD123, 1965, where the semaphore is introduced, [transcription](https://www.cs.utexas.edu/~EWD/transcriptions/EWD01xx/EWD123.html).

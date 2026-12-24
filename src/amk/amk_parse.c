@@ -4,30 +4,36 @@
 
 #include "amk.h"
 
-/* A name with a slash is a path; any other is amk/<name>.mk under the first library root that has it.  */
+/* A name with a slash is a path; any other is amk/<name>.mk under the first library root that has it, else the binary's own among its builtins.  */
 static char *
 parse_resolve (const char *name)
 {
   const char **roots;
   size_t n, i;
   struct stat st;
+  char *p;
   if (strchr (name, '/'))
     return xstrdup (name);
   roots = amk_load_roots (&n);
   for (i = 0; i < n; ++i)
     {
-      char *p = xmalloc (strlen (roots[i]) + strlen (name) + 9);
+      p = xmalloc (strlen (roots[i]) + strlen (name) + 9);
       sprintf (p, "%s/amk/%s.mk", roots[i], name);
       if (stat (p, &st) == 0)
         return p;
       free (p);
     }
+  p = xmalloc (strlen (name) + 32);
+  sprintf (p, "/zip/usr/share/amk-builtins/%s.mk", name);
+  if (stat (p, &st) == 0)
+    return p;
+  free (p);
   fprintf (stderr, "amk: --parser: no parser %s\n", name);
   exit (MAKE_FAILURE);
 }
 
 void
-amk_parse_main (int *argcp, char ***argvp)
+amk_phase_cli_dispatch (int *argcp, char ***argvp)
 {
   int argc = *argcp, i = 1, j;
   char **argv = *argvp, **av, *parser, var[48];

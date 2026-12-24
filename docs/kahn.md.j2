@@ -1,6 +1,11 @@
+---
+kind: mod
+name: dsys/kahn
+summary: Kahn process networks declared as data, compiled to a Petri net
+---
 {% set topic = "Kahn networks" %}
 {% set root = ".." %}
-<!-- header # kahn "`mod :: dsys/kahn`" |Syntax #syntax | Reduction #reduction | API #api | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
+<!-- header # kahn "dsys/kahn" |Syntax #syntax | Reduction #reduction | API #api | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -34,6 +39,8 @@ One reader and one writer per channel keep the result fixed, whatever order the 
 
 ## Syntax
 
+The forms that declare a network:
+
 | Form | Declares |
 | --- | --- |
 | `@kahn` above a define | A network of the define's name, compiled to a net of the same name, `<name>.__main__` its target |
@@ -59,11 +66,15 @@ endef
 The `/<engine>` is the first positional, so `@fb.proc (lua next > next numbers)` is the same
 process; see [decorator arguments](grammar.md#decorator-arguments).
 
+A network's keys:
+
 | Key | Value |
 | --- | --- |
 | `channels` | Each channel's name and its initial tokens, a list of labels |
 | `processes` | Each process's name, `[a-z0-9_-]+`, and its keys below |
 | `final` | Optional; the final marking, as for a [net](petri.md#endings) |
+
+Each process takes these keys:
 
 | Process key | Value |
 | --- | --- |
@@ -92,6 +103,8 @@ Without `final`, a network that loops ends holding tokens and waits as an open n
 <a id="api"></a>
 
 ## API
+
+The calls on a declared network:
 
 | Call | Does | Answers |
 | --- | --- | --- |
@@ -137,6 +150,8 @@ line is refused for:
 
 ## Demos
 
+Runnable networks under `demos/`:
+
 | Demo | Shows |
 | --- | --- |
 | [`kahn-parity.amk`]({{ root }}/demos/kahn-parity.amk) | A step writing by its value |
@@ -164,6 +179,4 @@ and every `@kahn` body is checked against it before it compiles. A network is al
 what a schema cannot say, as [errors](#errors) lists: a process naming no channel, or a channel
 with more than one reader or writer.
 
-```json
-{{ open("payload/lib/dsys/schema/kahn.json").read().rstrip() }}
-```
+{{ embed("payload/lib/dsys/schema/kahn.json") }}

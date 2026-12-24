@@ -12,8 +12,45 @@
 
 #ifdef __COSMOPOLITAN__
 #include <cosmo.h>
+#include <dirent.h>
 
 #define AMK_ENTRY "/zip/__main__."
+
+/* The payload's mains, two at most: the makefile's, and each entry that is not empty, since an empty one does not want to boot.  */
+static int
+amk_payload_mains (char found[2][64])
+{
+  DIR *d = opendir ("/zip");
+  struct dirent *de;
+  struct stat st;
+  int n = 0;
+
+  if (d == NULL)
+    return 0;
+  while (n < 2 && (de = readdir (d)) != NULL)
+    {
+      if (strncmp (de->d_name, "__main__.", 9) != 0 || de->d_name[9] == '\0')
+        continue;
+      snprintf (found[n], 64, "/zip/%s", de->d_name);
+      if (stat (found[n], &st) == 0 && S_ISREG (st.st_mode)
+          && (st.st_size > 0 || strcmp (de->d_name + 9, "mk") == 0))
+        ++n;
+    }
+  closedir (d);
+  return n;
+}
+
+/* A payload holds one main, so a run that would take one refuses a payload holding two rather than pick.  */
+static void
+amk_payload_one_main (void)
+{
+  char found[2][64];
+  if (amk_payload_mains (found) < 2)
+    return;
+  fprintf (stderr, "amk: the payload holds two mains, %s and %s, and runs only one; --bundle-rm removes the other\n",
+           found[0], found[1]);
+  exit (MAKE_FAILURE);
+}
 
 /* The engine and path of the payload's entry: the first member named for an extension that a row claims and can run as a file; an empty member is a payload that does not want to boot.  */
 static const struct amk_engine *
@@ -24,7 +61,7 @@ amk_payload_entry (char *path, size_t size)
   for (e = amk_engines; e->name; ++e)
     {
       const char *p = e->name;
-      if (e->cli->argv && !e->cli->file)
+      if (!e->cli->entry)
         continue;
       while (p != NULL && *p)
         {
@@ -39,7 +76,7 @@ amk_payload_entry (char *path, size_t size)
 }
 
 void
-amk_payload_boot (int argc, char **argv)
+amk_phase_main_entry (int argc, char **argv)
 {
   static char path[64];
   const struct amk_engine *e;
@@ -52,10 +89,12 @@ amk_payload_boot (int argc, char **argv)
   e = amk_payload_entry (path, sizeof path);
   if (e == NULL)
     return;
+  amk_payload_one_main ();
   /* A row that runs a file by exec reads it through a payload tool, which a bare PATH does not have.  */
   if (e->cli->file && getenv ("AMK_NO_PATH"))
     amk_warn ("AMK_NO_PATH is set, and the entry needs the payload's %s to read %s",
               e->name, path);
+  amk_init_run (e);
 
   /* The entry is the program and the caller's arguments follow it; a row that takes its program as text gets the member's text.  */
   av = xmalloc ((argc + 2) * sizeof *av);
@@ -74,7 +113,7 @@ amk_payload_boot (int argc, char **argv)
 }
 #else
 void
-amk_payload_boot (int argc UNUSED, char **argv UNUSED)
+amk_phase_main_entry (int argc UNUSED, char **argv UNUSED)
 {
 }
 #endif
@@ -91,7 +130,7 @@ amk_unpack_fail (const char *what, const char *path)
   return MAKE_FAILURE;
 }
 
-int
+static int
 amk_ape_unpack (const char *name, const char *dest, int force)
 {
   char *src, *tmp, *p;
@@ -255,25 +294,10 @@ amk_payload_list (const char *verb, size_t skip)
 }
 
 /* The members as --ape-unpack names them, relative to the payload's root.  */
-int
+static int
 amk_ape_list (void)
 {
   return amk_payload_list ("--ape-list", 5);
-}
-#else
-int
-amk_ape_unpack (const char *name UNUSED, const char *dest UNUSED,
-                int force UNUSED)
-{
-  fprintf (stderr, "amk: --ape-unpack: this build carries no payload\n");
-  return MAKE_FAILURE;
-}
-
-int
-amk_ape_list (void)
-{
-  fprintf (stderr, "amk: --ape-list: this build carries no payload\n");
-  return MAKE_FAILURE;
 }
 #endif
 
@@ -313,11 +337,12 @@ amk_payload_link (const char *dir, const char *name, size_t nl)
   free (dest);
 }
 
-/* Every name and alias of an engine whose command line is the tool's own.  */
+/* amk itself, for a program's launcher beside it to run, then every name and alias of an engine whose command line is the tool's own.  */
 static void
 amk_payload_links (const char *dir)
 {
   const struct amk_engine *e;
+  amk_payload_link (dir, "amk", 3);
   for (e = amk_engines; e->name; ++e)
     {
       const char *p = e->aliases;
@@ -339,7 +364,7 @@ static void
 amk_payload_tools (void)
 {
   const char *base, *sub, *path;
-  char *dir, *name, *dest, *next;
+  char *dir, *name, *dest, *next, *dflt = NULL;
   struct stat self;
   struct dirent *e;
   DIR *d;
@@ -408,10 +433,31 @@ amk_payload_tools (void)
   closedir (d);
   amk_payload_links (dir);
 
-  next = xmalloc (n + (path ? strlen (path) : 0) + 2);
-  sprintf (next, "%s%s%s", dir, path && *path ? ":" : "", path ? path : "");
+  /* The ask channel's shell side is the binary's own, kept among its builtins, and joins the tools so a recipe sources it by name.  */
+  if (stat ("/zip/usr/share/amk-builtins/amk.sh", &self) == 0)
+    {
+      dest = xmalloc (n + sizeof "/amk.sh");
+      sprintf (dest, "%s/amk.sh", dir);
+      if (amk_ape_unpack ("usr/share/amk-builtins/amk.sh", dest, 0) != MAKE_SUCCESS)
+        amk_warn ("the payload's usr/share/amk-builtins/amk.sh did not unpack into %s", dir);
+      free (dest);
+    }
+
+  /* An unset PATH is the system default to make, as to execvp, so the tools go ahead of that default rather than replace it.  */
+  if (path == NULL)
+    {
+      size_t l = confstr (_CS_PATH, NULL, 0);
+      dflt = xmalloc (l > 0 ? l : 1);
+      *dflt = '\0';
+      if (l > 0)
+        confstr (_CS_PATH, dflt, l);
+      path = dflt;
+    }
+  next = xmalloc (n + strlen (path) + 2);
+  sprintf (next, "%s%s%s", dir, *path ? ":" : "", path);
   setenv ("PATH", next, 1);
   free (next);
+  free (dflt);
   free (dir);
 }
 
@@ -437,7 +483,7 @@ amk_payload_modules (void)
 
 /* A cosmo child maps the file this names as its own /zip, so a payload tool reads this payload in place; an inherited name goes before the first read of /zip, and the new one follows the change to PATH because it moves the environment main holds.  */
 void
-amk_payload_path (void)
+amk_phase_environment (void)
 {
   unsetenv ("COSMOPOLITAN_INIT_ZIPOS");
   amk_payload_tools ();
@@ -446,7 +492,7 @@ amk_payload_path (void)
 }
 #else
 void
-amk_payload_path (void)
+amk_phase_environment (void)
 {
 }
 #endif
@@ -698,32 +744,87 @@ amk_zip_end (unsigned char *self, size_t selflen, size_t *entries,
   return MAKE_SUCCESS;
 }
 
-/* The member name an entry file takes: the makefile entry for a makefile, else the entry of the engine that claims the file's extension and can run it as a file.  */
+/* What the first file of a bundle lands as: the makefile a bare run reads, the entry of the engine that claims its extension, or that engine's init.  */
+enum amk_first { AMK_FIRST_MAKEFILE, AMK_FIRST_MAIN, AMK_FIRST_INIT };
+
+/* Whether a row takes a file of that kind.  */
+static int
+amk_engine_takes (const struct amk_engine *e, enum amk_first kind)
+{
+  return kind == AMK_FIRST_INIT ? e->init != NULL : e->cli->entry;
+}
+
+/* Every extension an engine that takes the kind answers to, dotted, to end an error line.  */
+static void
+amk_takers_print (enum amk_first kind)
+{
+  const struct amk_engine *e;
+  for (e = amk_engines; e->name; ++e)
+    if (amk_engine_takes (e, kind))
+      {
+        const char *p = e->name;
+        while (p != NULL && *p)
+          {
+            size_t n = strcspn (p, " ");
+            fprintf (stderr, " .%.*s", (int) n, p);
+            p = p == e->name ? e->aliases : p + n + (p[n] == ' ');
+          }
+      }
+  fputc ('\n', stderr);
+}
+
+/* The member name a bundle's first file takes, by its extension; null, with the reason said, when no engine takes one of that kind.  */
 static const char *
-amk_bundle_entry (const char *file)
+amk_bundle_entry (const char *file, enum amk_first kind)
 {
   static char entry[80];
   const char *base = strrchr (file, '/');
   const char *ext = strrchr (base != NULL ? base : file, '.');
   const struct amk_engine *e = ext != NULL ? amk_engine_by_extension (ext + 1) : NULL;
 
-  if (ext != NULL && (strcmp (ext, ".mk") == 0 || strcmp (ext, ".amk") == 0))
+  if (kind == AMK_FIRST_MAIN && ext != NULL && (strcmp (ext, ".mk") == 0 || strcmp (ext, ".amk") == 0))
     return "__main__.mk";
-  if (e == NULL || (e->cli->argv && !e->cli->file) || strlen (ext) + 9 > sizeof entry)
+  if (e == NULL || !amk_engine_takes (e, kind) || strlen (ext) + 9 > sizeof entry)
     {
-      fprintf (stderr, "amk: --bundle-main: %s: no engine runs this extension as an entry; the extensions are %s\n",
-               file, amk_engine_extensions ());
+      fprintf (stderr, "amk: %s: %s: no engine runs this extension as an %s; the extensions are",
+               amk_bundle_verb, file, kind == AMK_FIRST_INIT ? "init" : "entry");
+      amk_takers_print (kind);
       return NULL;
     }
-  sprintf (entry, "__main__%s", ext);
+  sprintf (entry, "%s%s", kind == AMK_FIRST_INIT ? "__init__" : "__main__", ext);
   return entry;
+}
+
+/* The parts a strip takes, as bits of the rewrite's strip argument.  */
+enum { AMK_STRIP_TOOLS = 1, AMK_STRIP_MODULES = 2, AMK_STRIP_DIALECT = 4 };
+
+/* A member under a folder, the folder's own entry among them.  */
+static int
+amk_entry_under (const unsigned char *name, size_t nl, const char *dir)
+{
+  size_t dl = strlen (dir);
+  return nl >= dl && memcmp (name, dir, dl) == 0;
+}
+
+/* A member of the dialect's folder: the binary's own, but placed by amk rather than the linker, so a strip may move or drop it.  */
+static int
+amk_entry_dialect (const unsigned char *name, size_t nl)
+{
+  return amk_entry_under (name, nl, "usr/share/amk/");
+}
+
+/* A member of amk's tools: the bundled tools under bin/, and the binary's own under usr/share/amk-builtins/, which amk places too.  */
+static int
+amk_entry_tools (const unsigned char *name, size_t nl)
+{
+  return amk_entry_under (name, nl, "bin/") || amk_entry_under (name, nl, "usr/share/amk-builtins/");
 }
 
 static int amk_payload_rewrite (struct amk_members *set, int n, char **names,
                                 int all, const char *out);
 
 static int
-amk_bundle (int n, char **files, int by_engine, const char *out)
+amk_bundle (int n, char **files, enum amk_first kind, const char *out)
 {
   struct amk_members set = { NULL, 0, 0 };
   const char *entry = "__main__.mk";
@@ -731,7 +832,7 @@ amk_bundle (int n, char **files, int by_engine, const char *out)
 
   if (n < 1)
     {
-      fprintf (stderr, "amk: %s: names no %s\n", amk_bundle_verb, by_engine ? "entry" : "makefile");
+      fprintf (stderr, "amk: %s: names no %s\n", amk_bundle_verb, kind == AMK_FIRST_INIT ? "init" : kind == AMK_FIRST_MAIN ? "entry" : "makefile");
       return MAKE_FAILURE;
     }
   if (!out || !*out)
@@ -739,7 +840,7 @@ amk_bundle (int n, char **files, int by_engine, const char *out)
       fprintf (stderr, "amk: %s: names no --out\n", amk_bundle_verb);
       return MAKE_FAILURE;
     }
-  if (by_engine && (entry = amk_bundle_entry (files[0])) == NULL)
+  if (kind != AMK_FIRST_MAKEFILE && (entry = amk_bundle_entry (files[0], kind)) == NULL)
     return MAKE_FAILURE;
 
   /* The first file is the entry; the rest keep their names under the root.  */
@@ -748,7 +849,7 @@ amk_bundle (int n, char **files, int by_engine, const char *out)
     if (stat (files[0], &st) == 0 && !S_ISREG (st.st_mode))
       {
         errno = EISDIR;
-        return amk_bundle_fail ("the entry must be a file", files[0]);
+        return amk_bundle_fail (kind == AMK_FIRST_INIT ? "the init must be a file" : "the entry must be a file", files[0]);
       }
   }
   for (i = 0; i < n; ++i)
@@ -783,11 +884,43 @@ amk_entry_own (const unsigned char *name, size_t nl)
   return (nl > 0 && name[0] == '.') || (nl >= 4 && memcmp (name, "usr/", 4) == 0);
 }
 
-/* An entry besides the makefile's: a member named for some engine's extension.  */
+/* A main at the payload's root: the makefile's, or an entry named for some engine's extension.  */
 static int
-amk_entry_boots (const unsigned char *name, size_t nl)
+amk_entry_main (const unsigned char *name, size_t nl)
 {
-  return nl > 9 && memcmp (name, "__main__.", 9) == 0 && !(nl == 11 && memcmp (name + 9, "mk", 2) == 0);
+  return nl > 9 && memcmp (name, "__main__.", 9) == 0 && memchr (name, '/', nl) == NULL;
+}
+
+/* Whether a member may stand in the payload: any name may but one at the root named as a main or an init, which must be for an engine whose row takes it, the makefile's main aside; an init must also be its engine's only one, and held keeps the name seen for each row.  */
+static int
+amk_entry_fits (const char *name, size_t nl, char **held)
+{
+  const struct amk_engine *e;
+  int init = nl > 9 && memcmp (name, "__init__.", 9) == 0 && memchr (name, '/', nl) == NULL;
+  enum amk_first kind = init ? AMK_FIRST_INIT : AMK_FIRST_MAIN;
+  char *word;
+  if (!init && !amk_entry_main ((const unsigned char *) name, nl))
+    return 1;
+  word = xstrndup (name, nl);
+  if (!init && strcmp (word + 9, "mk") == 0)
+    return 1;
+  e = amk_engine_by_extension (word + 9);
+  if (e == NULL || !amk_engine_takes (e, kind))
+    {
+      fprintf (stderr, "amk: %s: %s: no engine takes an %s of this name; the extensions are", amk_bundle_verb, word, init ? "init" : "entry");
+      amk_takers_print (kind);
+      return 0;
+    }
+  if (!init)
+    return 1;
+  if (held[e - amk_engines] != NULL)
+    {
+      fprintf (stderr, "amk: %s: an engine takes one init, and this would give %s two: %s and %s; --bundle-rm removes one\n",
+               amk_bundle_verb, e->name, held[e - amk_engines], word);
+      return 0;
+    }
+  held[e - amk_engines] = word;
+  return 1;
 }
 
 /* The named members and everything under them leave, or every member a strip takes; the set's members land, each replacing one of its name; what is left moves up over the space the departed held.  */
@@ -854,9 +987,10 @@ amk_payload_rewrite (struct amk_members *set, int n, char **names, int all, cons
       ent[e].reclen = 46 + ent[e].nl + amk_get16 (q + 30) + amk_get16 (q + 32);
       ent[e].off = amk_get32 (q + 42);
       ent[e].own = amk_entry_own (q + 46, ent[e].nl);
-      /* A strip keeps the tools beside the program's own members.  */
-      ent[e].drop = all && !ent[e].own
-                    && !(ent[e].nl >= 4 && memcmp (q + 46, "bin/", 4) == 0);
+      /* A strip of modules keeps the tools beside the program's own members; a strip of the dialect or of the tools takes its folders whole.  */
+      ent[e].drop = ((all & AMK_STRIP_MODULES) && !ent[e].own && !amk_entry_tools (q + 46, ent[e].nl))
+                    || ((all & AMK_STRIP_DIALECT) && amk_entry_dialect (q + 46, ent[e].nl))
+                    || ((all & AMK_STRIP_TOOLS) && amk_entry_tools (q + 46, ent[e].nl));
       if (ent[e].off + 30 > cdoff || amk_get32 (self + ent[e].off) != 0x04034b50)
         {
           errno = EINVAL;
@@ -908,7 +1042,7 @@ amk_payload_rewrite (struct amk_members *set, int n, char **names, int all, cons
         }
     }
 
-  /* A member that lands replaces the one of its name, and a payload holds one entry besides the makefile's.  */
+  /* A member that lands replaces the one of its name.  */
   for (i = 0; i < adds; ++i)
     {
       size_t nl = strlen (add[i].name);
@@ -919,26 +1053,57 @@ amk_payload_rewrite (struct amk_members *set, int n, char **names, int all, cons
           return MAKE_FAILURE;
         }
       for (e = 0; e < entries; ++e)
-        {
-          const unsigned char *have = ent[e].rec + 46;
-          if (ent[e].nl == nl && memcmp (have, add[i].name, nl) == 0)
-            ent[e].drop = 1;
-          else if (!ent[e].drop && amk_entry_boots ((const unsigned char *) add[i].name, nl)
-                   && amk_entry_boots (have, ent[e].nl))
-            {
-              errno = EEXIST;
-              return amk_bundle_fail ("the payload already has an entry, which --bundle-rm removes",
-                                      xstrndup ((const char *) have, ent[e].nl));
-            }
-        }
+        if (ent[e].nl == nl && memcmp (ent[e].rec + 46, add[i].name, nl) == 0)
+          ent[e].drop = 1;
     }
 
-  /* A member's bytes run to the next member's record, and nothing at or below the linker's last member moves.  */
+  /* A payload holds one main, so what stays and what lands may name only one between them.  */
+  {
+    const char *found[2];
+    size_t foundlen[2];
+    int mains = 0;
+    for (e = 0; e < entries && mains < 2; ++e)
+      if (!ent[e].drop && amk_entry_main (ent[e].rec + 46, ent[e].nl))
+        {
+          found[mains] = (const char *) ent[e].rec + 46;
+          foundlen[mains++] = ent[e].nl;
+        }
+    for (i = 0; i < adds && mains < 2; ++i)
+      if (amk_entry_main ((const unsigned char *) add[i].name, strlen (add[i].name)))
+        {
+          found[mains] = add[i].name;
+          foundlen[mains++] = strlen (add[i].name);
+        }
+    if (mains == 2)
+      {
+        fprintf (stderr, "amk: %s: a payload holds one main, and this would give it two: %.*s and %.*s; --bundle-rm removes one\n",
+                 amk_bundle_verb, (int) foundlen[0], found[0], (int) foundlen[1], found[1]);
+        return MAKE_FAILURE;
+      }
+  }
+
+  /* A main or an init the engines cannot run is refused here, where the bundle is made, rather than by every run of it.  */
+  {
+    const struct amk_engine *row;
+    char **inits;
+    for (row = amk_engines; row->name; ++row)
+      ;
+    inits = xcalloc ((row - amk_engines + 1) * sizeof *inits);
+    for (e = 0; e < entries; ++e)
+      if (!ent[e].drop && !amk_entry_fits ((const char *) ent[e].rec + 46, ent[e].nl, inits))
+        return MAKE_FAILURE;
+    for (i = 0; i < adds; ++i)
+      if (!amk_entry_fits (add[i].name, strlen (add[i].name), inits))
+        return MAKE_FAILURE;
+  }
+
+  /* A member's bytes run to the next member's record, and nothing at or below the linker's last member moves; the dialect and the tools are amk's, so not the linker's.  */
   qsort (byoff, entries, sizeof *byoff, amk_entry_cmp);
   for (e = 0; e < entries; ++e)
     {
       byoff[e]->end = e + 1 < entries ? byoff[e + 1]->off : cdoff;
-      if (byoff[e]->own && byoff[e]->end > fixed)
+      if (byoff[e]->own && !amk_entry_dialect (byoff[e]->rec + 46, byoff[e]->nl)
+          && !amk_entry_tools (byoff[e]->rec + 46, byoff[e]->nl) && byoff[e]->end > fixed)
         fixed = byoff[e]->end;
     }
 
@@ -1178,15 +1343,43 @@ amk_copy_out (int n, char **srcs, const char *dest)
   return MAKE_SUCCESS;
 }
 
-/* A flag that begins with the bundle word is one of the payload's verbs: its status, or a negative number for any other word.  A verb that writes names its result, a new file or this binary in place, and prints that path.  */
+/* The operation the first word asks of the payload: its status, or a negative number for any other word.  One that writes names its result, a new file or this binary in place, and prints that path.  */
 int
-amk_payload_verb (int argc, char **argv)
+amk_phase_payload_operations (int argc, char **argv)
 {
-  static const char *const verbs[] = { "--bundle", "--bundle-main", "--bundle-ls", "--bundle-cp", "--bundle-rm", "--bundle-strip", NULL };
+  static const char *const verbs[] = { "--bundle", "--bundle-main", "--bundle-init", "--bundle-ls", "--bundle-cp", "--bundle-rm", "--bundle-strip", "--bundle-strip-all", NULL };
   const char *verb = argv[1], *out = NULL;
+  const char *name = NULL, *dest = NULL, *rest[2] = { NULL, NULL };
   char **words = xmalloc (argc * sizeof *words);
-  int i, n = 0, in_place = 0, writes, r;
+  int i, n = 0, force = 0, in_place = 0, writes, r;
 
+  if (strcmp (verb, "--ape-list") == 0)
+    return amk_ape_list ();
+  for (i = 2; i < argc; ++i)
+    if (strcmp (argv[i], "--force") == 0)
+      force = 1;
+    else if (n < 2)
+      rest[n++] = argv[i];
+  if (strncmp (verb, "--ape-unpack=", 13) == 0)
+    {
+      name = verb + 13;
+      dest = rest[0];
+    }
+  else if (strcmp (verb, "--ape-unpack") == 0 || strcmp (verb, "-x") == 0)
+    {
+      name = rest[0] ? rest[0] : "";
+      dest = rest[1];
+    }
+  if (name)
+    {
+      r = amk_ape_unpack (name, dest, force);
+      /* The path is the only output, so a caller can include what it names.  */
+      if (r == MAKE_SUCCESS)
+        puts (dest && *dest ? dest : name);
+      return r;
+    }
+
+  n = 0;
   for (i = 0; verbs[i] != NULL && strcmp (verbs[i], verb) != 0; ++i)
     ;
   if (verbs[i] == NULL)
@@ -1223,18 +1416,60 @@ amk_payload_verb (int argc, char **argv)
         }
       r = writes ? amk_copy_in (n - 1, words, words[n - 1], out) : amk_copy_out (n - 1, words, words[n - 1]);
     }
-  else if (strcmp (verb, "--bundle-rm") == 0 || strcmp (verb, "--bundle-strip") == 0)
+  else if (strcmp (verb, "--bundle-strip") == 0 || strcmp (verb, "--bundle-strip-all") == 0)
     {
-      int all = verb[9] == 's';
-      if (all ? n > 0 : n < 1)
+      /* The parts a strip takes, one word of them joined by commas, or none for the first; the alias is all and takes none.  */
+      static const struct { const char *name; int bit; } strips[] = {
+        { "modules", AMK_STRIP_MODULES }, { "tools", AMK_STRIP_TOOLS }, { "dialect", AMK_STRIP_DIALECT },
+        { "all", AMK_STRIP_TOOLS | AMK_STRIP_MODULES | AMK_STRIP_DIALECT }, { NULL, 0 } };
+      int alias = verb[14] != '\0';
+      const char *what = n > 0 ? words[0] : alias ? "all" : strips[0].name;
+      const char *bad = NULL;
+      int parts = 0;
+      if (alias && n > 0)
         {
-          fprintf (stderr, "amk: %s: %s\n", verb, all ? "takes no member names" : "names no member");
+          fprintf (stderr, "amk: %s: takes no parts; it is --bundle-strip all\n", verb);
           return MAKE_FAILURE;
         }
-      r = amk_payload_rewrite (NULL, n, words, all, out);
+      while (n <= 1 && bad == NULL)
+        {
+          size_t len = strcspn (what, ",");
+          for (i = 0; strips[i].name != NULL; ++i)
+            if (strlen (strips[i].name) == len && strncmp (strips[i].name, what, len) == 0)
+              break;
+          if (strips[i].name == NULL)
+            bad = xstrndup (what, len);
+          else
+            parts |= strips[i].bit;
+          if (what[len] != ',')
+            break;
+          what += len + 1;
+        }
+      if (n > 1 || bad != NULL)
+        {
+          if (n > 1)
+            fprintf (stderr, "amk: %s: takes one word, its parts joined by commas, not %d words; the parts are", verb, n);
+          else
+            fprintf (stderr, "amk: %s: no part named '%s'; the parts are", verb, bad);
+          for (i = 0; strips[i].name != NULL; ++i)
+            fprintf (stderr, " %s", strips[i].name);
+          fputc ('\n', stderr);
+          return MAKE_FAILURE;
+        }
+      r = amk_payload_rewrite (NULL, 0, NULL, parts, out);
+    }
+  else if (strcmp (verb, "--bundle-rm") == 0)
+    {
+      if (n < 1)
+        {
+          fprintf (stderr, "amk: %s: names no member\n", verb);
+          return MAKE_FAILURE;
+        }
+      r = amk_payload_rewrite (NULL, n, words, 0, out);
     }
   else
-    r = amk_bundle (n, words, verb[8] != '\0', out);
+    r = amk_bundle (n, words, strcmp (verb, "--bundle-init") == 0 ? AMK_FIRST_INIT
+                              : strcmp (verb, "--bundle-main") == 0 ? AMK_FIRST_MAIN : AMK_FIRST_MAKEFILE, out);
   if (r == MAKE_SUCCESS && writes)
     puts (out);
   return r;
@@ -1242,7 +1477,7 @@ amk_payload_verb (int argc, char **argv)
 
 /* A bundle runs its program when the caller names no makefile of their own.  */
 void
-amk_payload_main (int *argcp, char ***argvp)
+amk_phase_default_entry (int *argcp, char ***argvp)
 {
   int argc = *argcp, i, j;
   char **argv = *argvp, **av;
@@ -1279,6 +1514,7 @@ amk_payload_main (int *argcp, char ***argvp)
         }
     }
 
+  amk_payload_one_main ();
   av = xmalloc ((argc + 5) * sizeof *av);
   av[0] = argv[0];
   av[1] = (char *) "-f";
@@ -1292,16 +1528,16 @@ amk_payload_main (int *argcp, char ***argvp)
 }
 #else
 int
-amk_payload_verb (int argc UNUSED, char **argv)
+amk_phase_payload_operations (int argc UNUSED, char **argv)
 {
-  if (strncmp (argv[1], "--bundle", 8) != 0)
+  if (strncmp (argv[1], "--bundle", 8) != 0 && strncmp (argv[1], "--ape-", 6) != 0 && strcmp (argv[1], "-x") != 0)
     return -1;
   fprintf (stderr, "amk: %s: this build carries no payload\n", argv[1]);
   return MAKE_FAILURE;
 }
 
 void
-amk_payload_main (int *argcp UNUSED, char ***argvp UNUSED)
+amk_phase_default_entry (int *argcp UNUSED, char ***argvp UNUSED)
 {
 }
 #endif

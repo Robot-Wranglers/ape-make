@@ -1,7 +1,7 @@
 """Runs GNU make's own regression suite against the artifact and pins the pass counts.
 
 Upstream's perl runner drives the suite under src/make-<version>/tests; it checks stock
-make, so the prelude is skipped through `AMK_NO_PRELUDE`, and amk is not expected to pass
+make, so the dialect is turned off through `AMK_DIALECT=0`, and amk is not expected to pass
 all of it. The baseline in fixtures/make-suite.txt holds `name passed/total` per script,
 and a run regresses when any script passes fewer. The log lands in build/make-suite.log
 and the summary in build/make-suite.txt; copy the summary over the baseline to accept a change.
@@ -53,7 +53,7 @@ def test_upstream_suite_does_not_regress(amk, tmp_path):
     pytest.skip("the upstream suite needs perl")
   # The driver resets the environment to its own whitelist, so the switch rides in a wrapper that also names itself as MAKE.
   wrapper = tmp_path / amk.name
-  wrapper.write_text(f'#!/bin/sh\nexport AMK_NO_PRELUDE=1 MAKE="$0"\nexec "{amk}" "$@"\n')
+  wrapper.write_text(f'#!/bin/sh\nexport AMK_DIALECT=0 MAKE="$0"\nexec "{amk}" "$@"\n')
   wrapper.chmod(0o755)
   r = subprocess.run(
     ["perl", "./run_make_tests.pl", "-srcdir", str(src), "-make", str(wrapper)],

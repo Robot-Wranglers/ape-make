@@ -1,9 +1,14 @@
+---
+kind: mod
+name: mip
+summary: Pinned package installs for the micropy guest
+---
 {% set root = ".." %}
-<!-- header # mip "`mod :: amk.mip`" |Concepts #concepts | Syntax #syntax | API #api | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
+<!-- header # mip "mip" |Concepts #concepts | Syntax #syntax | API #api | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
 <!-- /header -->
 
 <a id="overview"></a>
-The `mip.amk` module installs pinned packages for the [micropy guest](overview.md#micropy). A define under `@mip.install` names the packages as JSON; the define's name becomes the target that fetches whatever is missing, and every package lands on the guest's import path.
+The `mip.amk` module installs pinned packages for the [micropy guest](python.md#micropy). A define under `@mip.install` names the packages as JSON; the define's name becomes the target that fetches whatever is missing, and every package lands on the guest's import path.
 
 ```Makefile
 load mip
@@ -21,12 +26,14 @@ endef
 It builds on:
 
 * micropython's own package installer, `mip`[^mip], bundled from micropython-lib
-* amk's [micropy engine](overview.md#micropy) and jq
+* amk's [micropy engine](python.md#micropy) and jq
 * mip [module source](../payload/lib/amk/mip.amk), a thin wrapper on the above, providing the grammar
 
 <a id="concepts"></a>
 
 ## Concepts
+
+The terms this page uses:
 
 | Term | Meaning |
 | --- | --- |
@@ -42,6 +49,8 @@ A version is fetched once and shared by every manifest that names it.
 
 ## Syntax
 
+The forms that declare a manifest:
+
 | Form | Declares |
 | --- | --- |
 | `@mip.install` above a define | A manifest of the define's name: its packages on `MICROPYPATH`, and a phony target of the same name that installs the missing ones |
@@ -51,6 +60,8 @@ The body may be JSON5, as [io](io.md) describes for every JSON define.
 <a id="api"></a>
 
 ## API
+
+The calls on a manifest:
 
 | Call | Does | Answers |
 | --- | --- | --- |
@@ -70,6 +81,8 @@ serve: deps
 
 ## Errors
 
+Each failure and the message it gives:
+
 | Condition | Message |
 | --- | --- |
 | A manifest that breaks the schema | `deps: does not meet schema/mip.json: ...`, and nothing is fetched |
@@ -80,6 +93,8 @@ serve: deps
 
 ## Demos
 
+The demos that use mip:
+
 | Demo | Shows |
 | --- | --- |
 | [`json-rpc.amk`]({{ root }}/demos/json-rpc.amk) | microdot under `@mip.install`, serving a JSON-RPC server whose methods live in several guests |
@@ -88,7 +103,7 @@ serve: deps
 
 ## References
 
-- [The micropy engine](overview.md#micropy), the guest these packages are for.
+- [The micropy engine](python.md#micropy), the guest these packages are for.
 - [Bundled libraries](overview.md#libraries), where mip sits among the payload's libraries.
 - [io](io.md), the JSON5 reading every JSON define shares.
 
@@ -100,6 +115,4 @@ serve: deps
 
 Each manifest is checked against [`schema/mip.json`]({{ root }}/payload/lib/amk/schema/mip.json) before anything is fetched.
 
-```json
-{{ open("payload/lib/amk/schema/mip.json").read().rstrip() }}
-```
+{{ embed("payload/lib/amk/schema/mip.json") }}

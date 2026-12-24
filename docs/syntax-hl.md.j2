@@ -1,10 +1,10 @@
-<!-- header # syntax-highlighting "Syntax highlighting" | ^ overview.md#features | Highlights #what-it-highlights | Installing #installing | Grammars #engines-and-grammars | Testing #testing-the-grammars | Refs #references -->
+<!-- header # syntax-highlighting "Syntax Highlighting" | ^ overview.md#features | Highlights #what-it-highlights | Installing #installing | Grammars #engines-and-grammars | Testing #testing-the-grammars | Refs #references -->
 <h1><a id="syntax-highlighting"></a><a href="overview.md#features"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-syntax-hl.syntax-highlighting.up.dark.svg"><img src="img/hdr/docs-syntax-hl.syntax-highlighting.up.svg" alt="up"></picture></a>Syntax highlighting<a href="#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-syntax-hl.syntax-highlighting.4.dark.svg"><img align=right src="img/hdr/docs-syntax-hl.syntax-highlighting.4.svg" alt="Refs"></picture></a><a href="#testing-the-grammars"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-syntax-hl.syntax-highlighting.3.dark.svg"><img align=right src="img/hdr/docs-syntax-hl.syntax-highlighting.3.svg" alt="Testing"></picture></a><a href="#engines-and-grammars"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-syntax-hl.syntax-highlighting.2.dark.svg"><img align=right src="img/hdr/docs-syntax-hl.syntax-highlighting.2.svg" alt="Grammars"></picture></a><a href="#installing"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-syntax-hl.syntax-highlighting.1.dark.svg"><img align=right src="img/hdr/docs-syntax-hl.syntax-highlighting.1.svg" alt="Installing"></picture></a><a href="#what-it-highlights"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-syntax-hl.syntax-highlighting.0.dark.svg"><img align=right src="img/hdr/docs-syntax-hl.syntax-highlighting.0.svg" alt="Highlights"></picture></a><br clear="all"></h1>
 <!-- /header -->
 
 <a id="what-it-highlights"></a>
 
-## What it highlights
+## What It Highlights
 
 An at line names the engine a define is written for, and the editor extension reads it the
 same way amk does: the body of that define takes the engine's own grammar, and the rest of
@@ -36,8 +36,10 @@ colon as a keyword.
 
 ## Installing
 
-```bash
-make vscode
+Install the extension into VS Code from the repository:
+
+```bash {.cli_example}
+$ make vscode
 ```
 
 This generates the grammars, packs them as `out/amk.vsix`, and installs that with the
@@ -45,7 +47,9 @@ This generates the grammars, packs them as `out/amk.vsix`, and installs that wit
 
 <a id="engines-and-grammars"></a>
 
-## Engines and grammars
+## Engines and Grammars
+
+Each engine's grammar, and whether the editor already ships it:
 
 | Engine | Grammar | Ships With the Editor |
 | --- | --- | --- |
@@ -67,15 +71,15 @@ block of the injection grammar per row.
 
 <a id="testing-the-grammars"></a>
 
-## Testing the grammars
+## Testing the Grammars
 
 The test tokenizes small makefiles with the same engine the editor uses, against the
 makefile, lua, python, javascript, shell, and go grammars of an installed VS Code, with
 small stand-in grammars for the scopes it does not ship, and checks the scope given to
 each span.
 
-```bash
-cd vscode && npm install && npm test
+```bash {.cli_example}
+$ cd vscode && npm install && npm test
 ```
 
 Point `VSCODE_EXTENSIONS` at the extensions folder of an install outside the default macOS

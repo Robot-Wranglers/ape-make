@@ -1,0 +1,26 @@
+---
+kind: engine
+name: Lua
+---
+<!-- header # lua "Lua" | ^ overview.md#engines -->
+<!-- /header -->
+
+Lua 5.4 with its standard libraries, plus the bundled `dkjson` for JSON. The input is
+standard input, read with `io.read` or `io.lines`.
+
+```Makefile
+# inline, string patterns: 2026
+year := $(lua print(("released 2026-10-05"):match("%d%d%d%d")))
+
+# multiline chunk from a define, JSON input from a variable: bob
+define lua.top
+  local json = require("dkjson")
+  local best, top = -1
+  for name, n in pairs(json.decode(io.read("a"))) do
+    if n > best then best, top = n, name end
+  end
+  print(top)
+endef
+scores := {"ada": 3, "bob": 7, "cy": 5}
+top := $(lua ${lua.top}, $(scores))
+```

@@ -1,0 +1,21 @@
+{#- embed: a file from the repository shown as a code sample, under a bar naming its language and linking its source. -#}
+{%- set LANGS = {"amk": "Makefile", "mk": "Makefile", "json": "json", "scm": "scheme", "lua": "lua", "py": "python", "js": "js", "sh": "bash", "go": "go", "zig": "zig", "c": "c", "wat": "wasm"} -%}
+{%- macro embed(path, lang=none, title=none, header=none, id=none, collapsed=false, label=none) -%}
+{%- set ext = path.rsplit(".", 1)[-1] -%}
+{%- set lang = lang or LANGS.get(ext, "text") -%}
+{%- set text = open(path).read() -%}
+{%- set label = label or ("amk-lang" if lang == "Makefile" and amk_grammar(text) else lang) -%}
+{%- if (header if header is not none else path.startswith("demos/")) -%}
+{%- set text = (text.split("\n", 1)[1] if text.startswith("#!") else text).lstrip("\n") -%}
+{%- set text = text.split("\n\n", 1)[1] if text.startswith("#") else text -%}
+{%- endif -%}
+{%- set id = id or path.lower()|replace("/", "-")|replace(".", "-")|replace("_", "-") -%}
+<details class="code-embed" markdown="1"{% if not collapsed %} open{% endif %}>
+<summary class="code-embed-bar"><span class="code-embed-lang">{{ label }}</span><a class="code-embed-src" href="../{{ path }}" title="Project Source: {{ path }}" target="_blank" rel="noopener">{{ title or path.split("/")|last }}</a><a class="code-link" href="#{{ id }}" title="Click to copy a permalink to this code" aria-label="Permalink to this code">&para;</a></summary>
+
+```{{ lang }} {.code-embed #{{ id }}}
+{{ text.rstrip() }}
+```
+
+</details>
+{%- endmacro -%}

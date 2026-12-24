@@ -1,5 +1,10 @@
+---
+kind: mod
+name: actor
+summary: Actors with mailboxes and supervisors, written in any guest language
+---
 {% set root = ".." %}
-<!-- header # actor-model "`mod :: amk.actor`" |Concepts #concepts | Syntax #syntax | API #api | Kinds #kinds | Backends #backends | Strategy #strategy | Restarts #restart-kinds | Errors #errors | Refs #references | Schema #schema -->
+<!-- header # actor-model "actor" |Concepts #concepts | Syntax #syntax | API #api | Kinds #kinds | Backends #backends | Strategy #strategy | Restarts #restart-kinds | Errors #errors | Refs #references | Schema #schema -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -11,7 +16,7 @@ The [actor module]({{ root }}/payload/lib/actor/init.amk) structures and impleme
 * Actors can communicate on tuplespaces
 * Actors have peer-to-peer mail
 
-Actors run on your choice [of supervisor](#plex), with a [variety of policy options](#strategy).  Groups of actors can share defaults for configuration and control, and be addressed with one handle.
+Actors run on your choice [of supervisor](plex.md), with a [variety of policy options](#strategy).  Groups of actors can share defaults for configuration and control, and be addressed with one handle.
 
 ```Makefile
 load actor
@@ -21,6 +26,8 @@ See also the [runtime section](runtime.md#actor-model), [amk.plex](plex.md).
 <a id="concepts"></a>
 
 ## Concepts
+
+The terms this page uses:
 
 | Term | Meaning |
 | --- | --- |
@@ -43,9 +50,9 @@ member. A member may instead join by a decorator above its own define,
 `@g1.actor/<engine> {kind=.. restart=..}`, whose options are its entry. `g1.__main__` is the
 group's target, in the backend's engine; typically `__main__: g1.__main__`.
 
-```Makefile
-{{ open("demos/actors-1.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/actors-1.amk") }}
+
+The forms that declare a group and its members:
 
 | Form | Declares |
 | --- | --- |
@@ -102,6 +109,8 @@ member a `call`.
 
 ## Backends
 
+The backends a charter's `"backend"` names:
+
 | Name | Flavor | Description | Model |
 | --- | --- | --- | --- |
 | `effection` | Actors | Effection[^effection] in quickjs: members as tasks with timers and processes, restarts windowed by `intensity` over `period` milliseconds; members interleave across nested groups | Structured concurrency on an event loop; tasks are asymmetric coroutines, so scheduling is cooperative but timing is the loop's and a run can differ |
@@ -149,9 +158,7 @@ inbox and each reply is one pool against the cap of 64, so a charter whose pools
 fit is refused when it is declared. A large group, or one that needs to
 receive by pattern, keeps its mailboxes in a [tuple space](tspace.md) instead.
 
-```Makefile
-{{ open("demos/actors-mailbox.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/actors-mailbox.amk") }}
 
 <a id="strategy"></a>
 
@@ -199,6 +206,8 @@ Each backend's defaults are its [baseline](#backends). See
 
 ## Restart Kinds
 
+The kinds a member's `kind` names, and when each is restarted:
+
 | Name | Description |
 | --- | --- |
 | `always` | Restarted on any exit, the baseline default |
@@ -214,7 +223,7 @@ sees as one exit.
 
 Every backend prints the same lines, one per event, on the group's behalf:
 
-```
+```text {.cli_output}
 g1: started delta
 g1: exited delta 1
 g1: restarting delta
@@ -228,6 +237,8 @@ g1: exited noisy 1
 <a id="errors"></a>
 
 ## Errors
+
+Each condition the actor library refuses, and the message it gives:
 
 | Condition | Message |
 | --- | --- |
@@ -246,6 +257,8 @@ g1: exited noisy 1
 <a id="demos"></a>
 
 ## Demos
+
+The actor demos:
 
 | Demo | Shows |
 | --- | --- |
@@ -278,10 +291,8 @@ entry, in `children` or from its at line, is
 backend's baseline, and the merged group is of this form. Every `@actor.group` body is
 checked against the group schema before the merge, members in `children` included.
 
-```json
-{{ open("payload/lib/actor/schema/group.json").read().rstrip() }}
-```
+{{ embed("payload/lib/actor/schema/group.json") }}
 
-```json
-{{ open("payload/lib/actor/schema/actor.json").read().rstrip() }}
-```
+The schema for each member:
+
+{{ embed("payload/lib/actor/schema/actor.json") }}

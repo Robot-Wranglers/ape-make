@@ -992,7 +992,15 @@ micropy_run_main (int argc, char **argv)
       return 1;
     }
 
-  rc = run_chunk (argv[1]);
+  rc = 0;
+  if (amk_init_text != NULL)
+    {
+      int out = amk_init_begin ();
+      rc = run_chunk (amk_init_text);
+      amk_init_end (out);
+    }
+  if (rc == 0)
+    rc = run_chunk (argv[1]);
 
   mp_deinit ();
   fflush (stdout);

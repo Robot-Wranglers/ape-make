@@ -1,6 +1,11 @@
+---
+kind: mod
+name: dsys/workflow
+summary: Task graphs declared as data, compiled to a Petri net
+---
 {% set topic = "Workflows" %}
 {% set root = ".." %}
-<!-- header # workflow "`mod :: dsys/workflow`" |Syntax #syntax | Reduction #reduction | API #api | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
+<!-- header # workflow "dsys/workflow" |Syntax #syntax | Reduction #reduction | API #api | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -42,6 +47,8 @@ A Makefile is a task graph too. A workflow differs from `target: prereqs` in fou
 <a id="syntax"></a>
 
 ## Syntax
+
+The forms that declare a workflow:
 
 | Form | Declares |
 | --- | --- |
@@ -112,6 +119,8 @@ $(amk.pool one, 1)
 
 ## API
 
+The calls on a declared workflow:
+
 | Call | Does | Answers |
 | --- | --- | --- |
 | `<name>.__main__` | Runs the workflow as its net; typically `__main__: <name>.__main__` | A target |
@@ -145,6 +154,8 @@ body given to it directly fails as a jq error.
 
 ## Demos
 
+Runnable workflows under `demos/`:
+
 | Demo | Shows |
 | --- | --- |
 | [`workflow-release.amk`]({{ root }}/demos/workflow-release.amk) | A release graph with a fan-out over guests, a pool of runners, and a task run only on failure |
@@ -166,6 +177,4 @@ The full form, as a JSON Schema, is [`schema/workflow.json`]({{ root }}/payload/
 and every `@workflow.dag` body is checked against it before it compiles. A workflow is also refused for
 what a schema cannot say, as [errors](#errors) lists: a need that names no task, or needs that form a cycle.
 
-```json
-{{ open("payload/lib/dsys/schema/workflow.json").read().rstrip() }}
-```
+{{ embed("payload/lib/dsys/schema/workflow.json") }}

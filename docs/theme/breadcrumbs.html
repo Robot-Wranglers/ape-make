@@ -1,26 +1,56 @@
 <div role="navigation" aria-label="breadcrumbs navigation">
   <ul class="wy-breadcrumbs">
-    {#- the sidebar's toggle on a narrow page, where this bar stays in view and the top bar does not #}
+    {#- on a narrow page, this page's own contents; the top bar's hamburger is the site nav #}
+    {%- if page and page.toc.items %}
     <li class="wy-breadcrumbs-menu">
-      <a data-toggle="wy-nav-top" role="button" tabindex="0" title="Menu" aria-label="Menu">
-        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg>
+      <a data-toggle="crumb-toc" role="button" tabindex="0" title="On this page" aria-label="On this page" aria-expanded="false">
+        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 6l11 0" /><path d="M9 12l11 0" /><path d="M9 18l11 0" /><path d="M5 6l0 .01" /><path d="M5 12l0 .01" /><path d="M5 18l0 .01" /></svg>
       </a>
+      <nav class="crumb-toc" hidden aria-label="On this page">
+        <ul>
+          {%- for h1 in page.toc.items %}
+            {%- for item in (h1.children if h1.level == 1 else [h1]) %}
+          <li><a href="{{ item.url }}">{{ item.title }}</a>
+              {%- if item.children %}
+            <ul>
+                {%- for sub in item.children %}
+              <li><a href="{{ sub.url }}">{{ sub.title }}</a></li>
+                {%- endfor %}
+            </ul>
+              {%- endif %}
+          </li>
+            {%- endfor %}
+          {%- endfor %}
+        </ul>
+      </nav>
     </li>
+    {%- endif %}
     <li><a href="{{ nav.homepage.url|url }}" class="icon icon-home" aria-label="{% trans %}Docs{% endtrans %}"></a></li>
     {%- if page %}
+      {#- a chapter's first page is that chapter's overview #}
+      {%- set label = page.meta.name if page.meta.kind else page.title %}
+      {%- if page.parent and (label|lower).startswith((page.parent.title ~ "/")|lower) %}
+        {%- set label = label[page.parent.title|length + 1:] %}
+      {%- endif %}
+      {%- if page.parent and page.parent.children[0] == page and page.parent.title|lower != "overview" %}
+        {%- set label = "Overview" %}
+      {%- endif %}
       {%- for doc in page.ancestors[::-1] %}
-        {%- if doc.url %}
-          <li class="breadcrumb-item"><a href="{{ doc.url|url }}">{{ doc.title }}</a></li>
+        {#- a section has no page of its own, so its crumb leads to its landing page, its first child; the homepage's url is empty #}
+        {%- set landing = doc.url if doc.url is not none else (doc.children[0].url if doc.children else none) %}
+        {%- if doc == page.parent and doc.title|lower == label|lower %}
+        {%- elif landing is not none %}
+          <li class="breadcrumb-item"><a href="{{ landing|url }}">{{ doc.title }}</a></li>
         {%- else %}
           <li class="breadcrumb-item">{{ doc.title }}</li>
         {%- endif %}
       {%- endfor %}
-      {#- a page named after its chapter is already shown by the chapter's crumb #}
-      {%- if not (page.parent and page.parent.title == page.title) %}
-      <li class="breadcrumb-item active">{{ page.title }}</li>
-      {%- endif %}
+      <li class="breadcrumb-item active">{{ label }}</li>
     {%- endif %}
-    {#- aside affordances, flexed to the right in source order: day-night / source / scroll-jump #}
+    {#- aside affordances, flexed to the right in source order: kind / day-night / source / scroll-jump #}
+    {%- if page and page.meta.kind %}
+    <li class="wy-breadcrumbs-aside wy-breadcrumbs-kind"><span class="kind-chip kind-{{ page.meta.kind }}">{{ page.meta.kind_label }}</span></li>
+    {%- endif %}
     <li class="wy-breadcrumbs-aside">
       <a title="Toggle day / night mode" id="my-toggle-id" style="border-bottom:unset;cursor:pointer;"></a>
     </li>

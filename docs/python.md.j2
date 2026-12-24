@@ -1,0 +1,69 @@
+---
+kind: engine
+name: Python
+---
+<!-- header # python "Python" | ^ overview.md#engines | MicroPython #micropy | CPython #cpython -->
+<!-- /header -->
+
+Two Python engines: `micropy`, linked into every build, and `cpython`, in the [omnibus distribution](dev.md#distributions).
+
+<a id="micropy"></a>
+
+## MicroPython
+
+MicroPython is Python 3 with `asyncio`, `sys`, `os`, `io`, `json`, `re`, `time`, `math`, `random`,
+`struct`, `collections`, `hashlib`, `binascii`, `deflate`, `select` and `errno`. The input
+is `sys.stdin`.
+
+The build is MicroPython's fullest feature level, with these limits:
+
+* `re` has groups and spans, but no named groups, lookaround or inline flags.
+* There is no `subprocess` and no `os.popen`; `os.system` is the one way to run a command.
+
+It also has `ssl`, `socket`, `requests` and `mip` (MicroPython's package installer), which
+makes it the guest with the easiest access to TLS and to packages.
+
+```Makefile
+# pass program by value, capture result
+answer := $(micropy print(max(3, 7)))
+
+# pass program and data by reference
+define py.top
+  import json, sys
+  d = json.load(sys.stdin)
+  print(max(d, key=d.get))
+endef
+scores := {"ada": 3, "bob": 7, "cy": 5}
+top := $(micropy* py.top, scores)
+```
+
+<a id="cpython"></a>
+
+## CPython
+
+CPython 3.12, with its standard library loaded from the payload, including what MicroPython lacks: named groups in `re`, `statistics`, `fractions`, `zlib`, `gzip`, `zipfile`, and `ssl` over the linked OpenSSL. It shares the [state contract](FFI.md#statefulness) of every language engine.
+
+```Makefile
+# a one-shot call: 5
+median := $(cpython import statistics; print(statistics.median([3, 7, 5])))
+
+# kept state: 42
+x := $(cpython.exec x = 41)
+answer := $(cpython.exec print(x + 1))
+
+# import lifts values and functions into make: h 80
+@cpython.import
+define py.lib
+  cfg = {'host': 'h', 'port': 80}
+endef
+where := $(cfg.host) $(cfg.port)
+```
+
+From the command line, `amk --cpython` runs a file or a program, and `sys.exit` settles to its status.
+
+```bash {.cli_example}
+$ amk --cpython 'import sys; sys.exit(3)'; echo $?
+```
+```text {.cli_output}
+3
+```

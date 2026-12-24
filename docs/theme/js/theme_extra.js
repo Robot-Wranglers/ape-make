@@ -355,6 +355,52 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 
+/*
+ * Code sample permalinks.  Every code sample the render gave an id carries a small pilcrow
+ * link to itself; a click puts the permalink in the address bar and copies it, as a heading does.
+ * An embed's pilcrow comes with its bar, and a link into a collapsed embed opens it.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.rst-content pre.highlight > code[id]').forEach(function (code) {
+    var pre = code.parentNode;
+    if (code.closest('details.code-embed') || pre.querySelector(':scope > .code-corner')) { return; }
+    var corner = document.createElement('span');
+    corner.className = 'code-corner';
+    if (code.classList.contains('amk-snippet')) {
+      var tag = document.createElement('span');
+      tag.className = 'code-tag';
+      tag.title = 'Written in amk-lang; shown, not run as a demo';
+      tag.innerHTML = '<span class="code-tag-lang">amk-lang</span> · snippet';
+      corner.appendChild(tag);
+    }
+    var a = document.createElement('a');
+    a.className = 'code-link';
+    a.href = '#' + code.id;
+    a.title = 'Click to copy a permalink to this code';
+    a.setAttribute('aria-label', 'Permalink to this code');
+    a.textContent = '¶';
+    corner.appendChild(a);
+    pre.appendChild(corner);
+  });
+  document.querySelectorAll('.rst-content a.code-link').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var hash = a.getAttribute('href');
+      history.replaceState(null, '', hash);
+      if (navigator.clipboard) { navigator.clipboard.writeText(location.origin + location.pathname + hash).catch(function () {}); }
+      a.classList.add('copied');
+      setTimeout(function () { a.classList.remove('copied'); }, 900);
+    });
+  });
+  function openEmbed() {
+    var target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var embed = target && target.closest('details.code-embed');
+    if (embed && !embed.open) { embed.open = true; target.scrollIntoView(); }
+  }
+  openEmbed();
+  window.addEventListener('hashchange', openEmbed);
+});
+
 /* Nav-label code symbols.  A sidebar label like "CMK Virtual Machine (__vm__)"
  * carries a code dotpath/glyph in trailing parens.  Wrap that parenthetical in a
  * <span class="nav-sym"> so CSS can render it small/tight/muted/mono.  Only wrap

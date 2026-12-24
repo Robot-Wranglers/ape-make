@@ -1,0 +1,538 @@
+<!-- header # bundling "Bundling" | ^ overview.md#features | Overview #overview | Usage #usage | Tools #tools | Payload Operations #payload-operations | Bootstrapping #bootstrapping | Dialect #dialect | Limits #limits | Diagrams #diagrams | Refs #references | Demos #demos -->
+<!-- /header -->
+
+<a id="overview"></a><a id="payloads"></a>
+
+## Overview
+
+An amk binary has a several roles.  On the one hand it *is* a `make`, and it *is* it's own [linked engines](engines.md#language-engines).  It's also an APE, which is a zip file.  And it's an assembly/archival tool that can operate over itself or other *related* zip files.
+
+A **payload** is the files present in that zipfile [^zipfile], including the [tools](#tools), [libraries](#modules) and [prelude](#prelude) amk ships, plus anything else you decide to add.  Viewed in this way `amk` is a **quasicompiler**; it can clone it's runtime and combine it with a new program to run.  Since the linked engines support multiple languages, so does the bundled artifact, and together with [hierarchical bootstrap](#bootstrapping), we can support several at once.
+
+See [diagrams](#diagrams) for the roles and the bootstrap, and [limits](#limits) for what a payload cannot do.
+
+<a id="basic-example"></a>
+
+## Basic Example
+
+Suppose you have a shell script that supports plugins and want to distribute it.
+
+```bash {.cli_example}
+$ amk --bundle-main prog.sh myplugins/ --out prog
+$ ./prog one two
+```
+
+Above, `prog` is a single file bin.  It runs `prog.sh` as written, under its own bash, with `jq`, `sqlite3`, `awk`, `sed`, `cat` and `ls` first on `PATH`, on a host that has none of them.  Custom assets are accessible to the script as as `/zip/myplugins`.
+
+<a id="capabilities"></a>
+
+The process itself is [bundling](#payload-operations), and there's other '--bundle' options that operate on the archive itself, and control the way it's packaged up.  
+
+In particular this demonstrates: 
+
+* [Main entrypoints](#main-entry)
+* [Tool Access](#tools) for stuff that's always available
+* [Asset Reads](#reading-the-payload-from-a-tool) via `/zip`
+
+Bundled payloads can also be [unpacked](#unpack), or in some cases, [self-modifying](#in-place).
+
+<a id="usage"></a>
+
+## Usage
+
+The typical use-case for bundling is creating a new standalone executable.  This works by cloning the `amk` runtime, bundling extras, and setting the new entrypoint:
+
+```bash {.cli_example}
+# first file is the entry; a directory adds everything under it
+$ amk --bundle main.mk lib/ --out prog
+
+# artifact proxies to entrypoint in main.mk, from any directory
+$ ./prog my.target
+
+# a bundle is still a full amk
+$ ./prog -f other.mk
+
+# spin-offs: add new entrypoint, keep same lib/
+$ ./prog --bundle another.mk --out second.prog
+
+# a shell script as the entry, run as written with the bundled tools on PATH
+$ amk --bundle-main prog.sh --out my.script
+
+# the inverse: a copy without a file, or a whole directory
+$ ./prog --bundle-rm __main__.mk lib/ --out smaller.prog
+
+# a copy that keeps only the bundled tools
+$ amk --bundle-strip --out bare.amk
+
+# artifact extraction: copy things outside of
+# the bundle using `--ape-unpack NAME` or `-x`
+$ ./prog -x main.mk
+```
+
+Extraction prints the path and skips the copy when one is already current.  One consequence is that "compiled" artifact from `amk` can still act as a normal library in any vanilla `make` / Makefile setup, like so:
+
+```Makefile
+include $(shell ./prog --ape-unpack=lib/greet.mk)
+```
+
+From `amk` derived bundles though, both `include` and `load` support [Modules](overview.md#modules) in multiple languages are also supported, because `load` and `include` can work with any kind of bundled material.
+
+- Run `--bundle` from the directory your includes are relative to; archive members keep those names.
+- A file of the same name in the working directory shadows a payload include.
+- Bundling needs nothing but amk: no compiler, no external `zip` tool.
+
+<a id="tools"></a>
+
+## Tools
+
+Every member under `bin/` is unpacked once to a cache and put first on `PATH`, so a
+recipe or a script finds it by name on any host.
+
+| Kind | Names | What it is |
+| --- | --- | --- |
+| Bundled tools | `bash`, `sed`, `cat`, `ls`, `jb` | Released binaries, unchanged; [versions](overview.md#tools) |
+| Tool engines | `jq`, `sqlite3`, `sqlite`, `awk`, `gawk` | Links to amk itself, which has these linked in |
+| amk | `amk` | A link to the binary, so a launcher a program ships in `bin/` runs it as `"${0%/*}/amk"` |
+
+<a id="tool-engines"></a>
+
+A tool engine's command line is the tool's own: `--version` and `--help` are the tool's,
+and amk takes no option of its own from it. `amk --jq ARGS` is the same line without the
+link. bash is an engine too, see [the overview](overview.md#engines), but it runs as the
+bundled file.
+
+Each name shadows a host tool of the same name. `AMK_NO_PATH` set to any value leaves
+`PATH` alone and unpacks nothing. The cache is keyed to the binary, see
+[payload internals](dev.md#payload-internals).
+
+<a id="payload-operations"></a><a id="payload-ops"></a><a id="payload"></a>
+
+## Payload Operations
+
+<a id="verbs"></a>
+
+The flags that begin with `--bundle` treat the payload as a small filesystem. Three do
+the work and four are shorthand.
+
+| Flag | Does |
+| --- | --- |
+| `--bundle-ls` | Lists every member by its path under `/zip` |
+| `--bundle-cp SRC... DEST` | Copies in or out; the side written under `/zip` is the payload |
+| `--bundle-rm NAMES...` | Removes members; a directory takes everything under it |
+| `--bundle FILES...` | Copies in, the first file as `__main__.mk` |
+| `--bundle-main FILE FILES...` | Copies in, the first file as the [entry](#main-entry) for its extension |
+| `--bundle-init FILE FILES...` | Copies in, the first file as the [init](#engine-init) for its extension |
+| `--bundle-strip [PARTS]` | Removes [parts](#strip), joined by commas: `modules`, the default, `tools`, `dialect`, or `all` |
+
+A makefile bundle built and listed:
+
+```bash {.cli_example}
+$ amk --bundle main.mk lib/ --out prog
+$ ./prog --bundle-ls
+$ ./prog --bundle-cp settings.json /zip/etc/ --out configured.prog
+$ ./prog --bundle-rm /zip/lib --out smaller.prog
+```
+
+A flag that changes the payload says where the result goes, and prints that path:
+`--out DEST` for a new copy, or `--in-place` for the binary itself. One of the two is
+required. Every change keeps the file tight: a member that is replaced or removed gives
+its bytes back.
+
+<a id="copy"></a>
+
+### Copy
+
+One source lands at the destination; several land under it by their own names.
+
+| Copy | Lands at |
+| --- | --- |
+| `--bundle-cp note.txt /zip/doc/readme` | `/zip/doc/readme` |
+| `--bundle-cp note.txt /zip/doc/` | `/zip/doc/note.txt` |
+| `--bundle-cp state/ /zip/state/` | The directory's files under `/zip/state/` |
+| `--bundle-cp note.txt state /zip/kept/` | `/zip/kept/note.txt` and `/zip/kept/state/...` |
+
+<a id="unpack"></a>
+
+### Unpack
+
+A copy out puts payload members on the host as real files, for a host tool, a container
+mount, or anything that must be executed.
+
+```bash {.cli_example}
+$ ./prog --bundle-cp /zip/lib/greet.mk .
+$ ./prog --bundle-cp /zip/plugins ./plugins
+```
+
+`--ape-unpack NAME [DEST]`, also spelled `-x NAME`, is the older form for one member. It
+prints the path and skips a copy that is already current, so a plain makefile can include
+straight from a bundle:
+
+```make
+include $(shell ./prog --ape-unpack=lib/greet.mk)
+```
+
+`--force` overwrites a destination that exists. `--ape-list` is the older listing, with
+names relative to the payload's root; [`--bundle-ls`](#payload-operations) prints them under `/zip`.
+
+<a id="remove"></a><a id="strip"></a>
+
+### Remove and Strip
+
+`--bundle-rm` takes a name as `--bundle-ls` prints it, or relative to the root. A name
+that matches nothing fails and nothing is written.
+
+The program's own members cannot be removed or written: any dot name, and everything
+under `usr/`, where the [dialect](#dialect) and amk's builtins live; only a strip takes
+those folders. Beyond that, amk does not check what still works.
+
+`--bundle-strip` is the safe preset. It takes parts joined by commas:
+
+| Part | Removes | Leaves |
+| --- | --- | --- |
+| `modules`, the default | `/zip/lib/`, and every other member outside `/zip/bin/`, `/zip/usr/` and the dot names, such as `/zip/__main__.*` | the engines, the tools and the dialect |
+| `tools` | `/zip/bin/` and `/zip/usr/share/amk-builtins/`, so `--parse` and the shell's `amk.sh` go too | the host's tools on `PATH` |
+| `dialect` | `/zip/usr/share/amk/` | stock make |
+| `all` | all three; `--bundle-strip-all` says the same | stock make with the engines |
+
+```bash {.cli_example}
+$ ./prog --bundle-strip modules --out bare.prog
+$ ./prog --bundle-strip modules,dialect --out stock.prog
+$ ./prog --bundle-strip-all --out engines.prog
+```
+
+<a id="reading-in-place"></a><a id="reading-the-payload-from-a-tool"></a>
+
+### Reading in Place
+
+A bundled tool tests, reads and sources a member where it is:
+
+```make
+all:
+	[ -f /zip/usr/share/amk/init.dialect ]
+	source /zip/usr/share/amk-builtins/amk.sh
+	cat /zip/usr/share/amk/init.dialect | grep SHELL
+```
+
+amk does this by exporting `COSMOPOLITAN_INIT_ZIPOS` with its own path. A child program
+that carries a payload of its own then sees amk's; unset the variable for that child.
+
+<a id="in-place"></a>
+
+### Writing in Place
+
+`--in-place` lets a program carry its own state from one run to the next:
+
+```bash
+"${COSMOPOLITAN_INIT_ZIPOS}" --bundle-cp state/ /zip/state/ --in-place
+```
+
+- **Safe to interrupt.** The result is written beside the binary, flushed, and renamed
+  into place, so a crash leaves the old binary or the whole new one.
+- **Safe to repeat at once.** Writers of one binary take turns, each reading what the one
+  before it wrote. The turn is a lock on the binary itself; no lock file is left.
+- **Respects permissions.** A binary or directory the user cannot write is refused, the
+  binary's mode is kept, and a binary that belongs to another user is written with a
+  warning that the result changes hands.
+
+The lock needs a local filesystem; a network share or a directory shared with a container
+may not honor it. For data that changes while the program runs, such as a database, keep
+the live file outside the binary and copy a snapshot in.[^bundle-tests]
+
+<a id="bootstrapping"></a>
+
+## Bootstrapping
+
+A start walks the payload in a fixed order. Each phase reads one kind of member, and a
+phase that ends the run ends the walk with it.
+
+| # | Phase | When | Reads | Ends the Run | Related Config |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [Payload Operations](#payload-operations) | One is asked for | `/zip` | Always | `--bundle-*`, `--ape-*`, `-x` |
+| 2 | Environment | Always | [`bin/`](#tools) | | `AMK_NO_PATH` leaves `PATH` alone |
+| 3 | [Bash Init](#engine-init) | One is bundled or set | `__init__.bash` | When it fails | `AMK_BASH_INIT` replaces it |
+| 4 | CLI Dispatch | A parse is asked for | `<parser>.mk` | | `--parse`, `--parser` |
+| 5 | [Main Entry](#main-entry) | One is bundled | `__main__.<ext>` | When it boots | `AMK_BOOTED` skips it |
+| 6 | [Zygote](zygote.md) Role | A role is asked for | | With `--client` | `--serve`, `--client`, `--resident` |
+| 7 | [Default Entry](#main-entry) | One is bundled, and no makefile is named | `__main__.mk` | | `-f` skips it |
+| 8 | [Engine Init](#engine-init) | One is bundled or set | `__init__.<engine>` | When it fails | `AMK_<ENGINE>_INIT` replaces it |
+| 9 | [Prelude](#prelude) | The dialect is on | `init.dialect` | | `AMK_DIALECT=0` skips it |
+| 10 | Makefile | Always | The makefiles | | |
+| 11 | [Modules](#modules) | A guest first names one | `lib/<name>/` | | |
+
+Dot names and `usr/` are the program's own, placed by the linker, and protected.
+
+See also: [bundling flags](cli.md#bundling), [bundling variables](config.md#bundling).
+
+<a id="engine-init"></a>
+
+### Engine Init
+
+A payload member named `__init__` with an engine's extension is a short program that runs
+before the [main entry](#main-entry), and may change the environment the entry starts in.
+[`--bundle-init`](#payload-operations) writes one from a file.
+
+```bash
+# setup.sh
+export AMK_DIALECT=0
+```
+
+```bash {.cli_example}
+$ amk --bundle main.mk --out prog
+$ ./prog --bundle-init setup.sh --in-place
+```
+
+An engine takes one init, and one that fails ends the run. jq, sqlite, cypher and awk take
+none. See also [init in the FFI](FFI.md#init).[^init-tests]
+
+Every init runs. Bash's is first, once for the whole tree of processes. The others follow in
+each `amk` process, in the order `--list-engines` prints, except that the main entry's own
+engine goes last; tcc always keeps its place.
+
+<a id="main-entry"></a>
+
+### Main Entry
+
+<a id="entry-script"></a>
+
+A payload member named `__main__` with an engine's extension is the entry. It takes over
+the run, and [`--bundle-main`](#payload-operations) writes one from a file.
+
+| Entry | Runs as |
+| --- | --- |
+| `__main__.sh`, `__main__.bash` | The payload's bash on the member's path, the caller's arguments after it |
+| `__main__.lua`, `.s7`, `.js`, `.micropy`, and each such engine's aliases | The member's text as that engine's program; arguments are not passed |
+| `__main__.mk` | The makefile a bare run reads, when no other entry takes the run; what [`--bundle`](#payload-operations) writes |
+
+A payload holds one main, an entry or `__main__.mk`; a write that would add a second, or a
+run of a payload holding two, is refused. jq, sqlite, cypher, awk and wasm take no entry.
+
+<a id="arguments-and-the-binarys-path"></a>
+
+A shell entry sees:
+
+| In the script | Holds |
+| --- | --- |
+| `$0` and `${BASH_SOURCE[0]}` | `/zip/__main__.sh` |
+| `$1`, `$2`, ... | The caller's arguments, unchanged |
+| `${COSMOPOLITAN_INIT_ZIPOS}` | The absolute path of the binary, to run it again |
+
+<a id="when-boot-is-skipped"></a>
+
+The entry is skipped when `AMK_BOOTED` is set, which is how a script that runs the binary
+again as make keeps the child from booting, and when the member is empty.[^boot-tests]
+
+<a id="library-directory"></a><a id="modules"></a>
+
+### Modules
+
+An amk module is a directory `/zip/lib/<name>/` with one init file per guest. `amk.<name>`
+loads that guest's file by its exact path, once; no search path is consulted, so a stdlib or
+vendored module never answers as `amk.<name>`. A single file for one engine, taken by a
+makefile's `load` line, is the other kind of [module](overview.md#modules); `load <name>`
+with no extension reaches this directory's `init.amk` through `amk.include`.
+
+| Guest | `amk.<name>` Loads | When Absent |
+| --- | --- | --- |
+| lua | `/zip/lib/<name>/init.lua` | `nil` |
+| micropy | `/zip/lib/<name>/__init__.py`, as the module `amk.<name>` | `AttributeError` |
+| js | `/zip/lib/<name>/init.js` | `undefined` |
+| s7 | `/zip/lib/<name>/init.scm`, for `amk-<name>-...` | Unbound variable |
+
+A name the handle lacks is looked up in this order in every guest: a module directory of
+that name, then what `amk.call` resolves it to, the name itself or the name under `amk.`,
+as a make function or a macro, see [the guest handle](FFI.md#guest-handle).
+A directory under `lib/` therefore owns its name in every guest that has a file for it, so
+no make function should be called `amk.<directory>`.
+
+Vendored code sits on each guest's own search path and loads with a plain `require` or `import`.
+
+| Guest | Search Path | Holds |
+| --- | --- | --- |
+| lua | `/zip/lib/lua/` | `dkjson` |
+| micropy | `/zip/lib/micropy/` | `utemplate`, and `asyncio`, `ssl`, `requests`, `mip` from micropython's own tree |
+
+<a id="dialect"></a>
+
+## Dialect
+
+The amk dialect is the binary's own, under `usr/share/amk/`: no payload operation removes or
+replaces it but [`--bundle-strip dialect`](#strip). `AMK_DIALECT=0` turns it off for stock
+make, and a binary stripped of it is stock make.
+
+| Member | Is |
+| --- | --- |
+| `init.dialect` | The [prelude](#prelude), read before every makefile |
+| `m5.mk` | The templating substrate the prelude includes |
+| `awklib/`, `comp/` | The decorator rewrite, run on a makefile before make parses it |
+
+<a id="prelude"></a>
+
+### Prelude
+
+Make reads `usr/share/amk/init.dialect` before any makefile, the way it reads a `MAKEFILES` entry: a
+missing member is silent, and a target in it never becomes the default goal. No shell is
+involved and a start costs nothing extra. It sets the defaults every makefile under amk
+would otherwise repeat, each one overridable by a later assignment or an environment
+knob: `SHELL` from `AMK_SHELL` else bash, `.SHELLFLAGS` from `AMK_SHELLFLAGS` else
+`-euo pipefail -c`, `MAKEFLAGS` as silent, stop on error and warn on undefined variables,
+`.DEFAULT_GOAL` from `AMK_GOAL` when set, a `__file__` naming the entry
+makefile, and `amk` to run it again. With patch 0035, a `__main__` target is the default goal whenever the makefile
+names none itself, wherever it sits in the file. A host with no bash on `PATH` gets `/bin/sh` instead. The default flags follow `SHELL`: `-euo pipefail -c` while it names bash, `-eu -c` for any other shell, including one a makefile sets. Once read,
+the prelude leaves `MAKEFILE_LIST` again, so the first word of that list still names the
+entry makefile and a bundle or a distribution that spells it that way sees no change.
+`AMK_DIALECT=0` skips it, and the decorator rewrite with it, for stock make.
+
+<a id="limits"></a>
+
+## Limits
+
+All of this is pretty much sugar over what is provided by cosmo[^cosmo], so we also inherit the usual limitations:
+
+- **Only amk's own tools see `/zip`.** A host program such as `/usr/bin/grep` does not.
+  `cat` and `ls` are bundled for this reason, so `cat /zip/data | grep x` works.
+- **Nothing executes from `/zip`.** Run a script member as `bash /zip/plugins/x.sh`. The
+  tools under `bin/` are unpacked to a cache for the same reason.
+- **`/zip` is read-only.** A change writes a new binary, or replaces this one for the
+  next run. A running program keeps the view it started with.
+- **A host with no loader needs a shell to start the binary**, see [running](#running-an-ape).
+
+<a id="running-an-ape"></a>
+
+### Running an Ape
+
+The binary starts from a shell on every system. A parent that executes it directly, such
+as Python's `subprocess` without a shell, fails with an exec format error on a host with
+no loader registered. Go through `sh -c`, or name [the loader](dev.md#ape-loader).
+
+amk reads some first arguments before the entry, so they never reach it: `-x`,
+`--ape-list`, `--ape-unpack`, every flag that begins with `--bundle`, `--preprocessor`,
+`--list-engines`, and every engine flag such as `--jq`. `--profile` is taken anywhere on
+the line, except on a tool engine's own.
+
+<a id="a-host-without-bash"></a>
+
+A shell entry needs the payload's bash, since a host shell cannot read `/zip`. amk warns
+on stderr, in red on a terminal unless `NO_COLOR` is set, whenever that bash is not the
+one in use:
+
+| Condition | What happens |
+| --- | --- |
+| Neither `HOME` nor `XDG_CACHE_HOME` is set | The tools are not unpacked; the host's are used |
+| A tool cannot be written to the cache | `PATH` is left alone; the host's tools are used |
+| `AMK_NO_PATH` is set and the payload has a shell entry | The host's bash is tried and cannot open the script |
+| No `bash` is on `PATH` | amk exits 127 |
+
+<a id="diagrams"></a>
+
+## Diagrams
+
+One binary is four things at once, and how it is called picks which:
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
+flowchart TD
+    bin(["one amk binary"])
+    bin -- "called by an engine's name<br/>or --#lt;engine#gt;" --> eng
+    bin -- "--bundle-*, -x, --ape-*" --> arc
+    bin -- "its payload has /zip/__main__.#lt;ext#gt;" --> prog
+    bin -- "otherwise" --> mk
+    subgraph engine [Engine]
+        eng["jq, sqlite, awk, lua, s7, js, micropy, wasm, ...<br/>each on its own command line"]
+    end
+    subgraph archive [Archive Tool]
+        arc["lists, copies in and out, strips<br/>writes a new binary with a main"]
+    end
+    subgraph program [Program]
+        prog["the payload's entry, a script run as written"]
+    end
+    subgraph make [Make]
+        mk["__init__.#lt;engine#gt;, the prelude, the makefile<br/>/zip/__main__.mk unless -f, then lib/ modules"]
+        zyg["--serve, --client, --resident<br/>one parse, served per request"] -. "serves" .-> mk
+    end
+    arc -. "--bundle-main writes the entry" .-> prog
+    arc -. "--bundle writes __main__.mk" .-> mk
+    prog -. "runs under its engine" .-> eng
+    mk -. "hosts every engine as a guest" .-> eng
+```
+
+A start walks the payload top down, and each level can take the run before make does;
+see [bootstrapping](#bootstrapping).
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
+flowchart TD
+    start(["amk starts"]) --> named
+    subgraph dispatch [Name-Based Dispatch]
+        named["started under an engine's name?"]
+    end
+    named -- yes --> engx
+    named -- no --> eng
+    subgraph first [First Argument]
+        eng["--#lt;engine#gt;<br/>or --list-engines?"]
+        eng -- no --> pay["-x, --ape-unpack<br/>--ape-list<br/>or --bundle-*?"]
+        pay -- no --> pre["--preprocessor?"]
+    end
+    eng -- yes --> engx(["the engine runs, exits"])
+    pay -- yes --> payx(["acts on the payload, exits"])
+    pre -- yes --> prex(["prints the rewritten makefile, exits"])
+    subgraph before [Before Make]
+        tools["/zip/bin/ unpacked to a cache, first on PATH<br/>skipped by AMK_NO_PATH"] --> binit["/zip/__init__.bash, then amk again<br/>in the environment it exports"]
+        binit --> parse["--parse?"]
+        parse -- no --> entry["has a main: /zip/__main__.#lt;ext#gt;<br/>and AMK_BOOTED unset?"]
+        entry -- no --> client["--client SOCK?"]
+        client -- no --> role["--serve SOCK<br/>or --resident<br/>takes the zygote role"]
+    end
+    pre -- no --> tools
+    parse -- yes --> parsey["sets AMK_BOOTED<br/>reads the parser with -f"]
+    entry -- yes --> entryx(["the entry runs, exits"])
+    client -- yes --> clientx(["the request goes to a zygote, exits"])
+    subgraph make [Make]
+        program["has a main: /zip/__main__.mk<br/>and no -f or --file?"] -- yes --> mainmk["reads it as -f /zip/__main__.mk -I /zip"]
+        mainmk --> init["/zip/__init__.#lt;engine#gt;, per state engine<br/>replaced by AMK_#lt;ENGINE#gt;_INIT"]
+        program -- no --> init
+        init --> prelude["/zip/usr/share/amk/init.dialect, the prelude<br/>skipped by AMK_DIALECT=0"]
+        prelude --> makefile["the makefiles, decorators rewritten<br/>unless AMK_DIALECT=0"]
+        makefile -. "a guest names amk.#lt;name#gt;" .-> modules["/zip/lib/#lt;name#gt;/"]
+    end
+    role --> program
+    parsey --> init
+    payx -. "--bundle-main FILE writes it" .-> entry
+    payx -. "--bundle-init FILE writes it" .-> init
+    payx -. "--bundle FILES writes it" .-> program
+```
+
+<a id="references"></a>
+
+## References
+
+Related pages:
+
+- [Configuration](config.md#bundling), the environment variables a payload reads at start.
+- [The command line](cli.md#bundling), the payload's flags, also listed by `amk --help`.
+- [Tools](overview.md#tools), what a payload carries from the user's side.
+- [The zygote](zygote.md), the other process the same binary runs as.
+- [Developers](dev.md#payload-internals), how the payload is assembled at build.
+
+Further reading:
+
+- [The ZIP file format](https://en.wikipedia.org/wiki/ZIP_(file_format)), which an ape's payload is, on Wikipedia.
+
+<a id="demos"></a>
+
+### Demos
+
+Bundles in this repository to read or build:
+
+| Example | Shows |
+| --- | --- |
+| [`tests/fixtures/bundle/`](../tests/fixtures/bundle) | A makefile bundle with its own `lib/`, the one `make smoke` builds |
+| [`demos/bash-1.amk`](../demos/bash-1.amk) | The bash engine: `$(bash ...)` and `@bash.target` |
+| [`tests/test_boot.py`](../tests/test_boot.py) | Script entries, `--bundle-main`, and each startup warning |
+| [`tests/test_bundle.py`](../tests/test_bundle.py) | Every `--bundle` flag, writes in place, and permissions |
+| [`tests/test_tool_names.py`](../tests/test_tool_names.py) | The tool engines by name, and a script that calls them unmodified |
+
+[^boot-tests]: Worked examples: [`tests/test_boot.py`](../tests/test_boot.py).
+[^init-tests]: Worked examples: [`tests/test_init_payload.py`](../tests/test_init_payload.py).
+[^bundle-tests]:Worked examples: [`tests/test_bundle.py`](../tests/test_bundle.py).
+[^cosmo]: Cosmopolitan Libc, which builds the actually portable executable and serves its zip at `/zip`, [gh://jart/cosmopolitan](https://github.com/jart/cosmopolitan).
+[^zipfile]: An ape's payload is an ordinary zip archive appended to the binary, see [the ZIP file format](https://en.wikipedia.org/wiki/ZIP_(file_format)) on Wikipedia.

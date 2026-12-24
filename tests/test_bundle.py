@@ -10,6 +10,7 @@ serves a zygote, and a bundle can bundle again.
 import os
 import subprocess
 import time
+import zipfile
 
 import pytest
 
@@ -233,11 +234,22 @@ def test_rm_removes_a_directory(amk, tmp_path):
   assert r.returncode == 0, r.stderr
   left = members(out)
   assert not [m for m in left if m.startswith("lib/") or m == "bin/sed"], left
-  assert "bin/bash" in left and "__init__.mk" in left, left
-  assert packed(out, "__init__.mk") == packed(amk, "__init__.mk")
+  assert "bin/bash" in left and "usr/share/amk/init.dialect" in left, left
+  assert packed(out, "usr/share/amk/init.dialect") == packed(amk, "usr/share/amk/init.dialect")
   assert out.stat().st_size < amk.stat().st_size
   r = sh(out, ["--version"])
   assert r.returncode == 0 and "GNU Make" in r.stdout, r.stdout + r.stderr
+
+
+def test_rm_gives_every_removed_byte_back(amk, tmp_path):
+  with zipfile.ZipFile(amk) as z:
+    held = sum(i.compress_size for i in z.infolist() if i.filename.startswith("lib/"))
+  if not held:
+    pytest.skip("this amk carries nothing under lib/")
+  out = tmp_path / "u.amk"
+  r = sh(amk, ["--bundle-rm", "lib/", "--out", str(out)])
+  assert r.returncode == 0, r.stderr
+  assert amk.stat().st_size - out.stat().st_size >= held, (amk.stat().st_size, out.stat().st_size, held)
 
 
 def test_rm_refuses_a_name_it_cannot_take(amk, tmp_path):
@@ -258,13 +270,94 @@ def test_bundle_strip_keeps_the_tools_and_the_programs_own_members(amk, tmp_path
   left = members(out)
   assert left and all(m.startswith((".", "usr/", "bin/")) for m in left), left
   assert [m for m in left if m.startswith("bin/")] == [m for m in members(amk) if m.startswith("bin/")]
-  assert packed(out, "bin/amk.sh") == packed(amk, "bin/amk.sh")
+  assert packed(out, "usr/share/amk-builtins/amk.sh") == packed(amk, "usr/share/amk-builtins/amk.sh")
+  assert "bin/amk.sh" not in left, left
   assert out.stat().st_size < amk.stat().st_size
   mk = tmp_path / "tools.mk"
-  mk.write_text("SHELL := bash\nall:\n\t@source /zip/bin/amk.sh && type sed\n")
+  mk.write_text("SHELL := bash\nall:\n\t@source amk.sh && type sed\n")
   r = sh(out, ["-f", str(mk)])
   assert r.returncode == 0, r.stdout + r.stderr
   assert "/bin/sed" in r.stdout and "/usr/bin/sed" not in r.stdout, r.stdout
+
+
+def test_bundle_strip_takes_parts_and_modules_is_the_default(amk, tmp_path):
+  bare, named = tmp_path / "bare.amk", tmp_path / "named.amk"
+  assert sh(amk, ["--bundle-strip", "--out", str(bare)]).returncode == 0
+  for word in ("modules", "modules,modules"):
+    r = sh(amk, ["--bundle-strip", word, "--out", str(named)])
+    assert r.returncode == 0, r.stderr
+    assert bare.read_bytes() == named.read_bytes(), word
+  for args, said in ((["nope"], "no part named 'nope'"), (["modules,nope"], "no part named 'nope'"),
+                     (["modules,"], "no part named ''"), (["modules", "lib"], "takes one word")):
+    r = sh(amk, ["--bundle-strip", *args, "--out", str(tmp_path / "x.amk")])
+    assert r.returncode == 2 and said in r.stderr and "the parts are modules tools dialect all" in r.stderr, r.stderr
+  assert not (tmp_path / "x.amk").exists()
+
+
+def test_a_dialect_strip_leaves_stock_make(amk, tmp_path):
+  with zipfile.ZipFile(amk) as z:
+    held = sum(i.compress_size for i in z.infolist() if i.filename.startswith("usr/share/amk/"))
+  stock = tmp_path / "stock.amk"
+  r = sh(amk, ["--bundle-strip", "dialect", "--out", str(stock)])
+  assert r.returncode == 0, r.stderr
+  left = members(stock)
+  assert not [m for m in left if m.startswith("usr/share/amk/")], left
+  assert [m for m in left if m.startswith("lib/")] and [m for m in left if m.startswith("usr/share/zoneinfo/")], left
+  assert amk.stat().st_size - stock.stat().st_size >= held
+  mk = tmp_path / "a.mk"
+  mk.write_text("all:\n\t@echo shell=$(SHELL) file=$(value __file__)\n")
+  r = sh(stock, ["-f", str(mk)])
+  assert r.returncode == 0 and r.stdout.strip() == "shell=/bin/sh file=", r.stdout + r.stderr
+  deco = tmp_path / "deco.mk"
+  deco.write_text("@amk.fxn!\ndefine twice\n$(1)$(1)\nendef\nall:\n\t@echo $(twice x)\n")
+  r = sh(stock, ["-f", str(deco)])
+  assert r.returncode != 0 and "missing separator" in r.stderr, r.stdout + r.stderr
+  r = sh(stock, ["--preprocessor", str(deco)])
+  assert r.returncode == 2 and "the dialect is off" in r.stderr, r.stderr
+  r = sh(stock, ["--parse", str(mk)], cwd=tmp_path)
+  assert r.returncode == 0 and "all" in r.stdout, r.stdout + r.stderr
+  both = tmp_path / "both.amk"
+  assert sh(amk, ["--bundle-strip", "modules,dialect", "--out", str(both)]).returncode == 0
+  kept = (".", "bin/", "usr/share/zoneinfo/", "usr/share/amk-builtins/")
+  assert all(m.startswith(kept) for m in members(both)), members(both)
+
+
+def test_a_tools_strip_and_all(amk, tmp_path):
+  tools = tmp_path / "tools.amk"
+  assert sh(amk, ["--bundle-strip", "tools", "--out", str(tools)]).returncode == 0
+  left = members(tools)
+  assert not [m for m in left if m.startswith(("bin/", "usr/share/amk-builtins/"))], left
+  assert [m for m in left if m.startswith("lib/")] and "usr/share/amk/init.dialect" in left, left
+  r = sh(tools, ["--parse", "Makefile"], cwd=tmp_path)
+  assert r.returncode == 2 and "no parser mkparse" in r.stderr, r.stderr
+  every, spelled, alias = tmp_path / "all.amk", tmp_path / "spelled.amk", tmp_path / "alias.amk"
+  assert sh(amk, ["--bundle-strip", "all", "--out", str(every)]).returncode == 0
+  assert sh(amk, ["--bundle-strip", "tools,modules,dialect", "--out", str(spelled)]).returncode == 0
+  assert sh(amk, ["--bundle-strip-all", "--out", str(alias)]).returncode == 0
+  assert every.read_bytes() == spelled.read_bytes() == alias.read_bytes()
+  assert all(m.startswith((".", "usr/share/zoneinfo/")) for m in members(every)), members(every)
+  r = sh(amk, ["--bundle-strip-all", "tools", "--out", str(tmp_path / "x.amk")])
+  assert r.returncode == 2 and "takes no parts" in r.stderr, r.stderr
+  mk = tmp_path / "a.mk"
+  mk.write_text("all:\n\t@echo shell=$(SHELL)\n")
+  r = sh(every, ["-f", str(mk)])
+  assert r.returncode == 0 and r.stdout.strip() == "shell=/bin/sh", r.stdout + r.stderr
+
+
+def test_a_stripped_binary_keeps_the_dialect(amk, tmp_path):
+  bare = tmp_path / "bare.amk"
+  assert sh(amk, ["--bundle-strip", "--out", str(bare)]).returncode == 0
+  for member in ("usr/share/amk/init.dialect", "usr/share/amk/m5.mk", "usr/share/amk/awklib/globals.awk"):
+    assert packed(bare, member) == packed(amk, member), member
+  mk = tmp_path / "deco.mk"
+  mk.write_text("@amk.fxn!\ndefine twice\n$(1)$(1)\nendef\nall:\n\techo $(twice x)\n")
+  r = sh(bare, ["-f", str(mk)])
+  assert r.returncode == 0, r.stdout + r.stderr
+  assert r.stdout.split() == ["xx"], r.stdout
+  r = sh(bare, ["--preprocessor", str(mk)])
+  assert r.returncode == 0 and "amk.fxn!_star" in r.stdout, r.stdout + r.stderr
+  r = sh(bare, ["--bundle-rm", "/zip/usr/share/amk/init.dialect", "--out", str(tmp_path / "u.amk")])
+  assert r.returncode == 2 and "belongs to the program itself" in r.stderr, r.stderr
 
 
 def test_a_stripped_binary_bundles_again(amk, tmp_path):

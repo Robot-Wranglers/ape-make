@@ -12,43 +12,71 @@ theme:
   custom_dir: theme
   logo: img/icon.svg
   highlightjs: false
-  navigation_depth: 3
+  # the sidebar lists every heading: nav sections plus h1 to h6 fit, and the theme styles nine levels
+  navigation_depth: 9
 extra:
   nav_expanded: []
 nav:
   - Overview:
-    - Introduction: index.md
-    - Payloads: payloads.md
-    - Zygote: zygote.md
-    - Grammar: grammar.md
-    - Syntax highlighting: syntax-hl.md
+    - Introducing: index.md
+    - Command Line: cli.md
+    - Bundling: bundling.md
+    - Functions: functions.md
   - Engines:
+    - Overview: engines.md
+    - Data Engines:
+      - Overview: data-engines.md
+      - JQ: jq.md
+      - SQLite: sqlite.md
+      - Cypher: cypher.md
+    - Language Engines:
+      - Python: python.md
+      - Lisp: lisp.md
+      - Lua: lua.md
+      - Javascript: js.md
+      - C (tcc): tcc.md
+      - WASM: wasm.md
+      - Golang: go.md
+      - Zig: zig.md
+    - Awk: awk.md
     - FFI: FFI.md
-    - Data engines: data-engines.md
-    - WASM: wasm.md
+  - Grammar:
+    - Grammar: grammar.md
   - Runtime:
-    - Runtime: runtime.md
+    - Overview: runtime.md
+    - Concepts:
+      - Pools and Modes: runtime-concepts.md
+      - Zygote: zygote.md
+    - Models: concurrency.md
+    - Modules:
+      - plex: plex.md
+      - actor: actor.md
+      - pool: pool.md
+  - Dataflow:
     - Dataflow: dataflow.md
-    - plex: plex.md
-    - actor: actor.md
-    - pool: pool.md
-  - dsys:
-    - dsys: dsys.md
-    - fsm: fsm.md
-    - job: job.md
-    - jobman: jobman.md
-    - kahn: kahn.md
-    - petri: petri.md
-    - workflow: workflow.md
-    - mip: mip.md
   - Modules:
+    - Modules: modules.md
     - io: io.md
     - amb: amb.md
     - json: json.md
+    - mip: mip.md
     - tspace: tspace.md
     - utmpl: utmpl.md
-  - Development:
+    - dsys:
+      - dsys: dsys.md
+      - fsm: fsm.md
+      - job: job.md
+      - jobman: jobman.md
+      - kahn: kahn.md
+      - petri: petri.md
+      - workflow: workflow.md
+  - Configuration:
+    - Configuration: config.md
+  - Syntax Highlighting:
+    - Syntax Highlighting: syntax-hl.md
+  - For Developers:
     - Developers: dev.md
+
 markdown_extensions:
   - footnotes
   - admonition

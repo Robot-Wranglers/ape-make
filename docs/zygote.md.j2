@@ -1,148 +1,114 @@
-<!-- header # zygote "The Zygote" | ^ overview.md#zygote | Overview #overview | Roles #two-roles-on-one-binary | Lifecycle #lifecycle-of-a-request | Refusal #refusal-and-fallback | Environment #environment | Recursion #recursion | Signals #signals-and-the-terminal | State #state-shared-with-the-parent | Streams and descriptors #streams-and-descriptors | Limits #limits | Demos #demos | Reference #reference | Refs #references -->
-<h1><a id="zygote"></a><a href="overview.md#zygote"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.up.dark.svg"><img src="img/hdr/docs-zygote.zygote.up.svg" alt="up"></picture></a>The Zygote<a href="#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.12.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.12.svg" alt="Refs"></picture></a><a href="#reference"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.11.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.11.svg" alt="Reference"></picture></a><a href="#demos"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.10.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.10.svg" alt="Demos"></picture></a><a href="#limits"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.9.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.9.svg" alt="Limits"></picture></a><a href="#streams-and-descriptors"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.8.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.8.svg" alt="Streams and descriptors"></picture></a><a href="#state-shared-with-the-parent"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.7.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.7.svg" alt="State"></picture></a><a href="#signals-and-the-terminal"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.6.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.6.svg" alt="Signals"></picture></a><a href="#recursion"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.5.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.5.svg" alt="Recursion"></picture></a><a href="#environment"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.4.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.4.svg" alt="Environment"></picture></a><a href="#refusal-and-fallback"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.3.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.3.svg" alt="Refusal"></picture></a><a href="#lifecycle-of-a-request"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.2.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.2.svg" alt="Lifecycle"></picture></a><a href="#two-roles-on-one-binary"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.1.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.1.svg" alt="Roles"></picture></a><a href="#overview"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-zygote.zygote.0.dark.svg"><img align=right src="img/hdr/docs-zygote.zygote.0.svg" alt="Overview"></picture></a><br clear="all"></h1>
+<!-- header # zygote "Zygote" | ^ runtime.md | Overview #overview | Usage #usage | Requests #requests | Refusal #refusal-and-fallback | Recursion #recursion | State #state-shared-with-the-parent | Reference #reference | Refs #references -->
 <!-- /header -->
 
 <a id="overview"></a>
 
 ## Overview
 
-<a id="why-parse-once"></a>
+A zygote is an amk that parses its makefiles once, then waits on a unix socket. Each
+request against it runs as an ordinary make in a fresh fork of that parsed image, so a
+large program, or one that recurses into itself, pays for its parse once.
 
-### Why parse once
+```mermaid
+sequenceDiagram
+    participant C1 as amk --client
+    participant C2 as amk --client
+    participant Z as zygote (amk --serve)
+    Z->>Z: read makefiles once
+    Note over Z: wait on the unix socket
+    C1->>Z: request: cwd, args, env, terminal
+    Z->>Z: fork a fresh copy of the parse
+    Z-->>C1: reply
+    C2->>Z: request against the same parse
+    Z->>Z: fork another fresh copy
+    Z-->>C2: reply
+```
 
-<a id="what-a-request-is"></a>
+<a id="usage"></a><a id="two-roles-on-one-binary"></a>
 
-### What a request is
+## Usage
 
-<a id="two-roles-on-one-binary"></a>
+`--resident` is the simple form: one command starts a private zygote on its own
+arguments, runs the goal through it, and reaps it on exit.
 
-## Two roles on one binary
+```bash {.cli_example}
+$ ./amk --resident -f program.mk hello
+```
 
-<a id="serve"></a>
+`--serve` and `--client` split the roles, for a zygote that outlives one command:
 
-### Serve
+```bash {.cli_example}
+$ ./amk --serve /tmp/amk.sock -f program.mk &
+$ ./amk --client /tmp/amk.sock hello
+$ ./amk --client /tmp/amk.sock hello
+```
 
-<a id="client"></a>
+<a id="requests"></a><a id="lifecycle-of-a-request"></a>
 
-### Client
+## Requests
 
-<a id="selection-by-argv"></a>
-
-### Selection by argv
-
-<a id="lifecycle-of-a-request"></a>
-
-## Lifecycle of a request
-
-<a id="connect"></a>
-
-### Connect
-
-<a id="what-the-request-carries"></a>
-
-### What the request carries
-
-<a id="fork-and-the-fresh-copy"></a>
-
-### Fork and the fresh copy
-
-The same fork backs a [job](job.md): `amk.job.spawn` and its kin fork this parsed image once per job.
-
-<a id="reply"></a>
-
-### The reply
-
-<a id="refusal-and-fallback"></a>
-
-## Refusal and fallback
-
-<a id="options-the-zygote-does-not-hold"></a>
-
-### Options the zygote does not hold
-
-<a id="cold-command"></a>
-
-### The cold command
-
-<a id="a-missing-socket"></a>
-
-### A missing socket
-
-<a id="environment"></a>
-
-## Environment
-
-<a id="handoff-from-a-loader"></a>
-
-### Handoff from a loader
+A request carries the client's working directory, arguments, environment and standard
+streams, and runs on its terminal. What it sees matches a cold make of the same command:
+the makefile list, the goals, the default goal when none is named, and the output.
 
 <a id="rearming-parse-time-values"></a>
 
-### Rearming parse-time values
+Values computed at parse time are the zygote's, since the parse is shared. `AMK_REARM`
+names variables to recompute from the client's environment, for that request only:
+
+```bash {.cli_example}
+$ AMK_REARM='BUILD_ID' BUILD_ID=42 ./amk --client /tmp/amk.sock hello
+```
+
+<a id="signals-and-the-terminal"></a><a id="foreground-jobs-under-a-served-request"></a>
+
+A signal sent to the client is passed to its request, and a signalled client exits as a
+cold make would.
+
+<a id="refusal-and-fallback"></a>
+
+## Refusal and Fallback
+
+A zygote declines a request it cannot answer the way a cold make would, and the client
+then runs a cold command instead, so a refusal costs speed and never correctness.
+
+| # | Declined when |
+| --- | --- |
+| R1 | The request passes an option the zygote was not started with, or a different makefile |
+| R2 | `AMK_WATCH` is set and a makefile the zygote parsed has changed since |
+| R3 | The zygote is at its limit of live requests |
+
+<a id="cold-command"></a>
+
+The cold command follows `--`, or comes from `AMK_COLD`. With neither, a refusal fails.
+
+```bash {.cli_example}
+$ ./amk --client /tmp/amk.sock -- make -f program.mk hello
+```
+
+<a id="a-missing-socket"></a>
+
+A missing socket is a refusal too, unless `AMK_ZYGOTE` names the pid of a zygote still
+starting; then the client waits for its socket.
 
 <a id="recursion"></a>
 
 ## Recursion
 
-<a id="routing-by-path"></a>
+Under `--resident`, `$(MAKE)` and `${amk}` route through the zygote, so a recursive build
+parses once however deep it goes.
 
-### Routing by path
+<a id="state-shared-with-the-parent"></a><a id="fork-and-the-fresh-copy"></a>
 
-<a id="depth-and-parse-cost"></a>
+## State Shared with the Parent
 
-### Depth and parse cost
+Every request starts from the zygote's image as it stood after the parse, guest state and
+init chunks included, and nothing a request changes there reaches the next one. A
+[job](job.md) is the same fork, made at a spawn instead of a request.
 
-<a id="signals-and-the-terminal"></a>
-
-## Signals and the terminal
-
-<a id="a-signalled-client"></a>
-
-### A signalled client
-
-<a id="interrupts-and-reaping"></a>
-
-### Interrupts and reaping
-
-<a id="foreground-jobs-under-a-served-request"></a>
-
-### Foreground jobs under a served request
-
-<a id="state-shared-with-the-parent"></a>
-
-## State shared with the parent
-
-<a id="files-and-intermediates"></a>
-
-### Files and intermediates
-
-<a id="persistent-guest-state-across-requests"></a>
-
-### Persistent guest state across requests
-
-<a id="init-and-hooks-in-the-zygote"></a>
-
-### Init and hooks in the zygote
-
-<a id="streams-and-descriptors"></a>
-
-## Streams and descriptors
-
-<a id="passing-the-three-descriptors"></a>
-
-### Passing the three descriptors
-
-<a id="platform-layout-of-the-control-message"></a>
-
-### Platform layout of the control message
-
-<a id="limits"></a>
-
-## Limits
-
-<a id="demos"></a>
-
-## Demos
+Workspaces are the exception: a served request forwards its workspace calls to its
+caller, so a run has one set of [workspaces](data-engines.md#creating-a-workspace)
+however its requests nest.
 
 <a id="reference"></a>
 
@@ -150,23 +116,23 @@ The same fork backs a [job](job.md): `amk.job.spawn` and its kin fork this parse
 
 <a id="cli"></a>
 
-### Command line
-
-<a id="reply-protocol"></a>
-
-### Reply protocol
-
-<a id="exit-statuses"></a>
-
-### Exit statuses
+| Flag | Takes | Does |
+| --- | --- | --- |
+| `--resident` | make's arguments | Runs one command through a zygote it starts and reaps |
+| `--serve SOCK` | A socket path, then make's arguments | Parses once and answers requests on the socket |
+| `--client SOCK` | A socket path, then the request, optionally `-- <cold command>` | Runs the request against the zygote, or the cold command when refused |
 
 <a id="environment-variables"></a>
 
-### Environment variables
+| Variable | Does |
+| --- | --- |
+| `AMK_REARM` | Variables a request recomputes from the client's environment |
+| `AMK_COLD` | The cold command when the line has none |
+| `AMK_ZYGOTE` | The pid of a zygote still starting, for a client to wait on |
+| `AMK_WATCH` | Set and not `0`, declines requests once a parsed makefile changes |
+| `AMK_DEBUG` | Set, prints why a request was refused |
 
-<a id="related-patches-and-tests"></a>
-
-### Related patches and tests
+Every flag and variable above has worked examples.[^zygote-tests]
 
 <a id="references"></a>
 
@@ -175,9 +141,13 @@ The same fork backs a [job](job.md): `amk.job.spawn` and its kin fork this parse
 Related pages:
 
 - [Jobs](job.md) and [jobmen](jobman.md), jobs forked the same way as a served request.
-- [Payloads](payloads.md), what the binary carries before it serves.
-- [The runtime](runtime.md#multiprocessing), where forks sit among the concurrency flavors.
+- [Payloads](bundling.md), what the binary carries before it serves.
+- [Runtime](runtime.md#multiprocessing), where forks sit among the concurrency flavors.
+- [Configuration](config.md#environment), every environment variable.
+- [The command line](cli.md#zygote), the zygote's flags.
 
 Further reading:
 
 - [fork](https://en.wikipedia.org/wiki/Fork_(system_call)), [copy-on-write](https://en.wikipedia.org/wiki/Copy-on-write) and [Unix domain sockets](https://en.wikipedia.org/wiki/Unix_domain_socket), on Wikipedia.
+
+[^zygote-tests]: Worked examples: [`tests/test_resident.py`](../tests/test_resident.py) and [`tests/test_served_workspace.py`](../tests/test_served_workspace.py).

@@ -8,7 +8,7 @@
 #include <sys/select.h>
 
 /* The payload member make reads before any makefile.  */
-#define AMK_PRELUDE_MK "/zip/__init__.mk"
+#define AMK_PRELUDE_MK "/zip/usr/share/amk/init.dialect"
 
 /* The events make announces, and what each carries: goals names the goal list, settled names nothing and follows the parse, and the recipe, job and failure events name their target. */
 enum amk_event
@@ -169,7 +169,6 @@ void amk_stdin_drop (struct child *child);
 void amk_program_from_stdin (const struct amk_engine *e, int argc, char **argv);
 void amk_forget_children (void);
 void amk_hook_fire (enum amk_event event, const struct amk_event_info *info);
-void amk_engine_init (void);
 extern char *amk_goal_autofill;
 void amk_default_goal_settle (void);
 
@@ -305,14 +304,15 @@ char *func_workspace_import (char *o, char **argv, const char *funcname);
 /* Engine builtins outside the kept states: an import target, and any builtin the row's interface lacks, a fatal error naming the engine and what it has.  */
 char *func_import_target (char *o, char **argv, const char *funcname);
 char *func_refuse (char *o, char **argv, const char *funcname);
-/* The payload's entry points, which main calls before and while it reads its options.  */
-void amk_payload_boot (int argc, char **argv);
-void amk_payload_path (void);
+/* The phases of a start, in the order main calls them; each has the name of its row in the bootstrapping table of docs/bundling.md.j2.  */
+int amk_phase_payload_operations (int argc, char **argv);
+void amk_phase_environment (void);
+void amk_phase_bash_init (int argc, char **argv);
+void amk_phase_cli_dispatch (int *argcp, char ***argvp);
+void amk_phase_main_entry (int argc, char **argv);
+void amk_phase_default_entry (int *argcp, char ***argvp);
+void amk_phase_engine_init (void);
 void amk_payload_init (void);
-void amk_payload_main (int *argcp, char ***argvp);
-int amk_ape_unpack (const char *name, const char *dest, int force);
-int amk_ape_list (void);
-int amk_payload_verb (int argc, char **argv);
 /* make's table of every file it knows, which the goal references resolve against.  */
 extern struct hash_table files;
 /* The engine builtin and the bindings query, registered by make's function table.  */
@@ -330,6 +330,8 @@ struct amk_cli_ops
     unsigned int whole:1;
     /* A file named first on the command line is the program, and the words after it are its arguments.  */
     unsigned int file:1;
+    /* The engine runs a payload's entry: by its path where file is set, else by its text.  */
+    unsigned int entry:1;
     /* The engine's names join the payload's tools on PATH; only for a main that is the tool's whole command line.  */
     unsigned int tool:1;
     /* The tool's whole command line, for a row whose main is not it: what the names on PATH run, and the flag once a double dash follows it.  */
@@ -365,7 +367,16 @@ struct amk_workspace_ops
     void *(*open) (void *state, const char *path, int shared);
   };
 
-/* An engine is its command line and either kept-state interface or both, both sharing one create; amk_engines_check refuses any other row at startup. language is what its programs are written in, implementation the guest linked in, and version that guest's release. */
+/* How an engine runs an init, a short program that may change the environment ahead of the payload's main: run takes its text in this process; handoff replaces this process with the engine, whose program ends as this binary again on the same words; ahead marks a command line that runs amk_init_text first, in its program's own state. */
+struct amk_init_ops
+  {
+    int (*run) (const struct amk_engine *e, const char *prog);
+    int (*handoff) (const char *prog, const char *name, int argc, char **argv);
+    unsigned int ahead:1;
+  };
+extern const char *amk_init_text;
+void amk_init_run (const struct amk_engine *entry);
+/* An engine is its command line and either kept-state interface or both, both sharing one create; amk_engines_check refuses any other row at startup. language is what its programs are written in, implementation the guest linked in, and version that guest's release; a row with no init takes none. */
 struct amk_engine
   {
     const char *name;
@@ -376,6 +387,7 @@ struct amk_engine
     const struct amk_cli_ops *cli;
     const struct amk_state_ops *state;
     const struct amk_workspace_ops *workspace;
+    const struct amk_init_ops *init;
     /* How a call is bounded in time: "handle" for the guest's deadline call, "option" for a leading --deadline, none when it cannot be.  */
     const char *deadline;
   };
@@ -399,10 +411,10 @@ char *amk_preprocess (const char *text, const char *filenm, int *status);
 char *amk_preprocess_file (FILE *fp, const char *filenm);
 char *amk_preprocess_text (const char *text, const floc *flocp);
 int amk_preprocess_main (int argc, char **argv);
+/* Whether the dialect is on, the prelude and the rewrite together; AMK_DIALECT=0 is stock make.  */
+int amk_dialect (void);
 /* The library roots a payload name is looked up in, AMK_PATH's entries then the payload's lib.  */
 const char **amk_load_roots (size_t *n);
-/* The parser front end: --parser and --parse lead argv, and the line becomes the parser's run.  */
-void amk_parse_main (int *argc, char ***argv);
 /* The kept-state interface a row has, if any, the operation words that interface takes on a namespace, and whether a word is one of them; every engine registers the names of all of them.  */
 #define AMK_OPS_ALL "exec import get update load"
 const struct amk_kept_ops *amk_engine_kept (const struct amk_engine *e);

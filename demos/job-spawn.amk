@@ -1,0 +1,15 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/job-spawn.amk: two goals spawned as jobs, the first to finish taken, then the other waited on.
+
+load dsys/job
+
+slow:
+	@sleep 1
+fast:
+	@true $(amk.job.send done)
+
+__main__:
+	@echo 'live=$(eval a := $(amk.goal.spawn slow))$(eval b := $(amk.job.spawn goal=fast))$(amk.job.list)'
+	@echo 'first=$(amk.job.any $(a) $(b))'
+	@echo 'rest=$(amk.job.wait $(a))'

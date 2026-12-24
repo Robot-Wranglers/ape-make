@@ -1,0 +1,20 @@
+---
+kind: engine
+name: JQ
+---
+<!-- header # jq "JQ" | ^ overview.md#engines -->
+<!-- /header -->
+
+Complex datastructures, fast and no tools required.  Make helpers and you're well on your way to stacks and other fun.  See [data engines](data-engines.md#jq-workspaces) for jq workspaces.
+
+```Makefile
+pkg := {"name": "cmk", "version": "1.2.3"}
+pkg.version := $(jq.argv -r, .version, $(pkg))
+```
+
+Quoting or commas in calls may need a variable in the middle.
+
+```Makefile
+opts = -n -r --arg alts 'k/a k/b' --arg none ""
+frame := $(jq.argv ${opts}, $$alts + "|" + $$none)
+```

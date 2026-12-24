@@ -1,0 +1,67 @@
+/* a code sample's corner: a snippet tag when it has one, and a tiny pilcrow permalink shown on hover */
+.rst-content pre.highlight:has(> code[id]) {
+  position: relative;
+}
+
+.rst-content pre.highlight > .code-corner {
+  position: absolute;
+  top: 0.3em;
+  right: 0.5em;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  line-height: 1;
+  user-select: none;
+}
+
+.rst-content pre.highlight:has(> .cli-copy-btn) > .code-corner {
+  right: 2.2em;
+}
+
+.rst-content .code-tag {
+  padding: 0.15em 0.45em;
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  color: var(--nord4);
+  background: var(--nord1);
+  border: 1px solid var(--nord3);
+  border-radius: 4px;
+  opacity: 0.85;
+}
+
+.rst-content .code-tag-lang {
+  color: var(--nord8);
+  font-weight: 600;
+}
+
+.rst-content a.code-link {
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--nord4);
+  opacity: 0;
+  text-decoration: none;
+  user-select: none;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.rst-content pre.highlight:hover > .code-corner > a.code-link,
+.rst-content a.code-link:focus-visible,
+.rst-content pre.highlight:has(> code:target) > .code-corner > a.code-link {
+  opacity: 0.7;
+}
+
+.rst-content a.code-link:hover {
+  opacity: 1;
+  color: var(--nord8);
+}
+
+.rst-content a.code-link.copied {
+  opacity: 1;
+  color: var(--nord14);
+}
+
+/* a command and its output are one sample, so the output's own link stays hidden */
+.rst-content pre.highlight:has(> code.cli_example) + pre.highlight:has(> code.cli_output) > .code-corner {
+  display: none;
+}

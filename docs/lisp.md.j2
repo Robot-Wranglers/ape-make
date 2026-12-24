@@ -1,0 +1,25 @@
+---
+kind: engine
+name: Lisp (s7)
+---
+<!-- header # lisp "Lisp" | ^ overview.md#engines -->
+<!-- /header -->
+
+<a id="s7"></a>
+
+The input is the current input port, for `read-line` or `read`. s7 also backs the supervisors: see the
+[layers](runtime.md#layers) it provides, its [plex](plex.md#api-s7) of continuations, and its [backend](actor.md#backends).
+
+```Makefile
+# inline: 42
+answer.s7 := $(s7 (display (* 6 7)))
+
+# a function defined and used: 20! is 2432902008176640000
+define s7.fact
+  (define (fact n) (if (= n 0) 1 (* n (fact (- n 1)))))
+  (display (fact 20))
+endef
+big := $(s7 ${s7.fact})
+```
+
+See also [amb](amb.md), backtracking for s7.

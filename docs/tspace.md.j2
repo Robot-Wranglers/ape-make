@@ -1,5 +1,10 @@
+---
+kind: mod
+name: tspace
+summary: Tuple spaces, a shared blackboard with pattern matching
+---
 {% set root = ".." %}
-<!-- header # tuple-space "`mod :: amk.tspace`" | Concepts #concepts | Syntax #syntax | Strategy #strategy | API #api | Usage #usage | Fields #fields | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
+<!-- header # tuple-space "tspace" | Concepts #concepts | Syntax #syntax | Strategy #strategy | API #api | Usage #usage | Fields #fields | Errors #errors | Demos #demos | Refs #references | Schema #schema -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -28,11 +33,12 @@ reaches both sailors, and each keeps a feeling of its own between skies. The spa
 seeded with the first tick, and `SKY.__main__` runs it: every stored tuple a reflex
 matches goes to its reflexes, which is all `__main__` needs.
 
-```Makefile
-{{ open("demos/tuplespace-sailors.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/tuplespace-sailors.amk") }}
 
+```bash {.cli_example}
+$ ./demos/tuplespace-sailors.amk
 ```
+```text {.cli_output}
 tick 1: a blue sky at morning
   sailor1 is feeling alert
   sailor2 is feeling relaxed
@@ -54,6 +60,8 @@ tick 5: a blue sky at night
 
 ## Concepts
 
+The terms this page uses:
+
 | Term | Meaning |
 | --- | --- |
 | Tuple | An ordered list of json values, stored in a space |
@@ -63,7 +71,7 @@ tick 5: a blue sky at night
 | Space | An sqlite [workspace](data-engines.md#sqlite-workspaces) holding the tuple schema, made by `@tspace` or `tspace.create`, see [declaring a space](#syntax) |
 | `tuplespace` | The default space, made when the library loads, whose verbs are `tspace`, see [`@tspace.target`](#syntax) |
 | Owner | The process that parsed the makefile; it holds every space |
-| Forwarder | Any process that inherited a live ask channel from the owner, and sends every request up, see [blocking verbs](#blocking) |
+| Forwarder | Any process that inherited a live up-call channel from the owner, and sends every request up, see [blocking verbs](#blocking) |
 | Handler | A make function bound to a space and a pattern, which takes the `out`s that match it, see [the reactor](#routed-bound-workers) |
 | Reflex | A handler declared by `@<space>.reflex/<engine> (<fields...>)` above a define, see [reflexes](#reflexes) |
 | Version | A counter each change to a space moves, which `wait` blocks on |
@@ -90,36 +98,19 @@ A seed is stored before any reflex exists, so it routes nowhere until the space 
 target `<space>.__main__` routes every stored tuple a reflex matches, oldest first. Each
 space then gets decorators of its own:
 
-```Makefile
-# declare a space: its backing and seed, as json
-@tspace
-define jobs
-  {"owned": "$(JOBS_DB)", "seed": [["job", 1], ["job", 2]]}
-endef
+{{ embed("demos/tuplespace-forms.amk") }}
 
-# a guest import with the space bound by name; lifts count_jobs into make
-@jobs.lua
-define jobs_lib
-  function count_jobs() return #jobs.read("job", "integer") end
-endef
+The space is a file, so it outlives the run: the seed lands once, and each run's `fill`
+adds one more job.
 
-# a shell target whose recipe has every space's verbs
-@jobs.amk
-define fill
-  jobs.out job 3
-endef
-
-# a guest target with the space bound by name
-@jobs.micropy.target: fill
-define report
-  print("jobs:", len(jobs.read("job", int)))
-endef
-
-# a target that runs its body as SQL on the default space
-@tspace.target
-define tally
-  SELECT count(*) AS n FROM tspace
-endef
+```bash {.cli_example}
+$ ./demos/tuplespace-forms.amk
+```
+```text {.cli_output}
+before: 2
+jobs: 3
+after: 3
+default space: {"n":0}
 ```
 
 The guest forms, `@<space>.<engine>` and `@<space>.<engine>.target`, exist for lua,
@@ -147,6 +138,8 @@ define price
   shop.out("priced", item, qty, qty * 3)
 endef
 ```
+
+The decorator and the body it compiles:
 
 | # | Signature | Does |
 | --- | --- | --- |
@@ -185,6 +178,8 @@ define sailor2
 endef
 ```
 
+Each way to declare the strategy, and what a space gets with none:
+
 | Form | Strategy |
 | --- | --- |
 | `{ "strategy": { "reflexes": "shared" } }` in an `@tspace` body | Shared, beside `seed` and the backing keys |
@@ -203,6 +198,8 @@ engine cannot be bound.
 <a id="spaces"></a>
 
 ### Spaces and Handles
+
+The same read from each caller, on the default space and on a named one:
 
 | Caller | Default Space | Named Space |
 | --- | --- | --- |
@@ -241,7 +238,7 @@ as the tuple verbs:
 | L7 | `$(<space>.load sql)`, `$(<space>.load* var)` | Replaces the whole store with the statements, the tuple schema included |
 | L8 | `$(tspace.version name)` | The space's version, moved by each change |
 | L9 | `$(tspace.wait name, version)` | The version, once it is past the one given; from a recipe or guest only |
-| L10 | `${tspace.sh}` | The recipe side: a shell function per space and verb, over the ask channel |
+| L10 | `${tspace.sh}` | The recipe side: a shell function per space and verb, over the up-call channel |
 
 Each form is a make function, so make splits its arguments at commas. The verbs and
 `tspace.exec` join the pieces again, which keeps a string literal's text but may change the
@@ -253,6 +250,9 @@ reaches the space whole; `@tspace` passes its seed whole the same way.
 <a id="verbs"></a>
 
 ### Operations on Spaces
+
+A verb is the word after `tspace` in a call, the space's name next, as in
+`$(tspace read, prime, ?int, ?str)`; [the spellings](#spellings) below give it for every caller.
 
 | Verb | Takes | Answers |
 | --- | --- | --- |
@@ -278,6 +278,10 @@ reaches the space whole; `@tspace` passes its seed whole the same way.
 In a recipe or from make, a tuple for `set` and `out_all` is one json array, `'["k", 1]'`;
 in a binding it is the language's list.
 
+<a id="spellings"></a>
+
+The `read` of a `prime` tuple from each caller:
+
 | Caller | Spelling |
 | --- | --- |
 | make | `$(tspace read, prime, ?int, ?str)` |
@@ -302,7 +306,7 @@ keep running while one waits. When the owner exits, every held request is answer
 status 3 and the caller ends.
 
 The owner is the process that parsed the makefile; it holds every space. A forwarder is any
-process that inherited a live ask channel from it, a recipe, a guest target, a sub-make or a
+process that inherited a live up-call channel from it, a recipe, a guest target, a sub-make or a
 spawned job: it holds no space of its own and sends every request up. A held request blocks
 only its caller. A forwarder relays its children's requests upward without waiting on them,
 so a sibling's `out` reaches the owner while a request is held.
@@ -338,9 +342,9 @@ Below, the `@tspace` decorator creates a space and seeds it, make reads from it,
 js targets work on it, and SQL counts what is left. The define's name names the space and
 its body configures it; see the [overview](#overview).
 
-```Makefile
-{{ open("demos/tuplespace-basic.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/tuplespace-basic.amk") }}
+
+The handle each guest reaches the space through:
 
 | Guest   | Handle |
 | ---     | --- |
@@ -366,9 +370,7 @@ how a reaction compares to TuCSoN's are in [the reactor](runtime.md#tuplespace-r
 form is under [reflexes](#reflexes), and the guarantees under
 [reactions](runtime.md#reactions).
 
-```Makefile
-{{ open("demos/tuplespace-reactor.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/tuplespace-reactor.amk") }}
 
 <a id="usage-actors"></a>
 
@@ -382,9 +384,7 @@ expects and leaves other mail in its mailbox. Mail nobody receives stays in the 
 the group ends. A blocking receive belongs in an actor with a process of its own, so the
 actors below are python [goal](actor.md#kinds) members.
 
-```Makefile
-{{ open("demos/tuplespace-actors.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/tuplespace-actors.amk") }}
 
 <a id="usage-filesystem"></a>
 
@@ -395,18 +395,33 @@ wrote them. The file is loaded at first use and written after every change, and 
 run opens the same file and sees what earlier runs left. Below, a todo list keeps its items
 in `.amk/todo.db` and publishes `add`, `rm`, `list` and `purge` as targets over it.
 
-```Makefile
-{{ open("demos/tuplespace-todo.amk").read().split("\n\n", 1)[1].rstrip() }}
+{{ embed("demos/tuplespace-todo.amk") }}
+
+```bash {.cli_example}
+$ ./demos/tuplespace-todo.amk add item='buy tea'
+```
+```text {.cli_output}
+added: buy tea
 ```
 
-```
-$ ./demos/tuplespace-todo.amk add item='buy tea'
-added: buy tea
+```bash {.cli_example}
 $ ./demos/tuplespace-todo.amk add item='call mom'
+```
+```text {.cli_output}
 added: call mom
+```
+
+```bash {.cli_example}
 $ ./demos/tuplespace-todo.amk rm item='buy tea'
+```
+```text {.cli_output}
 removed: buy tea
+```
+
+```bash {.cli_example}
 $ ./demos/tuplespace-todo.amk
+```
+```text {.cli_output}
 1. call mom
 ```
 
@@ -494,7 +509,7 @@ Make and recipe callers write every field as a word, and the space must decide w
 word is a formal, a number, or a string. A guest's value can also lose its type on the way
 to json. The table gives each case and how it is read or refused.
 
-| Rule | |
+| Case | Read as, or refused |
 | --- | --- |
 | A formal in `out` | Refused: `out takes actuals only` |
 | An unknown `?` formal | Refused: `unknown formal` |
@@ -505,6 +520,8 @@ to json. The table gives each case and how it is read or refused.
 <a id="errors"></a>
 
 ## Errors
+
+Each refused condition and the message that names it:
 
 | Condition | Message |
 | --- | --- |
@@ -527,9 +544,12 @@ to json. The table gives each case and how it is read or refused.
 
 ## Demos
 
+The tuple-space demos under `demos/`:
+
 | Demo | Shows |
 | --- | --- |
 | [`tuplespace-1.amk`]({{ root }}/demos/tuplespace-1.amk) | A Linda tuple space shared by workers in four guests under `-j4`, each taking typed candidates through one atomic pattern match |
+| [`tuplespace-forms.amk`]({{ root }}/demos/tuplespace-forms.amk) | One `owned` space reached from a lua import, a shell recipe, a python target and SQL; embedded under [engine API](#engine-api) |
 | [`tuplespace-basic.amk`]({{ root }}/demos/tuplespace-basic.amk) | `@tspace` creating and seeding a space, read from make, python and js, counted in SQL; embedded under [basic](#usage-basic) |
 | [`tuplespace-reactor.amk`]({{ root }}/demos/tuplespace-reactor.amk) | Handlers in three guests and make routing an order through a space; embedded under [reactor](#routed-bound-workers) |
 | [`tuplespace-sailors.amk`]({{ root }}/demos/tuplespace-sailors.amk) | A js world reflex ticking a sky through a day, watched by a lua sailor and a micropy sailor on a space whose reflexes are shared, each keeping a feeling of its own; embedded under the [overview](#overview) |
@@ -560,6 +580,4 @@ before it is read, and an empty body is a space with no seed, the default strate
 backing; see [backings](data-engines.md#backings) for where each one keeps the space. Every
 non-empty `@tspace` body is checked against the schema as the makefile is read.
 
-```json
-{{ open("payload/lib/tspace/schema/tspace.json").read().rstrip() }}
-```
+{{ embed("payload/lib/tspace/schema/tspace.json") }}

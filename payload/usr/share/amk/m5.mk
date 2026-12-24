@@ -1,5 +1,5 @@
 #
-# payload/lib/amk/m5.mk:
+# payload/usr/share/amk/m5.mk:
 #  m5, the templating substrate of the platform-independent make runtime.
 #  First the constants: the literals make cannot write bare inside a
 #  function call, the quiet, trace, and NO_COLOR flags, and the terminal

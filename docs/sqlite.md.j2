@@ -1,0 +1,28 @@
+---
+kind: engine
+name: SQLite
+---
+<!-- header # sqlite "SQLite" | ^ overview.md#engines -->
+<!-- /header -->
+
+One of the [data-engines](data-engines.md): an in-memory database held by the host process, with JSON functions and recursive CTEs[^cte]. The [cypher](cypher.md) engine is built on it.
+
+A program is one or more SQL statements; each result row comes back as a JSON object on a line.
+`@sqlite.import` loads a define as the schema, and `--arg name value` binds `:name` as text,
+which a typed column converts. See [data engines](data-engines.md#sqlite-workspaces) for sqlite workspaces.
+
+{{ embed("demos/sqlite-edges.amk") }}
+
+```bash {.cli_example}
+$ ./demos/sqlite-edges.amk
+```
+```text {.cli_output}
+seen {"seen":[1,2,3]}, n {"n":2}
+```
+
+A recipe reaches the same database over the call channel, so shell stages and engine
+stages share one store. [demos/tuplespace-1.amk](../demos/tuplespace-1.amk) builds a Linda tuple
+space on it, with workers in four languages under `-j4`. The `sqlite3` command line is
+`amk --sqlite`, one in-memory database for its arguments and then stdin.
+
+[^cte]: SQLite, "The WITH Clause", recursive common table expressions, [sqlite.org/lang_with.html](https://www.sqlite.org/lang_with.html).

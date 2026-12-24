@@ -1,5 +1,5 @@
-<!-- header # grammar-index "Grammar Index" | ^ overview.md#extended-grammar | Decorators #define-block-decorators | Arguments #decorator-arguments | Goals #goal-substitution | Abbreviated #abbreviated-define-blocks | Refs #references -->
-<h1><a id="grammar-index"></a><a href="overview.md#extended-grammar"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.up.dark.svg"><img src="img/hdr/docs-grammar.grammar-index.up.svg" alt="up"></picture></a>Grammar Index<a href="#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.4.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.4.svg" alt="Refs"></picture></a><a href="#abbreviated-define-blocks"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.3.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.3.svg" alt="Abbreviated"></picture></a><a href="#goal-substitution"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.2.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.2.svg" alt="Goals"></picture></a><a href="#decorator-arguments"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.1.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.1.svg" alt="Arguments"></picture></a><a href="#define-block-decorators"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.0.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.0.svg" alt="Decorators"></picture></a><br clear="all"></h1>
+<!-- header # grammar-index "Grammar Index" | ^ engines.md#extended-grammar | Decorators #define-block-decorators | Arguments #decorator-arguments | Writing #writing-a-decorator | Goals #goal-substitution | Abbreviated #abbreviated-define-blocks | Refs #references -->
+<h1><a id="grammar-index"></a><a href="engines.md#extended-grammar"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.up.dark.svg"><img src="img/hdr/docs-grammar.grammar-index.up.svg" alt="up"></picture></a>Grammar Index<a href="#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.4.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.4.svg" alt="Refs"></picture></a><a href="#abbreviated-define-blocks"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.3.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.3.svg" alt="Abbreviated"></picture></a><a href="#goal-substitution"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.2.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.2.svg" alt="Goals"></picture></a><a href="#decorator-arguments"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.1.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.1.svg" alt="Arguments"></picture></a><a href="#define-block-decorators"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-grammar.grammar-index.0.dark.svg"><img align=right src="img/hdr/docs-grammar.grammar-index.0.svg" alt="Decorators"></picture></a><br clear="all"></h1>
 <!-- /header -->
 
 The extended grammar that amk-lang provides over pure Makefile is small, mostly sugar, always optional.  It's introduced in several places, but only as needed, and abbreviated so that details won't distract.  This page serves as both a catalog and a more complete reference.
@@ -8,7 +8,7 @@ The extended grammar that amk-lang provides over pure Makefile is small, mostly 
 
 ## Define Block Decorators
 
- The most important piece, documented on the main page [here](overview.md#extended-grammar).
+ The most important piece, documented on the main page [here](engines.md#extended-grammar).
 
 Example Usage:
 
@@ -24,7 +24,7 @@ endef
 ## Decorator Arguments
 
 One grammar for every decorator, parsed by the preprocessor; what each piece means is the
-decorator's own. The pieces a macro reads are in the [FFI doc](FFI.md#decorators).
+decorator's own. The pieces a macro reads are [below](#writing-a-decorator).
 
 ```
 @name[/engine] [word | "quoted"]... [(positional, group)] [{key=value ...}] [: prereqs] [::: mark]
@@ -77,6 +77,22 @@ key, an unterminated quote or group, and a mark other than postfix above a defin
 is one line on stderr, `amk (preprocess) error: FILE:LINE: @NAME: MESSAGE`, and the
 preprocessor exits 76, the status compose.mk lists as `AMK_REFUSED`.
 
+<a id="writing-a-decorator"></a>
+
+## Writing a Decorator
+
+`@name` calls the macro `name_star` with the define's name, after setting these:
+
+| Variable | Holds |
+| --- | --- |
+| `amk.decorator` | `file:line: @name args`, the line as written |
+| `amk.decorator.argc`, `amk.decorator.<n>`, `amk.decorator.<n>.key` | The positional elements, numbered from 1, and the key when one is written `name=value` |
+| `amk.decorator.kws`, `amk.decorator.kw.<key>` | The options' keys, and each key's value |
+| `amk.decorator.deps` | The text after the colon |
+
+Read `<n>` only up to `argc` and `kw.<key>` only for keys in `kws`; the rest may hold an
+earlier decorator's values. [`--preprocessor`](cli.md#cli) prints the calls.
+
 <a id="goal-substitution"></a>
 
 ## Goal Substitution
@@ -116,8 +132,8 @@ define my_data {} endef
 
 Related pages:
 
-- [Extended grammar](overview.md#extended-grammar), the overview this page indexes.
-- [The FFI](FFI.md#decorators), the engine forms decorators sugar.
+- [Extended grammar](engines.md#extended-grammar), the overview this page indexes.
+- [Code binding](FFI.md#code-binding), the engine forms decorators sugar.
 - [Dataflow](dataflow.md), where goal substitution names values between goals.
 
 Further reading:

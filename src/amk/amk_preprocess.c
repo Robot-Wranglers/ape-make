@@ -4,22 +4,23 @@
 #include "variable.h"
 #include "amk.h"
 
-#define AMK_GLOBALS_AWK "/zip/lang/amk/awklib/globals.awk"
-#define AMK_FUNCTIONS_AWK "/zip/lang/amk/awklib/functions.awk"
-#define AMK_PREPROCESS_AWK "/zip/lang/amk/comp/definedecorators.awk"
-#define AMK_JOINBODY_AWK "/zip/lang/amk/awklib/joinbody.awk"
-#define AMK_CALLFORMS_AWK "/zip/lang/amk/awklib/callforms.awk"
-#define AMK_TARGETDECORATORS_AWK "/zip/lang/amk/comp/targetdecorators.awk"
+#define AMK_GLOBALS_AWK "/zip/usr/share/amk/awklib/globals.awk"
+#define AMK_FUNCTIONS_AWK "/zip/usr/share/amk/awklib/functions.awk"
+#define AMK_PREPROCESS_AWK "/zip/usr/share/amk/comp/definedecorators.awk"
+#define AMK_JOINBODY_AWK "/zip/usr/share/amk/awklib/joinbody.awk"
+#define AMK_CALLFORMS_AWK "/zip/usr/share/amk/awklib/callforms.awk"
+#define AMK_TARGETDECORATORS_AWK "/zip/usr/share/amk/comp/targetdecorators.awk"
 
-/* Whether the rewrite is on: the environment turns it off with any value but empty or zero.  */
-static int
-preprocess_on (void)
+/* Whether the dialect is on: the binary carries it, and AMK_DIALECT is unset, empty or anything but zero; a binary stripped of it is stock make.  */
+int
+amk_dialect (void)
 {
   static int on = -1;
   if (on < 0)
     {
-      const char *v = getenv ("AMK_DISABLE_PREPROCESS");
-      on = v == NULL || *v == '\0' || strcmp (v, "0") == 0;
+      const char *v = getenv ("AMK_DIALECT");
+      struct stat st;
+      on = (v == NULL || strcmp (v, "0") != 0) && stat (AMK_PRELUDE_MK, &st) == 0;
     }
   return on;
 }
@@ -137,7 +138,7 @@ amk_preprocess_file (FILE *fp, const char *filenm)
   char *text, *out;
   int status;
   (void) fp;
-  if (!preprocess_on ())
+  if (!amk_dialect ())
     return NULL;
   text = read_text (filenm);
   if (text == NULL)
@@ -155,7 +156,7 @@ amk_preprocess_text (const char *text, const floc *flocp)
 {
   char *out;
   int status;
-  if (!preprocess_on ())
+  if (!amk_dialect ())
     return NULL;
   out = amk_preprocess (text, flocp->filenm != NULL ? flocp->filenm : "-", &status);
   if (status != 0)
@@ -171,6 +172,12 @@ amk_preprocess_main (int argc, char **argv)
   char *text = read_text (strcmp (path, "-") == 0 ? "/dev/stdin" : path);
   char *out;
   int status;
+  if (!amk_dialect ())
+    {
+      fprintf (stderr, "amk: --preprocessor: the dialect is off, by AMK_DIALECT=0 or a strip of it, so there is no rewrite\n");
+      free (text);
+      return 2;
+    }
   if (text == NULL)
     {
       fprintf (stderr, "amk: %s: %s\n", path, strerror (errno));

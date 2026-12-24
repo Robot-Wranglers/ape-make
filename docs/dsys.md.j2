@@ -1,5 +1,10 @@
+---
+kind: mod
+name: dsys
+summary: Distributed and dynamic systems toolkit, mostly built on pools
+---
 {% set root = ".." %}
-<!-- header # dsys "`mod :: dsys`" |Pools #pools | Locks #locks | Users #pool-users | Sims #sims | Errors #errors | Demos #demos | Refs #references -->
+<!-- header # dsys "dsys" |Pools #pools | Locks #locks | Users #pool-users | Sims #sims | Errors #errors | Demos #demos | Refs #references -->
 <!-- /header -->
 
 <a id="overview"></a>
@@ -35,7 +40,7 @@ and no engine, and [the pool page](pool.md) is their reference:
 
 <a id="pool-decorator"></a>
 
-### The `@pool` decorator
+### `@pool` Decorator
 
 `load dsys/pool` adds one form over the builtins: a pool declared from JSON.
 
@@ -47,6 +52,8 @@ define door
   { "size": 1 }
 endef
 ```
+
+The forms that declare a pool:
 
 | Form | Declares |
 | --- | --- |
@@ -179,6 +186,8 @@ See also [pool errors](pool.md#errors).
 <a id="demos"></a>
 
 ## Demos
+
+Runnable examples under `demos/`:
 
 | Demo | Shows |
 | ---  | --- |

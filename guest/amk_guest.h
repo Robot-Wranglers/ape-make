@@ -166,6 +166,27 @@ amk_capture_end (struct amk_capture *c, struct amk_sink *out)
   fclose (c->file);
 }
 
+/* The init a payload's entry has beside it, or null: a one-shot main runs it in its program's state ahead of the program, between begin and end, which send standard output to stderr; a failure ends the run. */
+extern const char *amk_init_text;
+
+static inline int
+amk_init_begin (void)
+{
+  int saved;
+  fflush (stdout);
+  saved = dup (STDOUT_FILENO);
+  dup2 (STDERR_FILENO, STDOUT_FILENO);
+  return saved;
+}
+
+static inline void
+amk_init_end (int saved)
+{
+  fflush (stdout);
+  dup2 (saved, STDOUT_FILENO);
+  close (saved);
+}
+
 /* One word off a request line as a shell would read it, quotes honored and the escapes amk.words writes undone; the word is written into buf and p moves past it. */
 static inline int
 amk_word (const char **p, char *buf, size_t size)

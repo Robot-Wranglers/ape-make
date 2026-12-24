@@ -1,0 +1,47 @@
+<!-- header # functions "Functions" | ^ overview.md#features | Functions #builtins -->
+<!-- /header -->
+
+<a id="builtins"></a>
+
+## Built-in Functions
+
+Primitive functions amk adds beside the engines.
+
+<table>
+<thead>
+<tr><th>Function</th><th>Answers</th><th>Feature</th></tr>
+</thead>
+<tbody>
+<tr><td><code>$(amk.sys name)</code></td><td><code>pid</code>, <code>ppid</code>, <code>uid</code>, <code>uname</code>, <code>arch</code>, <code>hostname</code>, <code>epoch</code> or <code>uuid</code> from the kernel; an unknown name is fatal</td><td><code>sys</code></td></tr>
+<tr><td><code>$(re.match re,text)</code><br><code>$(re.match.file re,path)</code></td><td>The lines an extended regular expression matches, joined by newlines; a bad pattern is fatal, a missing file is empty with a warning</td><td><code>match</code></td></tr>
+<tr><td><code>$(re.match* re, var)</code></td><td>The same with either argument read from a variable</td><td><code>match</code></td></tr>
+<tr><td><code>$(amk.dedent text)</code><br><code>$(amk.val.dedent var)</code><br><code>$(amk.dedent* var)</code></td><td>The block indent removed from the text, or from a variable's unexpanded value</td><td>always</td></tr>
+<tr><td><code>$(amk.kwarg key, arg)</code></td><td>The value of <code>arg</code> when it reads <code>key=value</code> with that key, split at the first <code>=</code>; otherwise empty</td><td>always</td></tr>
+<tr><td><code>$(amk.require names...)</code></td><td>Empty, or fatal naming the features this amk lacks</td><td>always</td></tr>
+<tr><td><code>$(amk.goal name)</code></td><td>The goal brought up to date in a fork, and its value</td><td>always</td></tr>
+<tr><td><code>$(amk.mode name)</code><br><code>$(amk.mode)</code></td><td>Sets the <a href="runtime.md#modes">mode</a> for the whole process, before any file target; answers the active mode's name</td><td>always</td></tr>
+<tr><td><code>$(amk.stdin text)</code></td><td>The text fed to the recipe line's command on its standard input</td><td>always</td></tr>
+</tbody>
+</table>
+
+<a id="cksum"></a>
+
+### Checksums
+
+The `cksum` feature, answered as the cksum utility would.
+
+<table>
+<thead>
+<tr><th>Function</th><th>Answers</th></tr>
+</thead>
+<tbody>
+<tr><td><code>$(cksum text)</code><br><code>$(cksum.file path)</code></td><td>The checksum and byte length the cksum utility prints, joined by a dash</td></tr>
+<tr><td><code>$(cksum.hex text)</code><br><code>$(cksum.file.hex path)</code></td><td>Seven hex digits of that checksum modulo 2^28</td></tr>
+<tr><td><code>$(cksum* var)</code><br><code>$(cksum.hex* var)</code></td><td>The same over a variable's dedented value</td></tr>
+</tbody>
+</table>
+
+Each function names its feature in `.FEATURES`, so a makefile can guard on it and keep a shell for a stock make.  See [reflection](FFI.md#reflection) for more details.
+
+`AMK_PROFILE=<file>` or `-` in the environment times every function, `call` macro and
+recursive variable by name and appends the table when the process dies.  See [profiler docs](dev.md#profiling) for more details.

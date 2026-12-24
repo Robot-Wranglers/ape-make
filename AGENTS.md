@@ -24,9 +24,9 @@ You are VERY bad at documentation.  The main documentation in README.md is off-l
 
 If you're asked to write documentation, remember: prose paired with fenced code is good, and encouraged.  But prose is for describing concepts, and not for describing code.  Let the code describe itself.  Syntax in prose is discouraged -- that just means we need a fenced example.
 
-A page under `docs/` with a `.md.j2` twin is generated: edit the template, then regenerate that one page with `make docs.render`, never the `.md` by hand.
+Docs pages are `docs/*.md.j2` templates, published as the mkdocs site; `docs/overview.md.j2` is the main overview, and README.md is a short hand-written intro pointing at the site. `make docs` builds the site, `make serve` serves it live.
 
-Every heading gets a permalink: an `<a id="..."></a>` on a line before it, and links target that id, never the heading's text.  A heading can then be renamed without breaking a link; keep its id when you do.  A generated header gets its id from its marker.  `make -f docs.mk` checks the rule and fails on a heading without one.
+Every heading gets a permalink: an `<a id="..."></a>` on a line before it, and links target that id, never the heading's text.  A heading can then be renamed without breaking a link; keep its id when you do.  A generated header gets its id from its marker.  `make docs.check` checks the rule and fails on a heading without one.
 
 ## Testing
 

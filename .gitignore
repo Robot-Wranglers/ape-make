@@ -28,3 +28,7 @@ lxsc-flat-0.14.lua
 /amk-*
 .tkt/
 .ape-*
+.tkt/*
+!.tkt/tkt.json
+!.tkt/plugins/
+.tkt.fossil-*

@@ -65,7 +65,7 @@ def test_no_bash_is_127(amk, tmp_path):
 
 
 def test_the_payload_bash_reads_the_engines_zip(amk, tmp_path):
-  r = run(amk, tmp_path, "$(info [$(bash [ -f /zip/__init__.mk ] && read -r line < /zip/__init__.mk && echo read)])")
+  r = run(amk, tmp_path, "$(info [$(bash [ -f /zip/usr/share/amk/init.dialect ] && read -r line < /zip/usr/share/amk/init.dialect && echo read)])")
   assert r.returncode == 0, r.stdout + r.stderr
   assert "[read]" in r.stdout, r.stdout
 
@@ -77,8 +77,8 @@ def test_the_payload_cat_and_ls_read_the_engines_zip(amk, tmp_path):
   mk.write_text("\n".join([
     "all:",
     "\tcommand -v cat ls",
-    "\techo listed=$$(ls /zip/bin)",
-    "\tcat /zip/bin/amk.sh | { read -r line; echo \"first=$$line\"; }",
+    "\techo listed=$$(ls /zip/usr/share/amk-builtins)",
+    "\tcat /zip/usr/share/amk-builtins/amk.sh | { read -r line; echo \"first=$$line\"; }",
     "",
   ]))
   cache = tmp_path / "cache"
@@ -92,7 +92,7 @@ def test_the_payload_cat_and_ls_read_the_engines_zip(amk, tmp_path):
 
 def test_a_recipe_sources_a_payload_script(amk, tmp_path):
   mk = tmp_path / "bash.mk"
-  mk.write_text("all:\n\tsource /zip/bin/amk.sh && echo sourced\n")
+  mk.write_text("all:\n\tsource /zip/usr/share/amk-builtins/amk.sh && echo sourced\n")
   r = sh(amk, ["-s", "-f", str(mk)], timeout=120)
   assert r.returncode == 0, r.stdout + r.stderr
   assert "sourced" in r.stdout, r.stdout
@@ -102,7 +102,7 @@ def test_an_inherited_zip_name_is_replaced(amk, tmp_path):
   other = tmp_path / "other.zip"
   with zipfile.ZipFile(other, "w") as z:
     z.writestr("other.txt", "another payload\n")
-  r = run(amk, tmp_path, "$(info [$(bash [ -f /zip/__init__.mk ] && echo $${COSMOPOLITAN_INIT_ZIPOS})])",
+  r = run(amk, tmp_path, "$(info [$(bash [ -f /zip/usr/share/amk/init.dialect ] && echo $${COSMOPOLITAN_INIT_ZIPOS})])",
           env={"COSMOPOLITAN_INIT_ZIPOS": str(other)})
   assert r.returncode == 0, r.stdout + r.stderr
   assert f"[{amk}]" in r.stdout, r.stdout

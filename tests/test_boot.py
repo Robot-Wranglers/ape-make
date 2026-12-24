@@ -3,12 +3,13 @@
 A shell entry runs by its path under /zip under the payload's bash, so the script is its own
 argument zero, the caller's arguments follow, and the engine names itself in
 COSMOPOLITAN_INIT_ZIPOS. A run already booted skips it, and one that cannot use the payload's
-bash says so on stderr. `--bundle-main` writes the entry from a file's extension.
+bash says so on stderr. `--bundle-main` writes the entry; a payload holds one main, by write or run.
 """
 
 import os
 import pty
 import select
+import shutil
 import subprocess
 
 import pytest
@@ -18,19 +19,18 @@ from conftest import sh
 script = "\n".join([
   'echo "zero=$0 source=${BASH_SOURCE[0]} args=$*"',
   'echo "self=${COSMOPOLITAN_INIT_ZIPOS}"',
-  '[ -f /zip/bin/amk.sh ] && echo reads-zip',
+  '[ -f /zip/usr/share/amk-builtins/amk.sh ] && echo reads-zip',
   "",
 ])
 
 
 @pytest.fixture(scope="module")
 def booting(amk, tmp_path_factory):
-  """A copy of the binary whose payload carries a boot script, and an entry makefile a run falls back to."""
+  """A copy of the binary whose payload carries a boot script."""
   src = tmp_path_factory.mktemp("boot")
-  (src / "entry.mk").write_text("all:\n\t@echo ran-as-make\n")
-  (src / "__main__.sh").write_text(script)
+  (src / "tool.sh").write_text(script)
   out = src / "boot.amk"
-  r = sh(amk, ["--bundle", "entry.mk", "__main__.sh", "--out", str(out)], cwd=src)
+  r = sh(amk, ["--bundle-main", "tool.sh", "--out", str(out)], cwd=src)
   assert r.returncode == 0, r.stderr
   return out
 
@@ -50,8 +50,10 @@ def test_the_script_runs_by_its_path(booting):
   assert r.stderr == "", r.stderr
 
 
-def test_a_booted_run_skips_the_script(booting):
-  r = sh(booting, ["-s"], env={"AMK_BOOTED": "1"})
+def test_a_booted_run_skips_the_script(booting, tmp_path):
+  mk = tmp_path / "host.mk"
+  mk.write_text("all:\n\t@echo ran-as-make\n")
+  r = sh(booting, ["-s", "-f", str(mk)], env={"AMK_BOOTED": "1"})
   assert r.returncode == 0, r.stdout + r.stderr
   assert r.stdout.strip() == "ran-as-make", r.stdout
 
@@ -64,6 +66,17 @@ def test_no_path_with_a_boot_script_warns(booting):
 def test_no_cache_home_warns(booting):
   r = bare(booting, [], PATH=os.environ["PATH"])
   assert "warning: no HOME and no XDG_CACHE_HOME" in r.stderr, r.stderr
+
+
+def test_an_unset_path_keeps_the_system_default(amk, tmp_path):
+  mk = tmp_path / "a.mk"
+  mk.write_text("a: ; @echo hi\npath: ; @printf '%s\\n' \"$$PATH\"\n")
+  cache = str(tmp_path / "cache")
+  r = bare(amk, ["-f", str(mk)], XDG_CACHE_HOME=cache, AMK_DIALECT="0")
+  assert r.returncode == 0 and r.stdout.strip() == "hi", r.stdout + r.stderr
+  r = bare(amk, ["-f", str(mk), "path"], XDG_CACHE_HOME=cache)
+  first, _, rest = r.stdout.strip().partition(":")
+  assert first.startswith(cache) and "/bin" in rest.split(":"), r.stdout + r.stderr
 
 
 def test_a_failed_unpack_warns(booting):
@@ -103,7 +116,6 @@ def test_no_bash_warns_and_stops(booting, tmp_path):
   assert r.returncode == 127, r.stdout + r.stderr
   assert "bash: no bash on PATH" in r.stderr, r.stderr
   assert "warning: the entry /zip/__main__.sh did not run" in r.stderr, r.stderr
-  assert "ran-as-make" not in r.stdout, r.stdout
 
 
 def entry(amk, src, name, text, binary=None):
@@ -157,6 +169,55 @@ def test_a_payload_holds_one_entry(amk, tmp_path):
   first.rename(kept)
   r = entry(amk, tmp_path, "tool.lua", "print('second')\n", binary=kept)
   assert r.returncode == 2, r.stdout + r.stderr
-  assert "the payload already has an entry" in r.stderr and "__main__.sh" in r.stderr, r.stderr
+  assert "a payload holds one main" in r.stderr and "__main__.sh" in r.stderr, r.stderr
   again = entry(amk, tmp_path, "tool.sh", "echo replaced\n", binary=kept)
   assert sh(again, []).stdout.strip() == "replaced"
+
+
+def refused_two_mains(r, *names):
+  assert r.returncode == 2, r.stdout + r.stderr
+  assert "a payload holds one main" in r.stderr and "--bundle-rm removes one" in r.stderr, r.stderr
+  for name in names:
+    assert name in r.stderr, r.stderr
+
+
+def test_a_makefile_main_refuses_an_entry_beside_it(amk, tmp_path):
+  made = entry(amk, tmp_path, "tool.mk", "all:\n\t@true\n")
+  kept = tmp_path / "made.amk"
+  made.rename(kept)
+  r = entry(amk, tmp_path, "tool.sh", "echo second\n", binary=kept)
+  refused_two_mains(r, "__main__.mk", "__main__.sh")
+
+
+def test_an_entry_refuses_a_makefile_main_beside_it(amk, tmp_path):
+  made = entry(amk, tmp_path, "tool.sh", "echo first\n")
+  kept = tmp_path / "made.amk"
+  made.rename(kept)
+  (tmp_path / "program.mk").write_text("all:\n\t@true\n")
+  r = sh(kept, ["--bundle", "program.mk", "--out", str(tmp_path / "both.amk")], cwd=tmp_path)
+  refused_two_mains(r, "__main__.sh", "__main__.mk")
+
+
+def test_one_bundle_refuses_two_mains(amk, tmp_path):
+  (tmp_path / "program.mk").write_text("all:\n\t@true\n")
+  (tmp_path / "__main__.sh").write_text("echo second\n")
+  r = sh(amk, ["--bundle", "program.mk", "__main__.sh", "--out", str(tmp_path / "both.amk")], cwd=tmp_path)
+  refused_two_mains(r, "__main__.mk", "__main__.sh")
+
+
+def test_a_run_refuses_a_payload_with_two_mains(amk, tmp_path):
+  if shutil.which("zip") is None:
+    pytest.skip("no zip to add a payload member outside amk")
+  made = entry(amk, tmp_path, "tool.sh", "echo entry-ran\n")
+  (tmp_path / "__main__.mk").write_text("all:\n\t@echo make-ran\n")
+  subprocess.run(["zip", "-q", str(made), "__main__.mk"], cwd=tmp_path, check=True)
+  for env in ({}, {"AMK_BOOTED": "1"}):
+    r = sh(made, ["-s"], env=env)
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "the payload holds two mains" in r.stderr and "--bundle-rm removes the other" in r.stderr, r.stderr
+    assert "/zip/__main__.sh" in r.stderr and "/zip/__main__.mk" in r.stderr, r.stderr
+    assert "entry-ran" not in r.stdout and "make-ran" not in r.stdout, r.stdout
+  fixed = tmp_path / "fixed.amk"
+  r = sh(made, ["--bundle-rm", "__main__.mk", "--out", str(fixed)])
+  assert r.returncode == 0, r.stdout + r.stderr
+  assert sh(fixed, []).stdout.strip() == "entry-ran"

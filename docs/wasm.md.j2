@@ -1,12 +1,16 @@
-<!-- header # wasm "WebAssembly Engine" | ^ overview.md#wasm | Engine API #engine-api | Engine #engine | Zig #zig | Wat #wat | Go #golang | Cache #cache | Errors #errors | Refs #references -->
+---
+kind: engine
+name: WebAssembly
+---
+<!-- header # wasm "WebAssembly" | ^ overview.md#engines | Engine API #engine-api | Engine #engine | Zig #zig | Wat #wat | golang #golang | Cache #cache | Errors #errors | Refs #references -->
 <!-- /header -->
 
 WASM support in `amk` is via an interface that follows the [language engine API](#engine-api), using a cosmo'd wasm3 interpreter[^wasm3], bundled by default at 0.9.0.
-Since WASM itself is effectively polyglot, we can build on top of this engine to create others known as [stacked engines](FFI.md#stacked-engines).  See the [golang](#golang) and [zig](#zig) support.
+Since WASM itself is effectively polyglot, we can build on top of this engine to create others known as [stacked engines](FFI.md#stacked-engines).  See the [golang](go.md#golang) and [zig](zig.md#zig) support.
 
 To put it another way: WASM is a *backup plan for any missing engine*, or what you might call a *factory for engines*.  Raw WASM can come from disk precompiled, or you can setup a bit of plumbing to specify a cross-compilation procedure that generates WASM on-demand.  
 
-Either way.. guests can run in-process through wasm3, enjoy the [usual FFI](FFI.md#ffi), use [imports](overview.md#import-mode) to lift whole namespaces to be accessed by the amk runtime, or accessed guest-to-guest as usual.
+Either way.. guests can run in-process through wasm3, enjoy the [usual FFI](FFI.md#ffi), use [imports](engines.md#import-mode) to lift whole namespaces to be accessed by the amk runtime, or accessed guest-to-guest as usual.
 
 You could also think of the wasm support as generalizing make's own `load`[^make-load], and serving a similar purpose.  In amk, `load module.wasm` just works the way you'd expect.  This is the file-backed alternative to the inline-and-import approach, and uses the usual [module search order](overview.md#modules).
 
@@ -15,7 +19,6 @@ You could also think of the wasm support as generalizing make's own `load`[^make
 ## See Also
 
 * upstream wasm3 interpreter[^wasm3] (0.9.0 bundled by default)
-* the main [overview](overview.md#wasm) of the wasm engine
 * more detailed [capabilities table](FFI.md#capabilities-by-engine)
 * amk's [wasm module](../payload/lib/amk/wasm.mk), wrapping the above into a toolkit and compilation pipeline over the engine
 * Demos: [zig](../demos/wasm-zig.amk), [wasm text](../demos/wasm-wat.amk), and [golang](../demos/wasm-golang.amk); each usage section below is one of them
@@ -60,6 +63,8 @@ A reader answers the whole length, so a call with a short buffer can retry with 
 
 ## Usage (Filesystem / Raw WASM)
 
+A module imported from a file, then called lifted and through `exec`:
+
 ```Makefile
 # the exports, then a lifted call and the same call through exec: fib, 6765, 55
 exports := $(wasm.import src/wasm3-0.9.0/test/lang/fib32.wasm)
@@ -73,21 +78,18 @@ slow := $(wasm.exec deadline 100 fib 45)
 The one-shot forms run wasm3's own command line in a fork, a module path and its
 arguments; `amk --wasm` is that command line.
 
-```bash
-# prints "Result: 6765" on stderr
-./amk --wasm --func fib src/wasm3-0.9.0/test/lang/fib32.wasm 20
+```bash {.cli_example}
+$ ./amk --wasm --func fib src/wasm3-0.9.0/test/lang/fib32.wasm 20
+```
+```text {.cli_output}
+Result: 6765
 ```
 
 <a id="zig"></a>
 
 ## Usage (Zig)
 
-A function compiled in a container and called as a make function.
-
-```Makefile
-{{ open("demos/wasm-zig.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
--->
+Zig is on the [Zig page](zig.md#zig).
 
 <a id="wat"></a>
 
@@ -95,25 +97,19 @@ A function compiled in a container and called as a make function.
 
 The same function as a module written by hand; the toolchain is one assembler.
 
-```Makefile
-{{ open("demos/wasm-wat.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+{{ embed("demos/wasm-wat.amk") }}
 
 <a id="golang"></a>
 <a id="wasi-programs"></a>
 
-## Usage (Go)
+## Usage (golang)
 
-Support for golang is available, but this is *not* a native engine: golang is compiled to wasm on demand.  It runs via the wasm guest, i.e. it still executes in-process, but the compilation itself _requires docker_ for portability and reproducibility.  (If that spoils the sense of minimalism.. you can also just pre-compile and ship a wasm file and use that more directly to remove the JIT aspect.) Caching and cache-invalidation happens [the way you'd expect](#caching) based on source changes, or changes in the compilation pipeline (both are content-addressable, treated as invisible intermediate files). 
-
-```Makefile
-{{ open("demos/wasm-golang.amk").read().split("\n\n", 1)[1].rstrip() }}
-```
+golang is on the [golang page](go.md#golang).
 
 <a id="caching"></a>
 <a id="cache"></a>
 
-## The Cache
+## Cache
 
 A module is content-addressed. By default intermediate compilation (e.g. golang -> wasm on demand) put results in the `wasm.dir` folder, which defaults to `.amk/wasm`.  Hash is the checksum of the three inputs *(Dockerfile, compile command and source)*, corresponding to a file written only when absent.
 
@@ -121,9 +117,11 @@ A module is content-addressed. By default intermediate compilation (e.g. golang 
 
 ## Errors
 
+Each message, and what it means:
+
 | Message | Means |
 | --- | --- |
-| `amk.engine: <name>: a wasm guest imports modules; give jit.build=, the compile command, or define <name>.build` | The engine was registered before its compile command was defined |
+| `amk.engine: <name>: a wasm guest imports modules;`<br>`give jit.build=, the compile command, or define <name>.build` | The engine was registered before its compile command was defined |
 | `<name>.import: wasm import exited with status 1` | The build left no module, or not a module; the compiler's own stderr is above the message |
 | `stacked engine <name> does not define <form>` | A form the factory does not make, such as `@name.exec` |
 
@@ -133,9 +131,9 @@ Each stops make at the line.
 
 ## References
 
-- [The engine table](overview.md#wasm), where wasm sits among the engines.
+- [The engine table](overview.md#engines), where wasm sits among the engines.
 - [Modules](overview.md#modules), for `load` across every engine.
-- [Import mode](overview.md#import-mode), what `load` and `import` share.
+- [Import mode](engines.md#import-mode), what `load` and `import` share.
 - [WebAssembly](https://en.wikipedia.org/wiki/WebAssembly), on Wikipedia.
 
 [^wasm3]: wasm3, a fast WebAssembly interpreter, [gh://wasm3/wasm3](https://github.com/wasm3/wasm3).

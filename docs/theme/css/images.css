@@ -1,0 +1,3 @@
+/* image frames read lighter: a translucent slate instead of the solid one */
+.rst-content .img_container { background: rgba(76, 86, 106, 0.2); border-color: rgba(46, 52, 64, 0.2); }
+[data-theme="dark"] .rst-content .img_container { background: rgba(67, 76, 94, 0.25); border-color: rgba(76, 86, 106, 0.6); }

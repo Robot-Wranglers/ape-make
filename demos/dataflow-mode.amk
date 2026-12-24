@@ -1,0 +1,16 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/dataflow-mode.amk: dataflow mode with a fixed values directory, so kept values last between runs.
+
+$(amk.mode dataflow)
+amk.dataflow_dir := build/values
+
+@lua.target
+define answer
+  print(6 * 7)
+endef
+
+__main__:
+	test "$(amk.goal answer)" = 42
+	test -f $(amk.dataflow_dir)/answer.json
+	ls $(amk.dataflow_dir)

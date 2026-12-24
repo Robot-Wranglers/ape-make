@@ -11,6 +11,8 @@ docs.site.port ?= 8418
 render          = uv run --quiet --script docs/tools/render.py
 docs.mkdocs     = cd docs && uv run --quiet --with mkdocs==1.6.1 \
   --with pymdown-extensions==10.16 mkdocs
+docs.site.url   = http://127.0.0.1:$(docs.site.port)/$(notdir $(docs.repo))/
+docs.site.pid   = { lsof -nP -iTCP:$(docs.site.port) -sTCP:LISTEN -t || true; } | xargs
 log             = printf 'via/amk %s: %s\n' '$1' '$2' >&2
 
 # Diagrams: rendered by a parent compose.mk's drawio plugin, if there is one.
@@ -22,7 +24,7 @@ docs.drawio.old = $(foreach f,$(docs.drawio), \
   $(if $(shell test $(f:.drawio=.png) -nt $(f) && echo ok),,$(f)))
 
 .PHONY: docs docs.stage docs.build docs.deploy docs.check
-.PHONY: docs.drawio docs.serve serve
+.PHONY: docs.drawio docs.serve serve docs.site.free docs.stop docs.restart
 
 docs: docs.build
 	@# Build the site, then the diagrams.
@@ -41,9 +43,28 @@ docs.build: docs.stage
 	$(docs.mkdocs) build --clean --quiet --strict
 	$(call log,docs.build,site built in docs/site)
 
-serve: docs.stage
+serve: docs.site.free docs.stage
 	@# Serve the site live; a template edit needs another docs.stage.
 	$(docs.mkdocs) serve --open --dev-addr 127.0.0.1:$(docs.site.port)
+
+docs.site.free:
+	@# Fail when the site port is held, naming its url and pid.
+	pid=$$($(docs.site.pid)); [ -z "$$pid" ] || { \
+	  printf 'via/amk serve: already serving at %s (pid %s)\n' '$(docs.site.url)' "$$pid" >&2; \
+	  printf 'via/amk serve: make docs.restart replaces it; make docs.stop ends it\n' >&2; \
+	  exit 1; }
+
+docs.stop:
+	@# End the live site server, waiting until its port is free.
+	pid=$$($(docs.site.pid)); [ -n "$$pid" ] || exit 0; \
+	kill $$pid; \
+	for i in 1 2 3 4 5 6 7 8 9 10; do [ -n "$$($(docs.site.pid))" ] || break; sleep 0.5; done; \
+	printf 'via/amk docs.stop: stopped pid %s on %s\n' "$$pid" '$(docs.site.url)' >&2
+
+docs.restart:
+	@# Replace the live site server with a fresh one.
+	$(MAKE) -f docs/docs.amk docs.stop
+	$(MAKE) -f docs/docs.amk serve
 
 docs.deploy: docs.build
 	@# Publish docs/site to the gh-pages branch of origin.

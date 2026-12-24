@@ -237,7 +237,7 @@ amk_buf_write (struct amk_sink *s, const char *p, size_t n)
 static int amk_load_qualified (const char *path);
 static char *amk_load_find (const floc *flocp, const char *lib, const char *path);
 
-/* The library roots a payload name is looked up in, in order: each colon-separated entry of the path variable, spelled as python spells its own or as AMK_PATH, then the payload's own lib, so an entry shadows the payload as python's path shadows its stdlib.  */
+/* The library roots a payload name is looked up in, in order: each colon-separated entry of the path variable, spelled as python spells its own or as AMK_PATH, then the payload's own lib, then the binary's own share, so an entry shadows the payload as python's path shadows its stdlib.  */
 const char **
 amk_load_roots (size_t *n)
 {
@@ -263,8 +263,9 @@ amk_load_roots (size_t *n)
             ++p;
         }
       free (copy);
-      roots = xrealloc (roots, (count + 1) * sizeof *roots);
+      roots = xrealloc (roots, (count + 2) * sizeof *roots);
       roots[count++] = "/zip/lib";
+      roots[count++] = "/zip/usr/share";
     }
   *n = count;
   return roots;
