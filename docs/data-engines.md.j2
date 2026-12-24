@@ -19,7 +19,7 @@ But whereas language-engines bring callables and values, and data-engines bring 
 ## Workspaces
 
 A workspace is a named store a data engine holds: one JSON value for jq, one database for
-sqlite. It lives in the make process for the whole run, so a makefile, every guest and
+sqlite and cypher, one clause database for trilog. It lives in the make process for the whole run, so a makefile, every guest and
 every recipe reach the same one, each change lands in turn, and each moves its
 [version](#version-and-wait). It is created empty or seeded:
 

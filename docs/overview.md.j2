@@ -227,11 +227,11 @@ load dkjson.lua
 
 #### Recursive Descent
 
-Recursive descent for subdirs takes the first available match:
+Recursive descent searches subdirs at any depth, and must match exactly one file:
 
 ```Makefile
 # via filesystem, anywhere
-load ./src/.../stats.py 
+load ./src/.../stats.lua
 ```
 
 <a id="best-effort"></a>
@@ -302,11 +302,11 @@ Most guest engines are embedded, i.e. linked into `amk` directly.  Jump to [stac
 {# Beyond that split, there's others too, sLet's get organized, we need a few concepts. #}
 
 
-**[Language Engines](engines.md#language-engines)** run a guest language in `amk`: [lua](lua.md#lua), [micropython](python.md#micropy) and [cpython](python.md#cpython), [s7](lisp.md#s7) (lisp), [quickjs](js.md#quickjs), [gawk](awk.md#gawk), [wasm3](wasm.md), [tcc](tcc.md#tcc) (C) and [trilog](trilog.md) (a prolog, and a data engine too).  Language engines work over **namespaces**, i.e. a group of functions and values that *[import](engines.md#import-mode)* may lift into the host (and make available to other guests via [FFI](FFI.md))
+**[Language Engines](engines.md#language-engines)** run a guest language in `amk`: [lua](lua.md#lua), [micropython](python.md#micropy) and [cpython](python.md#cpython), [s7](lisp.md#s7) (lisp), [quickjs](js.md#quickjs), [gawk](awk.md#gawk), [wasm3](wasm.md), [tcc](tcc.md#tcc) (C), [bash](bundling.md#entry-script) and [trilog](trilog.md) (a prolog, and a data engine too).  Language engines work over **namespaces**, i.e. a group of functions and values that *[import](engines.md#import-mode)* may lift into the host (and make available to other guests via [FFI](FFI.md))
 
 **[Data Engines](engines.md#data-engines),** are like language engines and guests like [SQL](sqlite.md#sqlite) and [jqlang](jq.md#jq) do *involve* languages, but there's something extra too.  Full details [here](data-engines.md), but let's do the overview quickly:  less namespaces, more **workspaces**, i.e. data stores that `import` can seed with a value, plus mutators that change values.  Data-engines are interesting because besides the [simple stuff](sqlite.md#sqlite), `amk` also leverages them into [collaborative concurrent datastructures](tspace.md), allowing for guests to talk to each other without the host in the middle.  The data engines are [jq](jq.md#jq), [sqlite](sqlite.md#sqlite), [cypher](cypher.md) and [trilog](trilog.md) (a prolog).
 
-**[Stacked Engines](engines.md#stacked-engines).** Do we need engines on engines?  Yes!  Quick version: stacked engines run guests *derived* from the layers above: they are not linked into the binary, and may involve a caching JIT cross-compilation pipeline.  For something like the [wasm support](wasm.md) that is the whole point, but there are other reasons too, like wrangling DSLs, or moving from data engines to [datastructures](dsys.md#pools) and [services on those datastructures](tspace.md).  Stacked engines are *user-space*, with no C layer, so they live in the [standard library](#stdlib) and can be user-defined and distributed as [modules](#modules) via [bundling payloads](bundling.md).  For examples, see also: [golang](go.md#golang), [zig](zig.md#zig), [amklang](FFI.md#stacked-engines) and [bash](bundling.md#entry-script).
+**[Stacked Engines](engines.md#stacked-engines).** Do we need engines on engines?  Yes!  Quick version: stacked engines run guests *derived* from the layers above: they are not linked into the binary, and may involve a caching JIT cross-compilation pipeline.  For something like the [wasm support](wasm.md) that is the whole point, but there are other reasons too, like wrangling DSLs, or moving from data engines to [datastructures](dsys.md#pools) and [services on those datastructures](tspace.md).  Stacked engines are *user-space*, with no C layer, so they live in the [standard library](#stdlib) and can be user-defined and distributed as [modules](#modules) via [bundling payloads](bundling.md).  For examples, see also: [golang](go.md#golang), [zig](zig.md#zig) and [amklang](FFI.md#stacked-engines).
 
 Every engine shares one API, in a few interface styles and access modes; the [engines overview](engines.md) introduces each with examples, with each engine's version, source and size, and the [FFI docs](FFI.md) are the full reference.
 

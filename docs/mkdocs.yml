@@ -19,12 +19,6 @@ extra:
 nav:
   - Overview:
     - Introducing: index.md
-  - Command Line:
-    - Command Line: cli.md
-  - Bundling:
-    - Bundling: bundling.md
-  - Functions:
-    - Functions: functions.md
   - Engines:
     - Overview: engines.md
     - Data Engines:
@@ -38,14 +32,15 @@ nav:
       - Lisp: lisp.md
       - Lua: lua.md
       - Javascript: js.md
+      - Awk: awk.md
       - C (tcc): tcc.md
       - WASM: wasm.md
+    - Stacked Engines:
       - Golang: go.md
       - Zig: zig.md
-    - Awk: awk.md
-    - FFI: FFI.md
-  - Grammar:
-    - Grammar: grammar.md
+    - Details & FFI: FFI.md
+  - Bundling:
+    - Bundling: bundling.md
   - Runtime:
     - Overview: runtime.md
     - Concepts:
@@ -56,10 +51,16 @@ nav:
       - plex: plex.md
       - actor: actor.md
       - pool: pool.md
+  - Grammar:
+    - Grammar: grammar.md
+  - Command Line:
+    - Command Line: cli.md
+  - Functions:
+    - Functions: functions.md
   - Dataflow:
     - Dataflow: dataflow.md
   - Modules:
-    - Modules: modules.md
+    - Overview: modules.md
     - io: io.md
     - amb: amb.md
     - json: json.md
@@ -67,7 +68,7 @@ nav:
     - tspace: tspace.md
     - utmpl: utmpl.md
     - dsys:
-      - dsys: dsys.md
+      - Overview: dsys.md
       - fsm: fsm.md
       - job: job.md
       - jobman: jobman.md

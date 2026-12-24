@@ -10,9 +10,9 @@ directly; [stacked engines](#stacked-engines) are built on other engines.
 
 | # | Kind | Keeps | Guests |
 | --- | --- | --- | --- |
-| K1 | [Language engines](#language-engines) | Namespaces: functions and values | lua, micropython, cpython, s7, quickjs, gawk, wasm3, tcc, trilog |
+| K1 | [Language engines](#language-engines) | Namespaces: functions and values; gawk and bash keep no state | lua, micropython, cpython, s7, quickjs, gawk, wasm3, tcc, trilog, bash |
 | K2 | [Data engines](#data-engines) | Workspaces: data stores and their mutators | jq, sqlite, cypher, trilog |
-| K3 | [Stacked engines](#stacked-engines) | Whatever the engine below keeps | golang, zig, amklang, bash |
+| K3 | [Stacked engines](#stacked-engines) | Whatever the engine below keeps | golang, zig, amklang, and the rest of the [catalogue](FFI.md#stacked-catalogue) |
 
 **Interface Style** and **Access Mode** are properties of the engine API for each guest.  This section is an overview of each mode / style with examples, but it's a quick guide, and not a full reference.  The API aims to be more or less uniform for all engines.. but guest capabilities do differ somewhat in terms of what they can support.  See the [full FFI documentation](FFI.md) for the gory details.
 
@@ -56,6 +56,7 @@ For one line per engine, see [Misc Examples](#misc-examples); each guest's own p
 <tr><td><a href="wasm.md">wasm3</a></td><td>0.9.0</td><td><a href="https://github.com/wasm3/wasm3/tree/v0.9.0">gh://wasm3/wasm3</a></td><td>0.4 MB</td><td>on</td></tr>
 <tr><td><a href="tcc.md#tcc">tcc</a> (C)</td><td>0.9.28rc</td><td><a href="https://github.com/TinyCC/tinycc/tree/2d3eea205cb6c0f796d01d7d0858eb6c6c1d993f">gh://TinyCC/tinycc</a></td><td>0.7 MB</td><td>on</td></tr>
 <tr><td><a href="trilog.md">trilog</a> (prolog)</td><td colspan="4">Also a <a href="#data-engines">data engine</a>, listed there</td></tr>
+<tr><td><a href="bundling.md#entry-script">bash</a></td><td>5.2.0</td><td>The bundled bash as an engine, run by exec and not linked: <code>$(bash cmd)</code>, <code>@bash.target</code>, and a script as a bundle's entry</td><td>0 MB</td><td>with the tool</td></tr>
 </tbody>
 </table>
 
@@ -81,7 +82,7 @@ For one line per engine, see [Misc Examples](#misc-examples); each guest's own p
 
 ### Language Engines vs Data Engines
 
-Both involve wrapping and running a guest language, but whereas [language engines](FFI.md#language-engines) involve [namespaces](FFI.md#namespaces), [data engines](data-engines.md) get that plus [workspaces](data-engines.md#creating-a-workspace), and some differences with [import mode](data-engines.md#import-mode).
+Both involve wrapping and running a guest language, but whereas [language engines](FFI.md#language-engines) involve [namespaces](FFI.md#namespaces), [data engines](data-engines.md) involve [workspaces](data-engines.md#creating-a-workspace), with some differences in [import mode](data-engines.md#import-mode).  Only [trilog](trilog.md) has both.
 
 The [FFI](FFI.md#ffi) tables every engine by flavor and [capability](FFI.md#capabilities-by-engine).
 
@@ -99,7 +100,6 @@ The [FFI](FFI.md#ffi) tables every engine by flavor and [capability](FFI.md#capa
 <tr><td><a href="go.md#golang">golang</a></td><td>tinygo 0.39.0</td><td><a href="https://hub.docker.com/r/tinygo/tinygo">hub.docker.com/r/tinygo</a>, on the <a href="wasm.md">wasm guest</a></td><td>0 MB</td><td>with wasm3</td></tr>
 <tr><td><a href="zig.md#zig">zig</a></td><td>0.13.0</td><td><a href="https://pkgs.alpinelinux.org/package/v3.21/community/x86_64/zig">pkgs.alpinelinux.org</a>, on the <a href="wasm.md">wasm guest</a></td><td>0 MB</td><td>with wasm3</td></tr>
 <tr><td><a href="FFI.md#stacked-engines">amklang</a></td><td>Makefile-superset</td><td>make itself, registered by the prelude; exec and argv run in a fork of this make</td><td>0 MB</td><td>on</td></tr>
-<tr><td><a href="bundling.md#entry-script">bash</a></td><td>5.2.0</td><td>The bundled bash as an engine, run by exec and not linked: <code>$(bash cmd)</code>, <code>@bash.target</code>, and a script as a bundle's entry</td><td>0 MB</td><td>with the tool</td></tr>
 </tbody>
 </table>
 
@@ -301,7 +301,7 @@ $(work.exec var total = 1;)
 both := $(work.exec print(total);) $(js.exec print(total);)
 ```
 
-See [namespaces](FFI.md#namespaces) for every form, and [persistent state](FFI.md#persistent-state) and [init](FFI.md#init) for the state's lifetime and setup.
+See [namespaces](FFI.md#namespaces) for every form, and [persistent state](FFI.md#persistent-state) and [init](bundling.md#engine-init) for the state's lifetime and setup.
 
 <a id="import-mode"></a>
 
@@ -443,10 +443,10 @@ The [FFI docs](FFI.md) cover the rest of the bridge:
 </thead>
 <tbody>
 <tr><td><a href="FFI.md#persistent-state">Persistent state</a></td><td>One engine state kept for the life of the make process</td></tr>
-<tr><td><a href="FFI.md#data-engines">Data engines</a></td><td>jq values and sqlite databases held by the make process, and the verbs every workspace has</td></tr>
+<tr><td><a href="FFI.md#data-engines">Data engines</a></td><td>Workspaces held by the make process, and the verbs every one has</td></tr>
 <tr><td><a href="jq.md#jq-workspaces">jq workspaces</a></td><td>Named JSON values, updated in the make process with no fork</td></tr>
 <tr><td><a href="FFI.md#up-calls">Up-Calls (Engine Ops)</a></td><td>Namespaces and workspaces from a running recipe's shell</td></tr>
-<tr><td><a href="FFI.md#init">Init</a></td><td>A chunk run in each scripting guest's main state before the parse</td></tr>
+<tr><td><a href="bundling.md#engine-init">Init</a></td><td>A chunk run in each scripting guest's main state before the parse</td></tr>
 <tr><td><a href="FFI.md#hooks">Hooks</a></td><td>Goal and recipe events delivered to a guest</td></tr>
 <tr><td><a href="FFI.md#guest-handle">The guest handle</a></td><td>Variable reads and writes, expansion, and eval from a guest</td></tr>
 <tr><td><a href="FFI.md#host-handle">The host handle</a></td><td>Spawned jobs, their mail, signals and the terminal, and the exit status, from lua and js</td></tr>

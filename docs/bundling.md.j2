@@ -282,7 +282,7 @@ $ ./prog --bundle-init setup.sh --in-place
 ```
 
 An engine takes one init, and one that fails ends the run. jq, sqlite, cypher and awk take
-none. See also [init in the FFI](FFI.md#init).[^init-tests]
+none. Each but bash's runs in its engine's `main`, its output on stderr.[^init-tests]
 
 Every init runs. Bash's is first, once for the whole tree of processes. The others follow in
 each `amk` process, in the order `--list-engines` prints, except that the main entry's own

@@ -1,15 +1,14 @@
-<!-- header # ffi "FFI" | ^ engines.md#engine-api | Engines #capabilities-by-engine | Command Line #cli | State #statefulness | Language #language-engines | Data #data-engines | Up-Calls #up-calls | Binding #code-binding | Stacked Engines #stacked-engines | Reflection #reflection | Refs #references -->
-<h1><a id="ffi"></a><a href="engines.md#engine-api"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.up.dark.svg"><img src="img/hdr/docs-ffi.ffi.up.svg" alt="up"></picture></a>The FFI<a href="#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.10.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.10.svg" alt="Refs"></picture></a><a href="#reflection"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.8.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.8.svg" alt="Reflection"></picture></a><a href="#stacked-engines"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.7.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.7.svg" alt="Stacked Engines"></picture></a><a href="#decorators"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.6.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.6.svg" alt="Decorators"></picture></a><a href="#up-calls"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.5.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.5.svg" alt="Up-Calls"></picture></a><a href="#data-engines"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.4.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.4.svg" alt="Data"></picture></a><a href="#language-engines"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.3.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.3.svg" alt="Language"></picture></a><a href="#statefulness"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.2.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.2.svg" alt="State"></picture></a><a href="#cli"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.1.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.1.svg" alt="Command line"></picture></a><a href="#capabilities-by-engine"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.0.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.0.svg" alt="Engines"></picture></a><br clear="all"></h1>
+<!-- header # ffi "Details & FFI" | ^ engines.md#engine-api | Engines #capabilities-by-engine | Command Line #cli | State #statefulness | Language #language-engines | Data #data-engines | Up-Calls #up-calls | Binding #code-binding | Stacked Engines #stacked-engines | Reflection #reflection | Refs #references -->
+<h1><a id="ffi"></a><a href="engines.md#engine-api"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.up.dark.svg"><img src="img/hdr/docs-ffi.ffi.up.svg" alt="up"></picture></a>Details &amp; FFI<a href="#references"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.10.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.10.svg" alt="Refs"></picture></a><a href="#reflection"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.8.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.8.svg" alt="Reflection"></picture></a><a href="#stacked-engines"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.7.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.7.svg" alt="Stacked Engines"></picture></a><a href="#decorators"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.6.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.6.svg" alt="Decorators"></picture></a><a href="#up-calls"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.5.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.5.svg" alt="Up-Calls"></picture></a><a href="#data-engines"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.4.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.4.svg" alt="Data"></picture></a><a href="#language-engines"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.3.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.3.svg" alt="Language"></picture></a><a href="#statefulness"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.2.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.2.svg" alt="State"></picture></a><a href="#cli"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.1.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.1.svg" alt="Command line"></picture></a><a href="#capabilities-by-engine"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.ffi.0.dark.svg"><img align=right src="img/hdr/docs-ffi.ffi.0.svg" alt="Engines"></picture></a><br clear="all"></h1>
 <!-- /header -->
 
 The several engines for `amk` come in a few primary flavors:
 
 | Type | State | Reads / Calls | Engines |
 | --- | --- | --- | --- |
-| [Language Engines](#language-engines)  | namespaces | Guest program functions & declared variables | [lua](lua.md#lua), [s7](lisp.md#s7), [micropy](python.md#micropy), [js](js.md#quickjs), [wasm](wasm.md), [tcc](tcc.md#tcc), [trilog](trilog.md) |
+| [Language Engines](#language-engines)  | namespaces; none for awk and bash | Guest program functions & declared variables; for awk and bash, simple program I/O | [lua](lua.md#lua), [s7](lisp.md#s7), [micropy](python.md#micropy), [js](js.md#quickjs), [wasm](wasm.md), [tcc](tcc.md#tcc), [trilog](trilog.md), [awk](awk.md#gawk), [bash](bundling.md#entry-script) |
 | [Data Engines](#data-engines)         | workspaces | Backend store (in-memory or disk); programs that filter or mutate it | [jq](jq.md#jq), [sqlite](sqlite.md#sqlite), [cypher](cypher.md), [trilog](trilog.md) |
-| Stateless Engines                     | none | Simple program I/O | [awk](awk.md#gawk), bash |
-| [Stacked Engines](#stacked-engines)   | None, or a guest's workspaces for the [data variety](#data-variety) | Targets and functions its decorators write | amk, [utmpl](utmpl.md), [tspace](tspace.md) |
+| [Stacked Engines](#stacked-engines)   | None, or a guest's workspaces for the [data variety](#data-variety) | Targets and functions its decorators write | amklang, [golang](go.md), [zig](zig.md), and the rest of the [catalogue](#stacked-catalogue) |
 
 Each engine describes one guest.  Thus each engine *kind* must perform at least wrap-and-run services for some language (that's exactly the *minimum* description for a new guest), and each engine can also contribute new [code-binding decorators](#code-binding).  Past that, the major engine-variants, where some engines may have some *awareness* of what they are wrapping, or some ability to operate *on* it as well as *with* it.  Some kinds have a concept of saved-state, and some have a concept multiple scratchpads for that state, etc.
 
@@ -135,85 +134,47 @@ Every builtin has a star form whose arguments may name variables.
 
 ### Load
 
-Make's `load` directive takes a [module](overview.md#modules), one file for one engine,
-instead of a shared object, and the file's extension picks the engine: every engine claims its own name and each of its aliases, so `.lua`,
-`.js`, `.s7` and `.lisp`, `.micropy`, `.wasm` and `.wasm3`, `.jq`, and `.sqlite` and
-`.sqlite3` are claimed in this build. A language engine imports the file's text into
-`main`, so its functions are make functions on the next line; wasm imports the module at
-that path; a data engine loads the file as the whole of its `main` state. Each loaded path
-joins `.LOADED`, and `load` is in `.FEATURES`.
+Reads a file into the engine its extension names. [Modules](overview.md#modules) has the
+tour; this is the reference.
 
 ```Makefile
-# twice.lua beside the makefile holds "function twice(x) return 2 * x end"
+# A lua file's functions become make functions
 load ./twice.lua
 answer := $(twice 21)
 
-# state.jq holds a json document, now main's value
+# A jq file becomes the main workspace
 load ./state.jq
 n := $(jq.get .a | length)
 
-# the payload's own library for lua, and a walk for one file below it
-load dkjson.lua
-load .../dkjson.lua
+# Optional: skipped when the file is missing
+-load ./local.lua
 ```
 
-Where the file is looked for follows the path's first characters, the way `include` and
-`$(amk.include ...)` divide the work:
+Each file is read once, during the parse, and what that does depends on the kind of engine:
 
-| Path | Looked for |
+| Engine | Effect |
 | --- | --- |
-| `./x.lua`, `../x.lua` | At that path under the working directory |
-| `/opt/x.lua` | At that absolute path; `/zip/...` reaches the payload by hand |
-| `x.lua`, `sub/x.lua` | Under each library root's folder for the engine in turn, `<root>/lua/`; the roots are the entries of `AMKPATH`, colon separated, then the payload's `/zip/lib` |
+| Language | Imports the file into `main`; awk and bash keep no state, so they cannot load |
+| Data | Replaces the `main` workspace with the file; trilog adds the file's clauses to it |
+| [Stacked](#stacked-engines) | Imports the file through the engine's toolchain, once the engine itself is loaded |
 
-`AMKPATH` works as python's path does: each entry is laid out like `lib/`, with `<eng>/`,
-`amk/` and `<name>/` folders, is searched ahead of the payload, and so shadows it; the
-payload fallback and `amk.include` walk the same roots in the same order. `AMK_PATH` is
-read when `AMKPATH` is unset.
+The path decides where to look:
 
-One path component spelled `...` walks every depth below the directory before it, that
-directory included, in sorted order: `./mods/.../x.lua` finds `./mods/a/b/x.lua`, and
-`.../dkjson.lua` finds `/zip/lib/lua/dkjson.lua`. The walk must end at exactly one file.
+| Path | Finds |
+| --- | --- |
+| `./twice.lua`, `/opt/twice.lua` | That file |
+| `./mods/.../twice.lua` | The one file of that name at any depth below `./mods` |
+| `dkjson.lua` | A file in the engine's folder of the [library path](overview.md#module-path) |
+| `amb`, `dsys/fsm` | An engine's library file by that name, else an [amk module](overview.md#module-index) |
 
-When two engines claim one extension the first in the engine table wins, so cpython would
-take `.py` ahead of micropy whenever it is built in. A loaded file is read at the parse and
-never rebuilt. A user-defined engine, [registered](#stacked-engines) with `amk.engine`,
-claims its name and aliases too, after every row: `load fib.zig` below `$(amk.engine zig,
-guest=wasm)` is `@zig.import` over that file, the file's text under its basename; the same
-line above the registration is an unclaimed extension.
+Some mistakes stop make even in the optional form:
 
-A [payload](bundling.md#payloads) name no engine claims, `load amb` with no extension or
-`load amb.scm` with an unclaimed one, gets one last search of the payload, which a
-[bundle](bundling.md#payload-operations) extends with its own files, in this order, first match taken:
+| Problem | `load` | `-load` |
+| --- | --- | --- |
+| No such file or module, an extension no engine claims, an error in the guest | Stops | Skips it |
+| More than one match, a file named `init`, a shared object, an awk or bash file | Stops | Stops |
 
-1. `/zip/lib/<eng>/amb.*` over the engine libraries, or exactly `amb.scm` when an
-   extension was given; the directory names the engine, so `lib/s7/amb.scm` loads in s7.
-   The match must be unique: a stem two engine libraries both hold stops make at the
-   line, naming both files, under `-load` too.
-2. whatever `$(amk.include amb)` would read, through `amk.include` itself: `/zip/lib/amk/amb.amk` or `amb.mk`,
-   else `/zip/lib/amb/init.amk`, so a module's own makefile does its setup. `load` degrades to
-   include exactly here, with include's guard, so a name already in `amk.included` is a no-op.
-
-An engine file taken this way prints a warning at the line naming the path and the engine,
-since the directory chose it; the include step is as quiet as `include`, being the intended
-spelling. No hit prints the search order and stops make with `NoSuchModule: ENOENT`;
-`-load` is silent instead. These warnings go
-through `amk.warning`, which prints `file:line: text` on stderr like `$(warning ...)` but
-honors `-s` and `--silent` as given on the command line or in the environment, not the
-`-s` the prelude adds for recipes; it is a builtin too, `$(amk.warning text)`.
-
-A `load` line is idempotent: a path already in `.LOADED` is not read again, silently. Every
-line is still recorded, as written, in `amk.loaded`, the twin of `amk.included`, so that list
-may repeat a name while `.LOADED` holds each path once.
-
-A shared object, `load plugin.so` from a makefile written for stock make, stops make under
-both forms with `PlatformError: ENOSYS`: amk is portable through cosmocc and never dlopens.
-
-A missing file, or a file that does not import, stops make at the line under `load` and is
-silent under `-load`. The errors of the line itself stop make under both: an extension no
-engine claims, named with the extensions that are, a `...` walk that matches more than one
-file, two `...` components, and a file whose stem is `init`, since a module's init has
-[other semantics](bundling.md#modules).
+`.LOADED` lists the files that were read, and `amk.loaded` the names as they were written.
 
 <a id="flags"></a>
 
@@ -304,8 +265,8 @@ with is not a failure: jq's `-e`, and an expired deadline, which answers empty
 <a id="namespaces"></a>
 <a id="state-interface"></a>
 
-<!-- header language-engines "Language Engines" | Init #init | Hooks #hooks | Guest Handle #guest-handle | Host Handle #host-handle | Deadlines #deadlines | Functions #registering-make-functions -->
-<h2><a id="language-engines"></a>Language engines<a href="#registering-make-functions"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.5.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.5.svg" alt="Functions"></picture></a><a href="#deadlines"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.4.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.4.svg" alt="Deadlines"></picture></a><a href="#host-handle"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.3.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.3.svg" alt="Host handle"></picture></a><a href="#guest-handle"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.2.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.2.svg" alt="Guest handle"></picture></a><a href="#hooks"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.1.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.1.svg" alt="Hooks"></picture></a><a href="#init"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.0.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.0.svg" alt="Init"></picture></a><br clear="all"></h2>
+<!-- header language-engines "Language Engines" | Hooks #hooks | Guest Handle #guest-handle | Host Handle #host-handle | Deadlines #deadlines | Functions #registering-make-functions -->
+<h2><a id="language-engines"></a>Language engines<a href="#registering-make-functions"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.5.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.5.svg" alt="Functions"></picture></a><a href="#deadlines"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.4.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.4.svg" alt="Deadlines"></picture></a><a href="#host-handle"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.3.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.3.svg" alt="Host handle"></picture></a><a href="#guest-handle"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.2.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.2.svg" alt="Guest handle"></picture></a><a href="#hooks"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.language-engines.1.dark.svg"><img align=right src="img/hdr/docs-ffi.language-engines.1.svg" alt="Hooks"></picture></a><br clear="all"></h2>
 <!-- /header -->
 
 A language engine's state is a namespace: code run in it defines functions and variables,
@@ -329,11 +290,7 @@ handle a module imports under `amk`, and the library that builds a module from s
 
 <a id="init"></a>
 
-### Init
-
-Before the parse, each language engine runs one chunk in `main`, its output on stderr. The
-chunk is `AMK_<ENGINE>_INIT`, as text or as `@path`; without it, the payload's
-`__init__.<engine>`.
+For the chunk an engine runs before the parse, see [engine init](bundling.md#engine-init).
 
 <a id="hooks"></a>
 
@@ -654,7 +611,8 @@ promise rejects, or the handle's `result()` raises. A function that returns noth
 <h2><a id="data-engines"></a>Data engines<a href="sqlite.md#sqlite-workspaces"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.2.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.2.svg" alt="sqlite"></picture></a><a href="jq.md#jq-workspaces"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.1.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.1.svg" alt="jq"></picture></a><a href="data-engines.md#backings"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.0.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.0.svg" alt="Backings"></picture></a><br clear="all"></h2>
 <!-- /header -->
 
-A data engine's state is a workspace: a jq value or a sqlite database. Programs read it
+A data engine's state is a workspace: a jq value, a sqlite database (which holds a graph
+for cypher), or trilog's clause database. Programs read it
 and change it through a fixed set of verbs, and nothing in it becomes a make function.
 
 | Verb | Call, for a workspace `w` | Does |
@@ -670,7 +628,7 @@ and change it through a fixed set of verbs, and nothing in it becomes a make fun
 Every output is a sequence of lines, which the up-call channel counts. The verbs are a
 contract on the engine row, `struct amk_workspace_ops` in `src/amk/amk.h`.
 [Data engines](data-engines.md) covers seeding a workspace with `import`, keeping it in a
-file with a backing, workspaces made on first use, and each engine's verbs.
+file with a backing, and workspaces made on first use.
 
 <a id="up-calls"></a><a id="engine-ops"></a><a id="calls-from-a-recipe"></a>
 
@@ -786,6 +744,7 @@ The stacked engines amk ships, and the engine each runs on:
 | `amklang` | make itself | the prelude and the preprocessor | [below](#stacked-extras) |
 | `utmpl` | micropy | [utmpl.amk](../payload/lib/amk/utmpl.amk) | [utmpl](utmpl.md) |
 | `tspace` | sqlite, [data variety](#data-variety) | [init.amk](../payload/lib/tspace/init.amk) | [the tuple space](tspace.md) |
+| `graph` | cypher, [data variety](#data-variety) | [init.amk](../payload/lib/graph/init.amk) | [graph](data-engines.md#graph-workspaces) |
 | `petri`<br>`workflow`<br>`kahn`<br>`fsm` | jq, [data variety](#data-variety) | [petri.amk](../payload/lib/dsys/petri.amk) and the forms beside it | [petri](petri.md), [workflow](workflow.md), [kahn](kahn.md), [fsm](fsm.md) |
 | `zig`<br>`wat`<br>`golang`<br>any `guest=wasm` | wasm | [wasm.mk](../payload/lib/amk/wasm.mk) | [the library](wasm.md#engine-api) |
 

@@ -27,12 +27,13 @@
     {%- endif %}
     <li><a href="{{ nav.homepage.url|url }}" class="icon icon-home" aria-label="{% trans %}Docs{% endtrans %}"></a></li>
     {%- if page %}
-      {#- a chapter's first page is that chapter's overview #}
+      {#- a chapter's first page is its overview when titled so, named for the chapter, or alone in it #}
       {%- set label = page.meta.name if page.meta.kind else page.title %}
       {%- if page.parent and (label|lower).startswith((page.parent.title ~ "/")|lower) %}
         {%- set label = label[page.parent.title|length + 1:] %}
       {%- endif %}
-      {%- if page.parent and page.parent.children[0] == page and page.parent.title|lower != "overview" %}
+      {%- if page.parent and page.parent.children[0] == page and page.parent.title|lower != "overview"
+            and (page.title|lower in ["overview", page.parent.title|lower] or page.parent.children|length == 1) %}
         {%- set label = "Overview" %}
       {%- endif %}
       {%- for doc in page.ancestors[::-1] %}
