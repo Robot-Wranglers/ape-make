@@ -127,9 +127,7 @@ static const char *trilog_amk_prelude =
   "'$amk_dump'([]).\n"
   "'$amk_dump'([C|Cs]) :- \\+ \\+ ( numbervars(C, 0, _), '$amk_clause'(C) ), '$amk_dump'(Cs).\n"
   "'$amk_clause'((H :- true)) :- !, '$amk_q'(H), write('.'), nl.\n"
-  "'$amk_clause'((H :- B)) :- '$amk_q'(H), write(' :- '), '$amk_body'(B), write('.'), nl.\n"
-  "'$amk_body'((A, B)) :- !, '$amk_q'(A), write(', '), '$amk_body'(B).\n"
-  "'$amk_body'(G) :- '$amk_q'(G).\n"
+  "'$amk_clause'(C) :- '$amk_q'(C), write('.'), nl.\n"
   "'$amk_q'(T) :- write_term(T, [quoted(true), numbervars(true)]).\n"
   "'$amk_export'(N, V) :- current_predicate(amk_export/2), catch(amk_export(N0, V0), _, fail),\n"
   "  catch(('$amk_text'(N0, N, amk_export/2), '$amk_text'(V0, V, amk_export/2)), _, fail).\n"
@@ -312,12 +310,13 @@ trilog_amk_expand (trilog_t *t, void *ud, const trilog_value_t *in, trilog_value
 static bool
 trilog_amk_eval (trilog_t *t, void *ud, const trilog_value_t *in, trilog_value_t *out)
 {
+  const char *err;
   (void) ud;
   (void) out;
   if (!amk_has_db ())
     return trilog_raise (t, TRILOG_NO_DB);
-  amk_eval (in[0].a);
-  return true;
+  err = amk_eval_try (in[0].a);
+  return err == NULL || trilog_raise (t, err);
 }
 
 /* '$amk_call'(+Name, +Count, +Joined, -Value): Joined is Count arguments separated by the unit separator. */

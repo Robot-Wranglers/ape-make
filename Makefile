@@ -151,6 +151,8 @@ payload.trilog = $(if $(filter trilog,$(engines)),$(addprefix payload/lib/amk/,t
 # The sqlite and cypher libraries add handles to their workspaces, so each ships with its engine.
 payload.sqlite = $(if $(filter sqlite,$(engines)),payload/lib/amk/sqlite.amk)
 payload.cypher = $(if $(filter graphqlite,$(engines)),payload/lib/amk/cypher.amk)
+# The engines topic is a guest's view of the workspaces that answer in rows, which are sqlite's and those built on it.
+payload.engines = $(if $(filter sqlite,$(engines)),$(call payload.topic,engines))
 # The graph library compiles a json document to Cypher, so it needs the cypher and jq engines.
 payload.graph = $(if $(filter-out $(engines),graphqlite jq),,$(call payload.topic,graph))
 

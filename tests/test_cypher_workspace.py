@@ -116,3 +116,58 @@ def test_the_library_adds_match_create_merge_and_select_handles(amk, tmp_path):
   assert _rows(r.stdout, "pairs") == [{"a": 1, "b": 2}], r.stdout
   assert _rows(r.stdout, "rows") == [{"n": 2}], r.stdout
   assert _rows(r.stdout, "bound") == [{"n": 2}], r.stdout
+
+
+def _python(amk, tmp_path, *lines):
+  """The lines run as a python target over an empty workspace G."""
+  mk = tmp_path / "rows.amk"
+  mk.write_text("\n".join([
+    "load cypher",
+    "$(cypher.ns G, create)",
+    "@micropy.target",
+    "define __main__",
+    "  import amk",
+    "  from amk.engines import cypher, sqlite",
+    "  G = cypher['G']",
+    *["  " + line for line in lines],
+    "endef",
+    "",
+  ]))
+  return sh(amk, ["-s", "-f", str(mk)], cwd=tmp_path)
+
+
+@pytest.mark.engines("cypher", "micropy")
+def test_python_reads_every_answer_as_a_list_of_rows(amk, tmp_path):
+  r = _python(amk, tmp_path,
+    "assert G.create('(:T {n: 1})-[:TO]->(:T {n: 2})')[0]['nodes_created'] == 2",
+    "assert G.match('(t:T) RETURN t.n AS n ORDER BY n') == [{'n': 1}, {'n': 2}]",
+    "assert G.match('(t:T {n: 9}) RETURN t.n AS n') == []",
+    "assert G.select('char(97, 10, 98) AS x, NULL AS y') == [{'x': 'a' + chr(10) + 'b', 'y': None}]",
+    "assert G.get('--argjson min 1 MATCH (t:T) WHERE t.n > $min RETURN t.n AS n') == [{'n': 2}]",
+    "assert G.update('CREATE TABLE side(a)') == []",
+    "amk.call('sqlite.ns', 'S', 'create')",
+    "assert sqlite['S'].get('SELECT 1 AS a UNION SELECT 2') == [{'a': 1}, {'a': 2}]",
+    "print('held')")
+  assert r.returncode == 0 and r.stdout == "held\n", r.stdout + r.stderr
+
+
+@pytest.mark.engines("cypher", "micropy")
+def test_python_still_reaches_the_text_handles_and_the_engine_functions(amk, tmp_path):
+  r = _python(amk, tmp_path,
+    "G.create('(:T {n: 1})')",
+    "assert amk.call('G.match', '(t:T) RETURN t.n AS n') == '{\"n\":1}'",
+    "assert amk.cypher('SELECT 6 * 7 AS n') == amk.call('cypher', 'SELECT 6 * 7 AS n') != ''",
+    "assert amk.cypher.ns('G', 'get', 'MATCH (t:T) RETURN t.n AS n') == '{\"n\":1}'",
+    "print('held')")
+  assert r.returncode == 0 and r.stdout == "held\n", r.stdout + r.stderr
+
+
+@pytest.mark.engines("cypher", "micropy")
+@pytest.mark.parametrize("line, why", [
+  ("G.mtach('(t) RETURN t')", "G.mtach"),
+  ("cypher['nosuch'].match('(t) RETURN t')", "nosuch.match"),
+  ("G.match('(t RETURN t')", "SyntaxError"),
+])
+def test_python_fails_on_a_wrong_handle_workspace_or_query(amk, tmp_path, line, why):
+  r = _python(amk, tmp_path, line)
+  assert r.returncode != 0 and why in r.stderr, r.stdout + r.stderr

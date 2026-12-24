@@ -107,7 +107,9 @@ amk_state_run (const struct amk_engine *e, void *state, struct amk_sink *out, co
   const char *outer = amk_binding_engine;
   int rc;
   amk_binding_engine = e->name;
+  ++amk_guests;
   rc = amk_state_member (e, state, out, op, prog);
+  --amk_guests;
   amk_binding_engine = outer;
   return rc;
 }

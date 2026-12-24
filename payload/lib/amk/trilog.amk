@@ -16,6 +16,8 @@ endef
 # The at line @trilog.import.event_calculus: the define after the calculus.
 trilog.import.event_calculus_star = $(trilog.import $(1), \
   $(trilog.event_calculus)$(trilog.event_calculus.nl)$($(1)))
+prolog.import.event_calculus_star = $(trilog.import.event_calculus_star)
+pl.import.event_calculus_star = $(trilog.import.event_calculus_star)
 
 # Every answer of a predicate, given its leading arguments, as one json list.
 trilog.findall = $(trilog.ns $(strip $1), exec, \

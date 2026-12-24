@@ -56,18 +56,27 @@ extern void amk_ns_changed (void);
 /* An engine reports that the nonzero status the operation running now answers is its answer, not a failure: jq's exit-status option, or a deadline, which answers empty. */
 extern void amk_ns_answered (void);
 /* The status an operation answers to be held and run again after the next change to its namespace; amk.h carries the same number. */
-#define AMK_PARK 4
+#define AMK_PARK 0x10000
+/* Whether the process is an engine target's own job, where a kept state's exit ends it; anywhere else the process is make's, so the exit unwinds the chunk and is its status. */
+extern int amk_in_engine_job;
+/* The end of the run with a reason, for an exit no chunk is waiting on. */
+extern void amk_end (const char *why);
 extern int amk_resume_child (pid_t pid);
 extern int amk_foreground (pid_t pid);
 extern void amk_exit_with (int status);
 extern int amk_mail_take (pid_t pid, char **buf, size_t *len);
 extern int amk_mail_send (const char *s, size_t n);
 
-/* The handle: expand and the variable reads, the writes that queue from a forked guest, and the function registration a kept state may use: fn answers make's call in the state that defined the name, a name make has already is refused with -1. */
+/* The handle: expand and the variable reads, the writes that queue from a forked guest, and the function registration a kept state may use: fn answers make's call in the state that defined the name, a name make has already or cannot spell is refused with a negative that amk_func_why puts in words. */
 extern char *gmk_expand (const char *str);
 extern void gmk_free (char *str);
 extern char *gmk_alloc (unsigned int len);
 extern int amk_func_add (const char *name, void *state, char *(*fn) (void *state, const char *name, unsigned int argc, char **argv));
+static inline const char *
+amk_func_why (int rc)
+{
+  return rc == -2 ? "is not a name make can call" : "is a make function already";
+}
 extern int amk_has_db (void);
 extern int amk_function_exists (const char *name);
 extern char *amk_var_get (const char *name);
@@ -75,6 +84,8 @@ extern void amk_var_set (const char *name, const char *value);
 extern char *amk_var_raw_get (const char *name);
 extern void amk_var_raw_set (const char *name, const char *value);
 extern void amk_eval (const char *text);
+/* The eval for a guest that can raise: null, or why make refused the text. */
+extern const char *amk_eval_try (const char *text);
 extern char *amk_call (const char *name, unsigned int argc, const char **args, const char **err);
 /* A call by kind: the cascade for any, else that one layer by its full name; amk_resolve answers which layer the cascade would take, or -1 with the reason. */
 enum amk_as { AMK_AS_ANY, AMK_AS_FXN, AMK_AS_MACRO };

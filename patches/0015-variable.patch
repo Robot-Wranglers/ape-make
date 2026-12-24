@@ -1,5 +1,6 @@
 Hooks in variable.c: an immediate assignment, simple or POSIX, opens its variable's name to
-the one call that is its whole value, for the expansion of that value only.
+the one call that is its whole value, for the expansion of that value only. The scopes
+pushed over the global set are bridged, so an eval that ends early can pop them.
 
 --- a/src/variable.c
 +++ b/src/variable.c
@@ -11,7 +12,33 @@ the one call that is its whole value, for the expansion of that value only.
 
  /* Incremented every time we enter target_environment().  */
  unsigned long long env_recursion = 0;
-@@ -1308,16 +1309,26 @@
+@@ -736,6 +737,25 @@
+   return (current_variable_set_list);
+ }
+
++/* What the innermost pushed scope moved the global set aside to.  */
++struct variable_set_list *
++amk_scope_globals (void)
++{
++  return global_setlist.next;
++}
++
++/* Pops every scope pushed since an eval that began with these two.  */
++void
++amk_scope_end (struct variable_set_list *vars, struct variable_set_list *globals)
++{
++  while (global_setlist.next != globals)
++    {
++      current_variable_set_list = &global_setlist;
++      pop_variable_scope ();
++    }
++  current_variable_set_list = vars;
++}
++
+ void
+ pop_variable_scope (void)
+ {
+@@ -1308,16 +1328,26 @@
           We have to allocate memory since otherwise it'll clobber the
           variable buffer, and we may still need that if we're looking at a
           target-specific variable.  */

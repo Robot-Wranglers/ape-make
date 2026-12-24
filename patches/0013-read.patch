@@ -3,6 +3,7 @@ and an evaluated text's are rewritten before the parse. The goal make picks from
 the first rule is remembered, so a __main__ target can still take its place. The rule
 behind an imported target stays here, since it evaluates text through this file's reader.
 A load line keeps a leading ./ on its names, since amk's load reads it as the working directory.
+The conditionals in force are bridged, so an eval that ends early can put them back.
 
 --- a/src/read.c
 +++ b/src/read.c
@@ -158,10 +159,19 @@ A load line keeps a leading ./ on its names, since amk's load reads it as the wo
    return 0;
  }
 
-@@ -3547,3 +3596,29 @@
+@@ -3547,3 +3596,38 @@
    *stringp = p;
    return new;
  }
++
++/* The conditionals in force, after put takes their place when it is given.  */
++struct conditionals *
++amk_conditionals (struct conditionals *put)
++{
++  if (put != NULL)
++    conditionals = put;
++  return conditionals;
++}
 +
 +/* The rule behind an imported target, never the default goal: a phony target of the name, with its prerequisites, that records its engine, its program, the flags its engine takes before the program, and the goals its body references. The job launcher runs the program in a fork of make, so the recipe line only names it, and nothing of the value directory is touched here.  */
 +void

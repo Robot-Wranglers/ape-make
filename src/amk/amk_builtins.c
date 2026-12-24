@@ -506,8 +506,8 @@ struct amk_fxn
     char **bound;
   };
 
-static struct amk_lhs amk_lhs = { -1, NULL, NULL };
-static int amk_lhs_depth;
+struct amk_lhs amk_lhs = { -1, NULL, NULL };
+int amk_lhs_depth;
 
 /* An immediate assignment's value, when it is one call and nothing else around it, offers that call the variable's name; the outer offer is kept for close.  */
 void

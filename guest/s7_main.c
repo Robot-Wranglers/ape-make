@@ -225,11 +225,14 @@ static s7_pointer
 s7_amk_eval (s7_scheme *sc, s7_pointer args)
 {
   s7_pointer err = s7_amk_need_make (sc, "amk-eval");
+  const char *why;
   if (err != NULL)
     return err;
   if (!s7_is_string (s7_car (args)))
     return s7_wrong_type_arg_error (sc, "amk-eval", 1, s7_car (args), "a string");
-  amk_eval (s7_string (s7_car (args)));
+  why = amk_eval_try (s7_string (s7_car (args)));
+  if (why != NULL)
+    return s7_error (sc, s7_make_symbol (sc, "amk-error"), s7_list (sc, 2, s7_make_string (sc, "amk-eval: ~A"), s7_make_string (sc, why)));
   return s7_unspecified (sc);
 }
 
@@ -316,15 +319,22 @@ s7_amk_table (s7_scheme *sc, const char *name)
   return s7_symbol_value (sc, s7_make_symbol (sc, name));
 }
 
+/* The status a kept interpreter's running chunk gave exit, or -1; a call or a hook inside the chunk leaves it alone. */
+static int s7_exit_status = -1;
+
 /* A procedure applied under a catch: an error answers the guest error symbol, reported on stderr with the caller's name, or kept in *amk-guest-why* when raises is set so the caller can raise it. */
 static s7_pointer
 s7_amk_apply (s7_scheme *sc, const char *who, int raises, s7_pointer fn, s7_pointer args)
 {
+  int outer = s7_exit_status;
+  s7_pointer result;
   s7_define_variable (sc, "*amk-call-who*", s7_make_string (sc, who));
   s7_define_variable (sc, "*amk-call-raises*", s7_make_boolean (sc, raises));
   s7_define_variable (sc, "*amk-call-fn*", fn);
   s7_define_variable (sc, "*amk-call-args*", args);
-  return s7_call_with_catch (sc, s7_t (sc), s7_amk_table (sc, "amk-call-thunk"), s7_amk_table (sc, "amk-call-handler"));
+  result = s7_call_with_catch (sc, s7_t (sc), s7_amk_table (sc, "amk-call-thunk"), s7_amk_table (sc, "amk-call-handler"));
+  s7_exit_status = outer;
+  return result;
 }
 
 /* s7 calls this at the start of every body of more than one form, and it raises on each call once the process's deadline has passed, so a catch inside the run cannot keep it going. */
@@ -380,9 +390,10 @@ s7_define_func (s7_scheme *sc, const char *name, s7_pointer fn)
 {
   s7_pointer funcs = s7_amk_table (sc, "*amk-funcs*");
   s7_pointer sym = s7_make_symbol (sc, name);
-  if (amk_func_add (name, sc, s7_func_call) < 0)
+  int rc = amk_func_add (name, sc, s7_func_call);
+  if (rc < 0)
     return s7_error (sc, s7_make_symbol (sc, "amk-error"),
-                     s7_list (sc, 2, s7_make_string (sc, "amk-func: ~A is a make function already"), sym));
+                     s7_list (sc, 3, s7_make_string (sc, "amk-func: ~A ~A"), sym, s7_make_string (sc, amk_func_why (rc))));
   s7_hash_table_set (sc, funcs, sym, fn);
   return s7_unspecified (sc);
 }
@@ -469,9 +480,10 @@ static const char *s7_amk_prelude =
   " (define *amk-call-raises* #f)"
   " (define (amk-call-report who raises type info)"
   "   (cond (raises (set! *amk-guest-why* (format #f \"~A\" (cons type info))))"
+  "         ((and (string=? who \"\") (eq? type 'amk-exit)))"
   "         ((string=? who \"\") (format *stderr* \"s7: ~A~%\" (cons type info)))"
   "         (else (format *stderr* \"s7 ~A: ~A~%\" who (cons type info))))"
-  "   'amk-guest-error)"
+  "   (if (and (string=? who \"\") (eq? type 'amk-exit)) 'amk-guest-exit 'amk-guest-error))"
   " (define (amk-call-handler type info) (amk-call-report *amk-call-who* *amk-call-raises* type info))"
   " (define *amk-modules* (make-hash-table))"
   " (define (amk-module-path name)"
@@ -534,16 +546,32 @@ s7_bind_amk (s7_scheme *sc)
   s7_eval_c_string (sc, s7_amk_prelude);
 }
 
-/* A chunk read in the rootlet under a catch, so an uncaught error reports itself and answers with a sentinel: 0 when it ran through, 1 when it raised. */
+/* exit in a kept interpreter: an amk-exit error that unwinds the chunk, or s7's own in an engine target's own job. */
+static s7_pointer
+s7_kept_exit (s7_scheme *sc, s7_pointer args)
+{
+  s7_pointer code = s7_is_pair (args) ? s7_car (args) : s7_t (sc);
+  if (amk_in_engine_job)
+    return s7_call (sc, s7_eval_c_string (sc, "#_exit"), args);
+  s7_exit_status = s7_is_integer (code) ? (int) (s7_integer (code) & 255) : code == s7_f (sc);
+  return s7_error (sc, s7_make_symbol (sc, "amk-exit"), s7_list (sc, 2, s7_make_string (sc, "exit ~A"), code));
+}
+
+/* A chunk read in the rootlet under a catch, so an uncaught error reports itself and answers with a sentinel: 0 when it ran through, 1 when it raised, and an exit's status, one a catch took included. */
 static int
 s7_run_chunk (s7_scheme *sc, const char *src)
 {
+  int outer = s7_exit_status;
+  int rc;
   s7_pointer result;
+  s7_exit_status = -1;
   s7_define_variable (sc, "*amk-call-who*", s7_make_string (sc, ""));
   s7_define_variable (sc, "*amk-call-raises*", s7_f (sc));
   s7_define_variable (sc, "*amk-chunk*", s7_make_string (sc, src));
   result = s7_call_with_catch (sc, s7_t (sc), s7_amk_table (sc, "amk-chunk-thunk"), s7_amk_table (sc, "amk-call-handler"));
-  return s7_is_eq (result, s7_make_symbol (sc, "amk-guest-error")) ? 1 : 0;
+  rc = s7_is_eq (result, s7_make_symbol (sc, "amk-guest-error")) ? 1 : s7_exit_status >= 0 ? s7_exit_status : 0;
+  s7_exit_status = outer;
+  return rc;
 }
 
 /* s7 reads its own stdin through a fixed 1024-byte fgets that keeps the newline and answers
@@ -865,6 +893,7 @@ s7_create (void)
     return NULL;
   s7_define_function (sc, "amk-export-one", s7_amk_export_one, 2, 0, false, "one binding into make");
   s7_define_variable (sc, "*amk-kept*", s7_t (sc));
+  s7_define_function (sc, "exit", s7_kept_exit, 0, 2, false, "(exit code) ends the chunk with that status");
   return sc;
 }
 

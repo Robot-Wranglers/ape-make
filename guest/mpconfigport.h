@@ -79,6 +79,8 @@ extern _Bool mp_compile_only;
 #define MICROPY_DEBUG_PRINTERS                  (1)
 /* A module run by the command line's module option is the main module, as in the unix port. */
 #define MICROPY_MODULE_OVERRIDE_MAIN_IMPORT     (1)
+/* An import statement that names a topic of amk loads the topic first. */
+#define mp_builtin___import__                   amk_import
 /* The port's state is the vm's, as in the unix port. */
 #define MP_STATE_PORT                           MP_STATE_VM
 

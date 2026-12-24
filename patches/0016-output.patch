@@ -1,0 +1,25 @@
+output.c: a fatal error inside an eval that a guest can catch is that eval's error, not the
+end of the run.
+
+--- a/src/output.c
++++ b/src/output.c
+@@ -17,6 +17,7 @@
+ #include "makeint.h"
+ #include "os.h"
+ #include "output.h"
++#include "amk.h"
+
+ /* GNU Make no longer supports pre-ANSI89 environments.  */
+
+@@ -480,6 +481,11 @@
+   char *start;
+   char *p;
+
++  /* Returns when no such eval is open.  */
++  va_start (args, fmt);
++  amk_eval_fatal (fmt, args);
++  va_end (args);
++
+   len += (strlen (fmt) + strlen (program)
+           + (flocp && flocp->filenm ? strlen (flocp->filenm) : 0)
+           + INTSTR_LENGTH + 8 + strlen (stop) + 1);

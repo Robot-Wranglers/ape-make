@@ -14,6 +14,8 @@
 #include <time.h>
 #include "amk.h"
 
+#include <setjmp.h>
+
 /* Inside a forked guest, the pipe every write goes up as a record; anywhere else, none, and a write applies at once.  */
 int amk_queue_fd = -1;
 
@@ -541,6 +543,128 @@ static char amk_raised[1024];
 static int amk_raised_set;
 static unsigned int amk_call_depth;
 
+/* An eval a guest can catch: where it stands, the process and guest it stands in, and make's state as it was.  */
+struct amk_eval_open
+  {
+    jmp_buf at;
+    struct amk_eval_open *outer;
+    pid_t pid;
+    unsigned int guests;
+    char why[sizeof amk_raised];
+    char raised[sizeof amk_raised];
+    int raised_set;
+    unsigned int call_depth;
+    const floc *reading;
+    const floc **expanding_at;
+    struct amk_expanding *expanding;
+    struct variable_set_list *vars, *globals;
+    struct conditionals *conditionals;
+    unsigned long long env;
+    char *buffer;
+    size_t buffer_len;
+    struct amk_lhs lhs;
+    int lhs_depth;
+    struct amk_prof_frame *prof;
+    const char *binding;
+    unsigned int call_args;
+  };
+static struct amk_eval_open *amk_eval_now;
+struct amk_expanding *amk_expanding;
+
+/* Whether an eval is open in this process, and whether only make's own frames stand above it, which is when it may be jumped to.  */
+static int
+amk_eval_is_open (void)
+{
+  return amk_eval_now != NULL && amk_eval_now->pid == getpid ();
+}
+
+static int
+amk_eval_may_end (void)
+{
+  return amk_eval_is_open () && amk_eval_now->guests == amk_guests;
+}
+
+/* The frames above the eval are still there while make's state is put back, and gone after the jump.  */
+void
+amk_eval_fatal (const char *fmt, va_list args)
+{
+  struct amk_eval_open *t = amk_eval_now;
+  struct amk_expanding *x;
+  if (!amk_eval_may_end ())
+    return;
+  vsnprintf (t->why, sizeof t->why, fmt, args);
+  for (x = amk_expanding; x != t->expanding; x = x->outer)
+    {
+      x->v->expanding = 0;
+      x->v->exp_count = 0;
+    }
+  amk_expanding = t->expanding;
+  amk_scope_end (t->vars, t->globals);
+  reading_file = t->reading;
+  expanding_var = t->expanding_at;
+  amk_conditionals (t->conditionals);
+  env_recursion = t->env;
+  amk_lhs = t->lhs;
+  amk_lhs_depth = t->lhs_depth;
+  amk_prof_top = t->prof;
+  amk_binding_engine = t->binding;
+  amk_call_args = t->call_args;
+  longjmp (t->at, 1);
+}
+
+/* A queued eval is read once the guest has ended, so only one read here can answer; a raise a guest inside the text left behind fails it too.  */
+const char *
+amk_eval_try (const char *text)
+{
+  static char why[sizeof amk_raised];
+  struct amk_eval_open t;
+  int failed;
+  if (amk_queue_fd >= 0 || !amk_has_db ())
+    {
+      amk_eval (text);
+      return NULL;
+    }
+  t.outer = amk_eval_now;
+  t.pid = getpid ();
+  t.guests = amk_guests;
+  t.raised_set = amk_raised_set;
+  memcpy (t.raised, amk_raised, sizeof t.raised);
+  t.call_depth = amk_call_depth;
+  t.reading = reading_file;
+  t.expanding_at = expanding_var;
+  t.expanding = amk_expanding;
+  t.vars = current_variable_set_list;
+  t.globals = amk_scope_globals ();
+  t.conditionals = amk_conditionals (NULL);
+  t.env = env_recursion;
+  t.lhs = amk_lhs;
+  t.lhs_depth = amk_lhs_depth;
+  t.prof = amk_prof_top;
+  t.binding = amk_binding_engine;
+  t.call_args = amk_call_args;
+  amk_raised_set = 0;
+  amk_call_depth = 0;
+  amk_eval_now = &t;
+  install_variable_buffer (&t.buffer, &t.buffer_len);
+  if (setjmp (t.at) == 0)
+    {
+      gmk_eval (text, NULL);
+      failed = amk_raised_set;
+      memcpy (why, amk_raised, sizeof why);
+    }
+  else
+    {
+      failed = 1;
+      memcpy (why, t.why, sizeof why);
+    }
+  restore_variable_buffer (t.buffer, t.buffer_len);
+  amk_eval_now = t.outer;
+  amk_call_depth = t.call_depth;
+  amk_raised_set = t.raised_set;
+  memcpy (amk_raised, t.raised, sizeof amk_raised);
+  return failed ? why : NULL;
+}
+
 void
 amk_raise (const char *msg)
 {
@@ -630,14 +754,21 @@ amk_call_kind (int kind, const char *name, unsigned int argc, const char **args,
   return kind == AMK_AS_ANY ? amk_call (name, argc, args, err) : amk_call_as (kind, name, argc, args, err);
 }
 
-/* A failed call fails whoever made it: the error of the open amk_call, or fatal at the expansion with the makefile's line.  */
+/* A failed call fails whoever made it: the error of the open amk_call, or of an open eval once the guests above it return, or fatal at the expansion with the makefile's line.  */
 void
 amk_fail (const char *why)
 {
-  if (amk_call_depth > 0)
+  if (amk_call_depth > 0 || (amk_eval_is_open () && !amk_eval_may_end ()))
     amk_raise (why);
   else
     OS (fatal, reading_file, "%s", why);
+}
+
+/* For a guest that can neither go on nor raise: fatal whoever is waiting.  */
+void
+amk_end (const char *why)
+{
+  OS (fatal, reading_file, "%s", why);
 }
 
 void
@@ -670,7 +801,9 @@ amk_func_dispatch (const char *name, unsigned int argc, char **argv)
   char *s;
   if (f == NULL)
     return NULL;
+  ++amk_guests;
   s = f->fn (f->state, name, argc, argv);
+  --amk_guests;
   if (amk_raised_set && amk_call_depth == 0)
     {
       amk_raised_set = 0;
@@ -679,10 +812,16 @@ amk_func_dispatch (const char *name, unsigned int argc, char **argv)
   return s;
 }
 
+/* Registered or replaced, else -1 for a name make has from elsewhere and -2 for one it cannot spell, which define_new_function would end the run over.  */
 int
 amk_func_add (const char *name, void *state, char *(*fn) (void *state, const char *name, unsigned int argc, char **argv))
 {
   struct amk_func *f = amk_func_find (name);
+  const char *end = name;
+  while (STOP_SET (*end, MAP_USERFUNC))
+    ++end;
+  if (*name == '.' || *end != '\0' || end == name || end - name > 255)
+    return -2;
   if (f != NULL)
     {
       if (f->state != state)

@@ -159,11 +159,14 @@ m3ApiRawFunction (wasm_amk_eval)
   m3ApiGetArgMem (const char *, text)
   m3ApiGetArg (uint32_t, text_len)
   char *src;
+  const char *err;
   m3ApiCheckMem (text, text_len);
   wasm_need_make ();
   src = wasm_take (runtime, _mem, text, text_len);
-  amk_eval (src);
+  err = amk_eval_try (src);
   free (src);
+  if (err != NULL)
+    m3ApiTrap (err);
   m3ApiSuccess ();
 }
 

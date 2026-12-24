@@ -173,8 +173,11 @@ static MP_DEFINE_CONST_FUN_OBJ_1 (amk_expand_obj, amk_expand);
 static mp_obj_t
 amk_eval_fn (mp_obj_t text)
 {
+  const char *err;
   amk_need_make ();
-  amk_eval (mp_obj_str_get_str (text));
+  err = amk_eval_try (mp_obj_str_get_str (text));
+  if (err != NULL)
+    mp_raise_msg_varg (&mp_type_RuntimeError, MP_ERROR_TEXT ("amk.eval: %s"), err);
   return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_1 (amk_eval_obj, amk_eval_fn);
@@ -666,8 +669,9 @@ static void
 amk_define_func (mp_obj_t name, mp_obj_t fn)
 {
   const char *nm = mp_obj_str_get_str (name);
-  if (amk_func_add (nm, &micropy_kept, amk_func_call) < 0)
-    mp_raise_msg_varg (&mp_type_RuntimeError, MP_ERROR_TEXT ("amk.func: %s is a make function already"), nm);
+  int rc = amk_func_add (nm, &micropy_kept, amk_func_call);
+  if (rc < 0)
+    mp_raise_msg_varg (&mp_type_RuntimeError, MP_ERROR_TEXT ("amk.func: %s %s"), nm, amk_func_why (rc));
   mp_obj_dict_store (MP_STATE_VM (amk_mutable)[AMK_MUTABLE_FUNCS], name, fn);
 }
 
@@ -867,6 +871,21 @@ const mp_obj_module_t amk_module = {
 };
 MP_REGISTER_MODULE(MP_QSTR_amk, amk_module);
 MP_REGISTER_MODULE_DELEGATION(amk_module, amk_module_attr);
+
+/* The import statement: a name under amk is first read as the handle's attribute, which registers a topic as a loaded module; the stock import then finds it, or reports it missing. A topic has no submodules, and one may be registered as an object the stock import cannot look inside, so a deeper name is refused here. */
+mp_obj_t
+amk_import (size_t n_args, const mp_obj_t *args)
+{
+  const char *name = mp_obj_str_get_str (args[0]);
+  if (strncmp (name, "amk.", 4) == 0 && (n_args < 5 || mp_obj_get_int (args[4]) == 0))
+    {
+      mp_obj_t dest[2];
+      if (strchr (name + 4, '.') != NULL)
+        mp_raise_msg_varg (&mp_type_ImportError, MP_ERROR_TEXT ("no module named '%s'"), name);
+      mp_load_method_maybe (MP_OBJ_FROM_PTR (&amk_module), qstr_from_str (name + 4), dest);
+    }
+  return mp_builtin___import___default (n_args, args);
+}
 
 static int run_chunk (const char *src);
 

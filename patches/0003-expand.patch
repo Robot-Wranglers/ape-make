@@ -1,4 +1,5 @@
-expand.c: the profiler times every recursive variable expansion under the variable's name.
+expand.c: the profiler times every recursive variable expansion under the variable's name,
+and each is on a list while it runs, so an eval that ends early can clear its mark.
 
 --- a/src/expand.c
 +++ b/src/expand.c
@@ -10,7 +11,7 @@ expand.c: the profiler times every recursive variable expansion under the variab
 
  /* Initially, any errors reported when expanding strings will be reported
     against the file where the error appears.  */
-@@ -158,10 +159,16 @@
+@@ -158,10 +159,19 @@
      }
 
    v->expanding = 1;
@@ -19,14 +20,17 @@ expand.c: the profiler times every recursive variable expansion under the variab
 -  else
 -    value = allocated_variable_expand (v->value);
 +  {
++    struct amk_expanding here = { v, amk_expanding };
 +    struct amk_prof_frame pf;
 +    int timed = amk_profile_on && amk_profile_enter (&pf);
++    amk_expanding = &here;
 +    if (v->append)
 +      value = allocated_variable_append (v);
 +    else
 +      value = allocated_variable_expand (v->value);
 +    if (timed)
 +      amk_profile_leave (&pf, "var", v->name);
++    amk_expanding = here.outer;
 +  }
    v->expanding = 0;
 

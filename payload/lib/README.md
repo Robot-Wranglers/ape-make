@@ -42,6 +42,7 @@ does. Something built on top of a vendored library belongs in a topic, not besid
 | Path | Kind | Spans |
 | --- | --- | --- |
 | [tspace/](tspace/) | topic: tuple spaces over sqlite workspaces | make, lua, micropy, js, s7 |
+| [engines/](engines/) | topic: the cypher and sqlite engines, each indexed by a workspace's name for its handles, with each answer a list of rows | micropy |
 | [actor/](actor/) | topic: actor groups and their backends | make; js under the effection backend, s7 under the s7 backend; lua and micropy as members |
 | [plex/](plex/) | topic: the plex a backend schedules on, multiplexing tasks onto one thread of the engine | js, Effection republished; s7, a cooperative ready list of continuations |
 | [jobman/](jobman/) | `amk.jobman.<pool>`, each guest's jobman, its handle on a pool of jobs: spawns under the pool's bound, waits, and maps goal lists. `load dsys/jobman` opens pools with `@jobman` above a JSON define, and the default `__jobs__` pool, sized by `AMK_MAX_JOBS` else `jobman.max_jobs` | lua, micropy, js, s7 |
@@ -90,13 +91,14 @@ require("tspace")                       -- fails: a topic is a module of amk alo
 
 ### micropy
 
-A topic is `amk.<name>`, from its `__init__.py`, loaded on first use; it is an attribute of
-`amk`, not an `import` statement. A package under `lib/micropy/` is on `sys.path`:
+A topic is `amk.<name>`, from its `__init__.py`, loaded on first use, as an attribute
+of `amk` or by an `import` statement. A package under `lib/micropy/` is on `sys.path`:
 
 ```python
 import utemplate                        # lib/micropy/utemplate/
 import amk
 amk.tspace.out("k", 1)                  # lib/tspace/__init__.py
+from amk.engines import cypher          # lib/engines/__init__.py
 import tspace                           # fails: a topic is a module of amk alone
 ```
 

@@ -23,12 +23,85 @@ struct js_state
   JSRuntime *rt;
   JSContext *ctx;
   JSValue funcs;
+  /* The error a running chunk's std.exit threw, or undefined, its status, and whether js_exit_check is queued. */
+  JSValue exited;
+  int exit_status;
+  int exit_queued;
 };
 
 static struct js_state *
 js_kept (JSContext *ctx)
 {
   return JS_GetContextOpaque (ctx);
+}
+
+/* What runs between these has its own exit, so a call make makes into the state mid-chunk leaves the chunk's alone. */
+static JSValue
+js_exit_open (struct js_state *s)
+{
+  JSValue outer = s->exited;
+  s->exited = JS_UNDEFINED;
+  return outer;
+}
+
+static void
+js_exit_close (struct js_state *s, JSValue outer)
+{
+  JS_FreeValue (s->ctx, s->exited);
+  s->exited = outer;
+}
+
+/* Queued behind an exit, and again until nothing else is: an exit still open by then was thrown in a callback no chunk is waiting on, where the event loop would only print it and go on. */
+static JSValue
+js_exit_check (JSContext *ctx, int argc, JSValueConst *argv)
+{
+  struct js_state *s = js_kept (ctx);
+  char why[80];
+  (void) argc;
+  (void) argv;
+  s->exit_queued = 0;
+  if (JS_IsUndefined (s->exited))
+    return JS_UNDEFINED;
+  if (JS_IsJobPending (s->rt))
+    {
+      s->exit_queued = JS_EnqueueJob (ctx, js_exit_check, 0, NULL) == 0;
+      return JS_UNDEFINED;
+    }
+  snprintf (why, sizeof why, "js: std.exit(%d) in a callback the chunk does not await", s->exit_status);
+  amk_end (why);
+  return JS_UNDEFINED;
+}
+
+/* std.exit: in a kept state an error no catch takes, which unwinds the chunk; the process's own exit in a one-shot call or an engine target's own job. */
+static JSValue
+js_exit (JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+  struct js_state *s = js_kept (ctx);
+  int status;
+  (void) this_val;
+  (void) argc;
+  if (JS_ToInt32 (ctx, &status, argv[0]))
+    status = -1;
+  if (s == NULL || amk_in_engine_job)
+    exit (status);
+  JS_ThrowInternalError (ctx, "std.exit(%d)", status);
+  JS_FreeValue (ctx, s->exited);
+  s->exited = JS_GetException (ctx);
+  s->exit_status = status & 255;
+  if (!s->exit_queued)
+    s->exit_queued = JS_EnqueueJob (ctx, js_exit_check, 0, NULL) == 0;
+  JS_Throw (ctx, JS_DupValue (ctx, s->exited));
+  JS_SetUncatchableException (ctx, 1);
+  return JS_EXCEPTION;
+}
+
+/* The std library's tracker, but for the rejection an exit leaves behind, which the chunk's status reports. */
+static void
+js_rejected (JSContext *ctx, JSValueConst promise, JSValueConst reason, JS_BOOL is_handled, void *opaque)
+{
+  struct js_state *s = js_kept (ctx);
+  if (s == NULL || JS_IsUndefined (s->exited))
+    js_std_promise_rejection_tracker (ctx, promise, reason, is_handled, opaque);
 }
 
 static JSValue
@@ -129,13 +202,13 @@ js_amk_call_end (JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *
 static JSValue
 js_amk_eval (JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
 {
-  const char *text;
+  const char *text, *err;
   (void) this_val;
   if (argc < 1 || (text = JS_ToCString (ctx, argv[0])) == NULL)
     return JS_EXCEPTION;
-  amk_eval (text);
+  err = amk_eval_try (text);
   JS_FreeCString (ctx, text);
-  return JS_UNDEFINED;
+  return err != NULL ? JS_ThrowTypeError (ctx, "amk.eval: %s", err) : JS_UNDEFINED;
 }
 
 static JSValue
@@ -239,7 +312,7 @@ js_func_call (void *state, const char *nm, unsigned int argc, char **argv)
 {
   struct js_state *s = state;
   JSContext *ctx = s->ctx;
-  JSValue fn, *args, result;
+  JSValue fn, *args, result, outer;
   const char *text;
   char *out = NULL;
   unsigned int i;
@@ -253,7 +326,9 @@ js_func_call (void *state, const char *nm, unsigned int argc, char **argv)
   args = malloc ((argc ? argc : 1) * sizeof *args);
   for (i = 0; i < argc; i++)
     args[i] = JS_NewString (ctx, argv[i]);
+  outer = js_exit_open (s);
   result = amk_deadline_active () ? js_call_bounded (ctx, fn, (int) argc, args) : JS_Call (ctx, fn, JS_UNDEFINED, (int) argc, args);
+  js_exit_close (s, outer);
   for (i = 0; i < argc; i++)
     JS_FreeValue (ctx, args[i]);
   free (args);
@@ -290,8 +365,9 @@ static JSValue
 js_define_func (JSContext *ctx, const char *name, JSValueConst fn)
 {
   struct js_state *s = js_kept (ctx);
-  if (amk_func_add (name, s, js_func_call) < 0)
-    return JS_ThrowTypeError (ctx, "amk.func: %s is a make function already", name);
+  int rc = amk_func_add (name, s, js_func_call);
+  if (rc < 0)
+    return JS_ThrowTypeError (ctx, "amk.func: %s %s", name, amk_func_why (rc));
   JS_SetPropertyStr (ctx, s->funcs, name, JS_DupValue (ctx, fn));
   return JS_UNDEFINED;
 }
@@ -666,8 +742,16 @@ js_guest_eval (JSContext *ctx, const char *src, const char *name, int flags)
 
   if (JS_IsException (val))
     {
-      js_std_dump_error (ctx);
-      rc = 1;
+      struct js_state *s = js_kept (ctx);
+      JSValue e = JS_GetException (ctx);
+      if (s != NULL && JS_StrictEq (ctx, e, s->exited))
+        JS_FreeValue (ctx, e);
+      else
+        {
+          JS_Throw (ctx, e);
+          js_std_dump_error (ctx);
+          rc = 1;
+        }
     }
   JS_FreeValue (ctx, val);
   return rc;
@@ -677,6 +761,7 @@ js_guest_eval (JSContext *ctx, const char *src, const char *name, int flags)
 static int
 js_state_open (JSRuntime **rt, JSContext **ctx, int argc, char **argv)
 {
+  JSModuleDef *std;
   int rc;
 
   *rt = JS_NewRuntime ();
@@ -694,14 +779,15 @@ js_state_open (JSRuntime **rt, JSContext **ctx, int argc, char **argv)
       *rt = NULL;
       return 1;
     }
-  js_init_module_std (*ctx, "std");
+  std = js_init_module_std (*ctx, "std");
   js_init_module_os (*ctx, "os");
   JS_SetModuleLoaderFunc2 (*rt, js_module_normalize, js_module_loader, js_module_check_attributes, NULL);
-  JS_SetHostPromiseRejectionTracker (*rt, js_std_promise_rejection_tracker, NULL);
+  JS_SetHostPromiseRejectionTracker (*rt, js_rejected, NULL);
   js_std_add_helpers (*ctx, argc, argv);
   js_bind_amk (*ctx);
 
   rc = js_guest_eval (*ctx, js_guest_prelude, "<prelude>", JS_EVAL_TYPE_MODULE);
+  JS_SetModuleExport (*ctx, std, "exit", JS_NewCFunction (*ctx, js_exit, "exit", 1));
   if (rc == 0)
     rc = js_guest_eval (*ctx, js_amk_prelude, "<amk>", JS_EVAL_TYPE_GLOBAL);
   return rc;
@@ -715,14 +801,20 @@ js_state_close (JSRuntime *rt, JSContext *ctx)
   JS_FreeRuntime (rt);
 }
 
-/* A chunk as the one-shot entry runs it: a module when it looks like one, otherwise a script that may await at top level, with pending jobs run after. */
+/* A chunk as the one-shot entry runs it: a module when it looks like one, otherwise a script that may await at top level, with pending jobs run after; an exit in a kept state is its status. */
 static int
 js_run_chunk (JSContext *ctx, const char *src, int force_global)
 {
+  struct js_state *s = js_kept (ctx);
+  JSValue outer = s != NULL ? js_exit_open (s) : JS_UNDEFINED;
   int flags = !force_global && JS_DetectModule (src, strlen (src)) ? JS_EVAL_TYPE_MODULE : JS_EVAL_TYPE_GLOBAL;
   int rc = js_guest_eval (ctx, src, "<chunk>", flags);
-  if (rc == 0)
+  if (rc == 0 && s != NULL && !JS_IsUndefined (s->exited))
+    rc = s->exit_status;
+  else if (rc == 0)
     js_std_loop (ctx);
+  if (s != NULL)
+    js_exit_close (s, outer);
   return rc;
 }
 
@@ -967,6 +1059,7 @@ js_create (void)
       free (s);
       return NULL;
     }
+  s->exited = JS_UNDEFINED;
   s->funcs = JS_NewObject (s->ctx);
   JS_SetContextOpaque (s->ctx, s);
   return s;
@@ -1023,9 +1116,10 @@ js_import (void *state, struct amk_sink *out, const char *prog)
 __attribute__ ((visibility ("default"))) void
 js_hook (void *state, const char *event, const char *target, const char *status, int exit_code, int exit_sig, long pid)
 {
-  JSContext *ctx = ((struct js_state *) state)->ctx;
+  struct js_state *s = state;
+  JSContext *ctx = s->ctx;
   struct amk_capture capture;
-  JSValue amk, on, fn, e, r;
+  JSValue amk, on, fn, e, r, outer;
 
   amk = js_amk_object (ctx);
   on = JS_GetPropertyStr (ctx, amk, "on");
@@ -1047,7 +1141,9 @@ js_hook (void *state, const char *event, const char *target, const char *status,
   JS_SetPropertyStr (ctx, e, "pid", JS_NewInt64 (ctx, pid));
 
   amk_capture_begin (&capture);
+  outer = js_exit_open (s);
   r = JS_Call (ctx, fn, JS_UNDEFINED, 1, &e);
+  js_exit_close (s, outer);
   if (JS_IsException (r))
     {
       fprintf (stderr, "js hook %s: ", event);

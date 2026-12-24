@@ -8,7 +8,7 @@ int amk_profile_on = -1;
 
 struct amk_prof_node { const char *key; unsigned long count; double total; double self; };
 static struct hash_table amk_prof_table;
-static struct amk_prof_frame *amk_prof_top = NULL;
+struct amk_prof_frame *amk_prof_top = NULL;
 static double amk_prof_start;
 
 static unsigned long

@@ -283,10 +283,39 @@ def test_spawn_and_job_all_gather_in_order(amk, tmp_path):
   assert r.stdout.strip() == "[success,failed]", r.stdout + r.stderr
 
 
-def test_the_event_calculus_import_puts_the_axioms_ahead_of_the_define(amk, tmp_path):
+def test_a_file_backed_rule_answers_the_same_when_reread(amk, tmp_path):
+  text = "\n".join([
+    "load trilog",
+    "$(trilog.ns.create kept, owned=kept.pl)",
+    "define rules",
+    "a(9).",
+    "b(2).",
+    "c(1).",
+    "c(2).",
+    "c(3).",
+    "either(X) :- (a(X) ; b(X)), c(X).",
+    "pick(X) :- c(X), ( X > 1 -> true ; fail ).",
+    "sole(X) :- c(X), \\+ (b(X) ; a(X)).",
+    "nested(X) :- (c(X), X > 1), \\+ b(X).",
+    "endef",
+    "asked = $(foreach p,either pick sole nested,$(kept.findall $(p)))",
+    "save:",
+    "\t@echo '$(kept.load $(rules))$(asked)'",
+    "reread:",
+    "\t@echo '$(asked)'",
+    "",
+  ])
+  for goal in ("save", "reread"):
+    r = run(amk, tmp_path, text, goal)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.stdout.strip() == "[2] [2,3] [1,3] [3]", goal + ": " + r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("name", ["trilog", "prolog", "pl"])
+def test_the_event_calculus_import_puts_the_axioms_ahead_of_the_define(amk, tmp_path, name):
   r = run(amk, tmp_path, "\n".join([
     "load trilog",
-    "@trilog.import.event_calculus",
+    f"@{name}.import.event_calculus",
     "define lamp",
     "initially(off).",
     "initiates(flip, on, T) :- holdsAt(off, T).",

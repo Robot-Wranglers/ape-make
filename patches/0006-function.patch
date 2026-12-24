@@ -43,7 +43,7 @@ assignment's whole value is armed with that variable's name once its arguments a
 +}
 +
 +/* The argument count of the innermost user function being expanded, its name included, zero outside any; the pending count is taken before a nested call pads its caller's extra numbers.  */
-+static unsigned int amk_call_args;
++unsigned int amk_call_args;
 +static unsigned int amk_call_pending;
 +
 +/* The bridge to that count for amk.args, its name left out.  */

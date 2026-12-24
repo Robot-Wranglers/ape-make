@@ -55,10 +55,13 @@ static PyObject *
 cpython_eval (PyObject *self, PyObject *arg)
 {
   const char *text = PyUnicode_AsUTF8 (arg);
+  const char *err;
   (void) self;
   if (text == NULL || cpython_need_make () < 0)
     return NULL;
-  amk_eval (text);
+  err = amk_eval_try (text);
+  if (err != NULL)
+    return PyErr_Format (PyExc_ValueError, "amk.eval: %s", err);
   Py_RETURN_NONE;
 }
 
@@ -171,6 +174,7 @@ cpython_func (PyObject *self, PyObject *args)
 {
   const char *name;
   PyObject *fn;
+  int rc;
   (void) self;
   if (!PyArg_ParseTuple (args, "sO", &name, &fn))
     return NULL;
@@ -186,11 +190,9 @@ cpython_func (PyObject *self, PyObject *args)
       PyErr_SetString (PyExc_TypeError, "amk.func: fn must be callable");
       return NULL;
     }
-  if (amk_func_add (name, &cpython_kept, cpython_func_call) < 0)
-    {
-      PyErr_Format (PyExc_RuntimeError, "amk.func: %s is a make function already", name);
-      return NULL;
-    }
+  rc = amk_func_add (name, &cpython_kept, cpython_func_call);
+  if (rc < 0)
+    return PyErr_Format (PyExc_RuntimeError, "amk.func: %s %s", name, amk_func_why (rc));
   if (PyDict_SetItemString (cpython_funcs, name, fn) < 0)
     return NULL;
   Py_RETURN_NONE;

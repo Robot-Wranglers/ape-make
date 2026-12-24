@@ -535,7 +535,11 @@ amk_hook_fire (enum amk_event event, const struct amk_event_info *info)
       {
         void *state = amk_ns_state (e, "main", 0);
         if (state != NULL)
-          e->state->hook (state, amk_event_names[event], info->target, info->status, info->exit_code, info->exit_sig, (long) info->pid);
+          {
+            ++amk_guests;
+            e->state->hook (state, amk_event_names[event], info->target, info->status, info->exit_code, info->exit_sig, (long) info->pid);
+            --amk_guests;
+          }
       }
   if (mode->hook != NULL)
     mode->hook (event, info);
@@ -1065,7 +1069,10 @@ amk_engine_program (const struct amk_engine *e, const char *flags, const char *p
   else if (flags == NULL && e->state != NULL)
     {
       void *state = amk_ns_state (e, "main", 1);
-      int rc = e->state->exec (state, &amk_sink_stdout, program);
+      int rc;
+      amk_in_engine_job = 1;
+      ++amk_guests;
+      rc = e->state->exec (state, &amk_sink_stdout, program);
       fflush (stdout);
       amk_exit (rc);
     }
@@ -1160,6 +1167,8 @@ amk_filter_expand (char *o, const struct amk_engine *e, const char *prog, const 
 
 /* The engine whose kept-state call is running, so a function registered during it is credited to that engine.  */
 const char *amk_binding_engine;
+unsigned int amk_guests;
+int amk_in_engine_job;
 
 /* A name appended once to an engine's ledger of what it gave make, its fxns or its vars.  */
 void

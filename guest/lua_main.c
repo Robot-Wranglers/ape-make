@@ -29,20 +29,54 @@ lua_open_state (void)
   return L;
 }
 
-/* Run one chunk on the state and report its error, if any, on stderr. */
+/* The status a kept state's running chunk gave os.exit, or -1; a call or a hook inside the chunk leaves it alone. */
+static int lua_exit_status = -1;
+
+/* os.exit in a kept state: an error that unwinds the chunk, kept in the registry so the chunk's end knows it; its upvalue is the real one, for an engine target's own job. */
+static int
+lua_kept_exit (lua_State *L)
+{
+  int status = lua_isboolean (L, 1) ? !lua_toboolean (L, 1) : (int) luaL_optinteger (L, 1, 0);
+  if (amk_in_engine_job)
+    {
+      lua_pushvalue (L, lua_upvalueindex (1));
+      lua_insert (L, 1);
+      lua_call (L, lua_gettop (L) - 1, 0);
+    }
+  lua_exit_status = status & 255;
+  luaL_where (L, 1);
+  lua_pushfstring (L, "os.exit(%d)", status);
+  lua_concat (L, 2);
+  lua_pushvalue (L, -1);
+  lua_setfield (L, LUA_REGISTRYINDEX, "amk.exit");
+  return lua_error (L);
+}
+
+/* Run one chunk on the state and report its error, if any, on stderr; an os.exit is its status, one a pcall caught included. */
 static int
 lua_run_chunk (lua_State *L, const char *chunk)
 {
-  int rc = luaL_loadstring (L, chunk);
+  int outer = lua_exit_status;
+  int rc;
+  lua_exit_status = -1;
+  rc = luaL_loadstring (L, chunk);
   if (rc == LUA_OK)
     rc = lua_pcall (L, 0, 0, 0);
   if (rc != LUA_OK)
     {
-      const char *msg = lua_tostring (L, -1);
-      fprintf (stderr, "lua: %s\n", msg ? msg : "unknown error");
-      lua_pop (L, 1);
+      lua_getfield (L, LUA_REGISTRYINDEX, "amk.exit");
+      if (lua_exit_status >= 0 && lua_rawequal (L, -1, -2))
+        rc = LUA_OK;
+      else
+        {
+          const char *msg = lua_tostring (L, -2);
+          fprintf (stderr, "lua: %s\n", msg ? msg : "unknown error");
+        }
+      lua_pop (L, 2);
     }
-  return rc == LUA_OK ? 0 : 1;
+  rc = rc != LUA_OK ? 1 : lua_exit_status >= 0 ? lua_exit_status : 0;
+  lua_exit_status = outer;
+  return rc;
 }
 
 /* argv[1] is Lua source text rather than a command line; whatever it prints is the result. */
@@ -438,9 +472,10 @@ lua_amk_ask (lua_State *L)
 static int
 lua_amk_eval (lua_State *L)
 {
+  const char *err;
   lua_need_make (L, "amk.eval");
-  amk_eval (luaL_checkstring (L, 1));
-  return 0;
+  err = amk_eval_try (luaL_checkstring (L, 1));
+  return err != NULL ? luaL_error (L, "amk.eval: %s", err) : 0;
 }
 
 /* amk.var[name] reads a variable, expanded, or nil when make has never seen the name; a read of raw is the raw proxy, its upvalue. */
@@ -537,6 +572,7 @@ lua_func_call (void *state, const char *nm, unsigned int argc, char **argv)
   size_t len = 0;
   unsigned int i;
   char *out;
+  int outer, rc;
 
   if (L == NULL)
     return NULL;
@@ -548,7 +584,10 @@ lua_func_call (void *state, const char *nm, unsigned int argc, char **argv)
     }
   for (i = 0; i < argc; i++)
     lua_pushstring (L, argv[i]);
-  if ((amk_deadline_active () ? lua_pcall_bounded (L, (int) argc, 1) : lua_pcall (L, (int) argc, 1, 0)) != LUA_OK)
+  outer = lua_exit_status;
+  rc = amk_deadline_active () ? lua_pcall_bounded (L, (int) argc, 1) : lua_pcall (L, (int) argc, 1, 0);
+  lua_exit_status = outer;
+  if (rc != LUA_OK)
     {
       const char *msg = lua_tostring (L, -1);
       if (!amk_deadline_expired ())
@@ -571,9 +610,10 @@ lua_func_call (void *state, const char *nm, unsigned int argc, char **argv)
 static void
 lua_define_func (lua_State *L, const char *name, int idx)
 {
+  int rc = amk_func_add (name, L, lua_func_call);
   idx = lua_absindex (L, idx);
-  if (amk_func_add (name, L, lua_func_call) < 0)
-    luaL_error (L, "amk.func: %s is a make function already", name);
+  if (rc < 0)
+    luaL_error (L, "amk.func: %s %s", name, amk_func_why (rc));
   lua_push_func_table (L);
   lua_pushvalue (L, idx);
   lua_setfield (L, -2, name);
@@ -911,6 +951,11 @@ lua_create (void)
   lua_bind_sink (L);
   lua_pushboolean (L, 1);
   lua_setfield (L, LUA_REGISTRYINDEX, "amk.kept");
+  lua_getglobal (L, "os");
+  lua_getfield (L, -1, "exit");
+  lua_pushcclosure (L, lua_kept_exit, 1);
+  lua_setfield (L, -2, "exit");
+  lua_pop (L, 1);
   lua_push_amk (L);
   lua_pop (L, 1);
   return L;
@@ -921,6 +966,7 @@ static int
 lua_run_op (void *state, struct amk_sink *out, const char *op, const char *prog)
 {
   lua_State *L = state;
+  struct amk_sink *outer;
   int export = strcmp (op, "import") == 0;
   int rc;
 
@@ -930,6 +976,7 @@ lua_run_op (void *state, struct amk_sink *out, const char *op, const char *prog)
       return 2;
     }
 
+  outer = lua_sink;
   lua_sink = export ? &amk_sink_stderr : out;
   if (export)
     lua_snapshot_globals (L);
@@ -946,7 +993,7 @@ lua_run_op (void *state, struct amk_sink *out, const char *op, const char *prog)
           rc = 1;
         }
     }
-  lua_sink = &amk_sink_stderr;
+  lua_sink = outer;
   return rc;
 }
 
@@ -967,6 +1014,7 @@ __attribute__ ((visibility ("default"))) void
 lua_hook (void *state, const char *event, const char *target, const char *status, int exit_code, int exit_sig, long pid)
 {
   lua_State *L = state;
+  int outer = lua_exit_status;
 
   lua_push_amk (L);
   if (lua_getfield (L, -1, "on") != LUA_TTABLE
@@ -995,5 +1043,6 @@ lua_hook (void *state, const char *event, const char *target, const char *status
       const char *msg = lua_tostring (L, -1);
       fprintf (stderr, "lua hook %s: %s\n", event, msg ? msg : "unknown error");
     }
+  lua_exit_status = outer;
   lua_settop (L, 0);
 }

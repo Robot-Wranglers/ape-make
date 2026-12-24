@@ -37,6 +37,24 @@ def test_micropy_reaches_a_topic_through_amk_and_a_package_by_plain_import(amk, 
   assert "pkg utemplate topic on" in out and "bare topic refused" in out, out
 
 
+# Each statement runs in a process of its own, so no earlier line has loaded the topic.
+@pytest.mark.engines("micropy", "sqlite")
+@pytest.mark.parametrize("line, want", [
+  ("from amk.tspace import on; print(on.__name__)", "on"),
+  ("import amk.tspace; print(amk.tspace.on.__name__)", "on"),
+  ("from amk.engines import sqlite as s; print(type(s).__name__)", "engine"),
+])
+def test_micropy_imports_a_topic_by_statement(amk, tmp_path, line, want):
+  assert f"[{want}]" in run(amk, tmp_path, f"load tspace\n$(info [$(micropy.exec {line})])")
+
+
+@pytest.mark.engines("micropy", "sqlite")
+@pytest.mark.parametrize("module", ["amk.nothing_here", "amk.sys", "amk.tspace.nothing_here"])
+def test_micropy_refuses_an_import_of_what_is_not_a_topic(amk, tmp_path, module):
+  body = f"load tspace\ndefine py\ntry:\n    import {module}\nexcept ImportError as e:\n    print(e)\nendef\n$(info [$(micropy.exec* py)])"
+  assert f"[no module named '{module}']" in run(amk, tmp_path, body)
+
+
 @pytest.mark.engines("lua", "sqlite")
 def test_lua_reaches_a_topic_through_amk_and_a_package_by_require(amk, tmp_path):
   out = run(amk, tmp_path, "\n".join([

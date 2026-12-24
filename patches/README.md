@@ -43,7 +43,7 @@ stays static: the served child's goal handling in `main.c`, the function-table b
 | --- | --- |
 | `0001-makefile-in.patch` | the modules join make's object list |
 | `0002-commands.patch` | the target variable of a recipe run for its value file; a recipe line naming amk or make is recursive; a fatal signal reaches every spawned job |
-| `0003-expand.patch` | the profiler times recursive variable expansion |
+| `0003-expand.patch` | the profiler times recursive variable expansion; the variables being expanded are listed for an ended eval |
 | `0004-file.patch` | the table of files is shared; a served child never removes intermediates |
 | `0005-filedef.patch` | an imported target's fields on the file, the value a target keeps, the value kinds, and the goal reference type |
 | `0006-function.patch` | builtin rows, the star builtin, handles, engine registration, the profiler around builtins and `call`, the argument count of `call` for `amk.args`, the bindings ledger, the guest handle's call, and the arming of an assignment's whole-value call |
@@ -53,9 +53,10 @@ stays static: the served child's goal handling in `main.c`, the function-table b
 | `0010-main.patch` | the flags settled ahead of option decoding, the resident roles, the variables amk defines, the hooks around the parse and the goal run, the served child, usage and the banner, and die |
 | `0011-makeint.patch` | whether this process is a served or spawned child |
 | `0012-posixos.patch` | the jobserver's state as a ledger, make's own being one of them, with every verb taking the ledger; the wait serves call requests too |
-| `0013-read.patch` | the prelude, the at line above a define, the remembered first-rule goal, the imported target's rule, and the `./` a load line keeps |
+| `0013-read.patch` | the prelude, the at line above a define, the remembered first-rule goal, the imported target's rule, the conditionals an ended eval puts back, and the `./` a load line keeps |
 | `0014-mode.patch` | the event sites a mode listens on: the settled parse, a failed target before its deletion, and an imported target's job start |
-| `0015-variable.patch` | an immediate assignment offers its variable's name to the one call that is its whole value |
+| `0015-variable.patch` | an immediate assignment offers its variable's name to the one call that is its whole value; the pushed scopes an ended eval pops |
+| `0016-output.patch` | a fatal error inside an eval a guest can catch ends that eval, not the run |
 
 ## Overlays
 

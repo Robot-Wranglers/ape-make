@@ -7,6 +7,8 @@
 #include <sys/types.h>
 #include <sys/select.h>
 
+#include <stdarg.h>
+
 /* The payload member make reads before any makefile.  */
 #define AMK_PRELUDE_MK "/zip/usr/share/amk/init.dialect"
 
@@ -102,6 +104,7 @@ void amk_func_raise (const char *engine, const char *name, const char *msg);
 void amk_raise (const char *msg);
 int amk_call_open (void);
 void amk_fail (const char *why);
+void amk_end (const char *why);
 void amk_call_enter (void);
 int amk_call_leave (const char **err);
 char *amk_var_get (const char *name);
@@ -111,6 +114,18 @@ int amk_function_exists (const char *name);
 void amk_var_set (const char *name, const char *value);
 void amk_var_raw_set (const char *name, const char *value);
 void amk_eval (const char *text);
+/* The same for a guest that can raise: null, or why make refused the text; fatal hands its message to the open one, and returns when there is none it may end.  */
+const char *amk_eval_try (const char *text);
+void amk_eval_fatal (const char *fmt, va_list args);
+/* Every recursive variable being expanded, innermost first, and make's own state that an ended eval puts back.  */
+struct amk_expanding { struct variable *v; struct amk_expanding *outer; };
+extern struct amk_expanding *amk_expanding;
+extern unsigned int amk_call_args;
+struct conditionals;
+struct conditionals *amk_conditionals (struct conditionals *put);
+struct variable_set_list;
+struct variable_set_list *amk_scope_globals (void);
+void amk_scope_end (struct variable_set_list *vars, struct variable_set_list *globals);
 extern int amk_queue_fd;
 char *amk_collect (int *out, size_t *outlen, int *q, int *in, const char *feed, size_t feedlen);
 void amk_queue_drain (int *fd, char **buf, size_t *len, size_t *cap);
@@ -129,6 +144,7 @@ unsigned long amk_cksum (const unsigned char *data, size_t len);
 char *amk_func_match (char *o, char **argv, const char *funcname);
 /* The function profiler's frame: one per timed expansion, so a parent's self time excludes its children.  */
 struct amk_prof_frame { double start; double child; struct amk_prof_frame *up; };
+extern struct amk_prof_frame *amk_prof_top;
 extern int amk_profile_on;
 int amk_profile_enter (struct amk_prof_frame *f);
 void amk_profile_leave (struct amk_prof_frame *f, const char *kind, const char *name);
@@ -151,6 +167,8 @@ struct amk_lhs
     const char *var;
     const char *armed;
   };
+extern struct amk_lhs amk_lhs;
+extern int amk_lhs_depth;
 void amk_lhs_open (struct amk_lhs *saved, const char *varname, const char *value);
 void amk_lhs_close (struct amk_lhs *saved);
 int amk_lhs_enter (void);
@@ -198,7 +216,7 @@ void amk_ask_export (int req, int rep);
 void amk_ask_children_drop (void);
 /* A version per namespace, moved by each change an engine reports, and the requests held on the channel until one: a wait on the version, or an operation that answered park; the flag a serve raises instead of answering, the bump that retries what is held, and the answer never at exit.  */
 #define AMK_NEVER 3
-#define AMK_PARK 4
+#define AMK_PARK 0x10000
 extern int amk_ask_hold;
 struct amk_sink;
 void amk_ns_changed (void);
@@ -289,6 +307,9 @@ struct amk_expand_sink
 void amk_expand_write (struct amk_sink *s, const char *p, size_t n);
 /* The engine whose kept-state call is running, and the ledger of what each engine gave make, shared by the workspaces and make's function definitions.  */
 extern const char *amk_binding_engine;
+/* How many guests are on the stack, and whether this process is an engine target's own job, where a guest's exit is the job's.  */
+extern unsigned int amk_guests;
+extern int amk_in_engine_job;
 void amk_binding_add (const char *engine, const char *kind, const char *name, size_t len);
 void amk_binding_vars (const char *engine, const char *text, size_t len);
 /* The namespace and workspace builtins and the bridges they use into make's function table.  */
