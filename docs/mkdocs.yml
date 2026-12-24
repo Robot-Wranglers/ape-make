@@ -32,6 +32,7 @@ nav:
       - JQ: jq.md
       - SQLite: sqlite.md
       - Cypher: cypher.md
+      - Trilog: trilog.md
     - Language Engines:
       - Python: python.md
       - Lisp: lisp.md

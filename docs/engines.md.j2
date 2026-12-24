@@ -10,7 +10,7 @@ directly; [stacked engines](#stacked-engines) are built on other engines.
 
 | # | Kind | Keeps | Guests |
 | --- | --- | --- | --- |
-| K1 | [Language engines](#language-engines) | Namespaces: functions and values | lua, micropython, cpython, s7, quickjs, gawk, wasm3, tcc |
+| K1 | [Language engines](#language-engines) | Namespaces: functions and values | lua, micropython, cpython, s7, quickjs, gawk, wasm3, tcc, trilog |
 | K2 | [Data engines](#data-engines) | Workspaces: data stores and their mutators | jq, sqlite, cypher, trilog |
 | K3 | [Stacked engines](#stacked-engines) | Whatever the engine below keeps | golang, zig, amklang, bash |
 
@@ -32,7 +32,7 @@ directly; [stacked engines](#stacked-engines) are built on other engines.
 
 For one line per engine, see [Misc Examples](#misc-examples); each guest's own page has more.
 
-<!-- Each guest backend has a more or less unified interface, so there's not a demo in every language for every mode.  Just switch out the engine name (i.e. `eng` below) for whatever you're interested in (e.g. `micropy`, `lua`, `s7`, `js`, etc).  That said.. backend implementation details can differ, and so details for FFI support can also differ.  In particular `wasm` and `jq` are misfits: `wasm` takes a [module](wasm.md) rather than program text, and `jq` keeps its state in [workspaces](data-engines.md#jq-workspaces).  The [capabilities table](FFI.md#capabilities-by-engine) has the per-engine breakdown. -->
+<!-- Each guest backend has a more or less unified interface, so there's not a demo in every language for every mode.  Just switch out the engine name (i.e. `eng` below) for whatever you're interested in (e.g. `micropy`, `lua`, `s7`, `js`, etc).  That said.. backend implementation details can differ, and so details for FFI support can also differ.  In particular `wasm` and `jq` are misfits: `wasm` takes a [module](wasm.md) rather than program text, and `jq` keeps its state in [workspaces](jq.md#jq-workspaces).  The [capabilities table](FFI.md#capabilities-by-engine) has the per-engine breakdown. -->
 
 <a id="engine-kinds"></a>
 
@@ -55,6 +55,7 @@ For one line per engine, see [Misc Examples](#misc-examples); each guest's own p
 <tr><td><a href="awk.md#gawk">gawk</a></td><td>5.3.1</td><td><a href="https://ftp.gnu.org/gnu/gawk/">ftp.gnu.org</a></td><td>1.3 MB</td><td>on</td></tr>
 <tr><td><a href="wasm.md">wasm3</a></td><td>0.9.0</td><td><a href="https://github.com/wasm3/wasm3/tree/v0.9.0">gh://wasm3/wasm3</a></td><td>0.4 MB</td><td>on</td></tr>
 <tr><td><a href="tcc.md#tcc">tcc</a> (C)</td><td>0.9.28rc</td><td><a href="https://github.com/TinyCC/tinycc/tree/2d3eea205cb6c0f796d01d7d0858eb6c6c1d993f">gh://TinyCC/tinycc</a></td><td>0.7 MB</td><td>on</td></tr>
+<tr><td><a href="trilog.md">trilog</a> (prolog)</td><td colspan="4">Also a <a href="#data-engines">data engine</a>, listed there</td></tr>
 </tbody>
 </table>
 
@@ -72,7 +73,7 @@ For one line per engine, see [Misc Examples](#misc-examples); each guest's own p
 <tr><td><a href="jq.md#jq">jq</a></td><td>1.7.1</td><td><a href="https://github.com/jqlang/jq/releases/tag/jq-1.7.1">gh://jqlang/jq</a></td><td>1.9 MB</td><td>on</td></tr>
 <tr><td><a href="sqlite.md#sqlite">sqlite</a></td><td>3.53.4</td><td><a href="https://sqlite.org/download.html">sqlite.org</a></td><td>1.0 MB</td><td>on</td></tr>
 <tr><td><a href="cypher.md">cypher</a></td><td>0.12.0</td><td><a href="https://github.com/colliery-io/graphqlite/releases/tag/v0.12.0">gh://colliery-io/graphqlite</a>, a sqlite extension</td><td>1.4 MB</td><td>on</td></tr>
-<tr><td><a href="data-engines.md#trilog-workspaces">trilog</a> (prolog)</td><td>c3f7dcb</td><td><a href="https://github.com/no382001/trilog/pull/30">gh://no382001/trilog#30</a>, the head of upstream's v0.2.0 PR</td><td>0.3 MB</td><td>on</td></tr>
+<tr><td><a href="trilog.md">trilog</a> (prolog)</td><td>c3f7dcb</td><td><a href="https://github.com/no382001/trilog/pull/30">gh://no382001/trilog#30</a>, the head of upstream's v0.2.0 PR</td><td>0.3 MB</td><td>on</td></tr>
 </tbody>
 </table>
 
@@ -443,7 +444,7 @@ The [FFI docs](FFI.md) cover the rest of the bridge:
 <tbody>
 <tr><td><a href="FFI.md#persistent-state">Persistent state</a></td><td>One engine state kept for the life of the make process</td></tr>
 <tr><td><a href="FFI.md#data-engines">Data engines</a></td><td>jq values and sqlite databases held by the make process, and the verbs every workspace has</td></tr>
-<tr><td><a href="data-engines.md#jq-workspaces">jq workspaces</a></td><td>Named JSON values, updated in the make process with no fork</td></tr>
+<tr><td><a href="jq.md#jq-workspaces">jq workspaces</a></td><td>Named JSON values, updated in the make process with no fork</td></tr>
 <tr><td><a href="FFI.md#up-calls">Up-Calls (Engine Ops)</a></td><td>Namespaces and workspaces from a running recipe's shell</td></tr>
 <tr><td><a href="FFI.md#init">Init</a></td><td>A chunk run in each scripting guest's main state before the parse</td></tr>
 <tr><td><a href="FFI.md#hooks">Hooks</a></td><td>Goal and recipe events delivered to a guest</td></tr>

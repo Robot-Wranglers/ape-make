@@ -1,0 +1,19 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/jq-workspace.amk: a stack in a jq workspace, and a string printed bare.
+
+# push, then pop: the first output is stored, the rest is the answer
+$(jq.import stack, [1])
+$(stack.update . + [2])
+$(stack.update --argjson v 3 . + [$$v])
+popped := $(stack.update .[:-1], .[-1])
+
+# a string prints bare with -r
+$(jq.import user, {"name": "ann"})
+
+__main__:
+	test $(popped) = 3
+	test $(stack.get length) = 2
+	test $(user.get -r .name) = ann
+	echo 'popped $(popped), left $(stack.get .)'
+	echo 'json $(user.get .name), bare $(user.get -r .name)'

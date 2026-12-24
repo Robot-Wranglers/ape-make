@@ -6,8 +6,8 @@ The several engines for `amk` come in a few primary flavors:
 
 | Type | State | Reads / Calls | Engines |
 | --- | --- | --- | --- |
-| [Language Engines](#language-engines)  | namespaces | Guest program functions & declared variables | [lua](lua.md#lua), [s7](lisp.md#s7), [micropy](python.md#micropy), [js](js.md#quickjs), [wasm](wasm.md), [tcc](tcc.md#tcc), [trilog](data-engines.md#trilog-workspaces) |
-| [Data Engines](#data-engines)         | workspaces | Backend store (in-memory or disk); programs that filter or mutate it | [jq](jq.md#jq), [sqlite](sqlite.md#sqlite), [cypher](cypher.md), [trilog](data-engines.md#trilog-workspaces) |
+| [Language Engines](#language-engines)  | namespaces | Guest program functions & declared variables | [lua](lua.md#lua), [s7](lisp.md#s7), [micropy](python.md#micropy), [js](js.md#quickjs), [wasm](wasm.md), [tcc](tcc.md#tcc), [trilog](trilog.md) |
+| [Data Engines](#data-engines)         | workspaces | Backend store (in-memory or disk); programs that filter or mutate it | [jq](jq.md#jq), [sqlite](sqlite.md#sqlite), [cypher](cypher.md), [trilog](trilog.md) |
 | Stateless Engines                     | none | Simple program I/O | [awk](awk.md#gawk), bash |
 | [Stacked Engines](#stacked-engines)   | None, or a guest's workspaces for the [data variety](#data-variety) | Targets and functions its decorators write | amk, [utmpl](utmpl.md), [tspace](tspace.md) |
 
@@ -34,7 +34,7 @@ Each built-in engine, the other names it answers to, and what it supports:
 | [jq](jq.md#jq) | | yes | yes | workspaces | unsupported |
 | [sqlite](sqlite.md#sqlite) | `sqlite3` | yes, sqlite's own shell | yes | workspaces | `--deadline ms` on `get` and `update` |
 | [cypher](cypher.md) | | yes, sqlite's own shell | yes | workspaces | `--deadline ms` on `get` and `update` |
-| [trilog](data-engines.md#trilog-workspaces) | `prolog`, `pl` | yes | - | namespaces and workspaces | unsupported |
+| [trilog](trilog.md) | `prolog`, `pl` | yes | - | namespaces and workspaces | unsupported |
 | [tcc](tcc.md#tcc) | `c` | yes | - | namespaces | unsupported |
 | [bash](bundling.md#entry-script) | `sh` | yes | yes | - | unsupported |
 
@@ -650,8 +650,8 @@ promise rejects, or the handle's `result()` raises. A function that returns noth
 
 <a id="workspace-interface"></a>
 
-<!-- header data-engines "Data Engines" | Backings data-engines.md#backings | jq data-engines.md#jq-workspaces | sqlite data-engines.md#sqlite-workspaces -->
-<h2><a id="data-engines"></a>Data engines<a href="data-engines.md#sqlite-workspaces"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.2.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.2.svg" alt="sqlite"></picture></a><a href="data-engines.md#jq-workspaces"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.1.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.1.svg" alt="jq"></picture></a><a href="data-engines.md#backings"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.0.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.0.svg" alt="Backings"></picture></a><br clear="all"></h2>
+<!-- header data-engines "Data Engines" | Backings data-engines.md#backings | jq jq.md#jq-workspaces | sqlite sqlite.md#sqlite-workspaces -->
+<h2><a id="data-engines"></a>Data engines<a href="sqlite.md#sqlite-workspaces"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.2.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.2.svg" alt="sqlite"></picture></a><a href="jq.md#jq-workspaces"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.1.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.1.svg" alt="jq"></picture></a><a href="data-engines.md#backings"><picture><source media="(prefers-color-scheme: dark)" srcset="img/hdr/docs-ffi.data-engines.0.dark.svg"><img align=right src="img/hdr/docs-ffi.data-engines.0.svg" alt="Backings"></picture></a><br clear="all"></h2>
 <!-- /header -->
 
 A data engine's state is a workspace: a jq value or a sqlite database. Programs read it

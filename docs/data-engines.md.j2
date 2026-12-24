@@ -1,9 +1,9 @@
-<!-- header # data-engines "Data Engines" | ^ overview.md#engines | Workspaces #creating-a-workspace | CRUD #workspace-CRUD | Failures #failures | Deadlines #deadlines | Backings #backings | jq #jq-workspaces | sqlite #sqlite-workspaces | cypher #cypher-workspaces | graph #graph-workspaces | trilog #trilog-workspaces | Refs #references -->
+<!-- header # data-engines "Data Engines" | ^ overview.md#engines | Workspaces #creating-a-workspace | CRUD #workspace-CRUD | Failures #failures | Deadlines #deadlines | Backings #backings | jq jq.md#jq-workspaces | sqlite sqlite.md#sqlite-workspaces | cypher cypher.md#cypher-workspaces | graph #graph-workspaces | trilog #trilog-workspaces | Refs #references -->
 <!-- /header -->
 
-Data engines are one of the [engine kinds](engines.md#language-vs-data).  They are interesting because besides the [simple stuff](#creating-a-workspace), amk also leverages them into **collaborative concurrent datastructures**, including garden variety [locking and horcrux](dsys.md#locks) but also [smart stacks](#jq-workspaces) and [reactive](runtime.md#tuplespace-reactor) [tuplespaces](tspace.md), all of which can allow for guest interop without the host in the middle.
+Data engines are one of the [engine kinds](engines.md#language-vs-data).  They are interesting because besides the [simple stuff](#creating-a-workspace), amk also leverages them into **collaborative concurrent datastructures**, including garden variety [locking and horcrux](dsys.md#locks) but also <a id="jq-workspaces"></a>[smart stacks](jq.md#jq-workspaces) and [reactive](runtime.md#tuplespace-reactor) [tuplespaces](tspace.md), all of which can allow for guest interop without the host in the middle.
 
-The core data-engines are `jq` and `sqlite`, both embedded/linked into the `amk` binary with no need for external prerequisites.  Derived datastructures might *just* be datastructures, but might also be a [stacked engine](FFI.md#stacked-engines) in their own right.  For example the tuplespace *does* support it's own concept of [workspace](#creating-a-workspace) and despite having an [instruction set](tspace.md#operations) of its own, it supports raw SQL like the [sqlite engine](#sqlite-workspaces) that it extends.
+The core data-engines are `jq` and `sqlite`, both embedded/linked into the `amk` binary with no need for external prerequisites.  Derived datastructures might *just* be datastructures, but might also be a [stacked engine](FFI.md#stacked-engines) in their own right.  For example the tuplespace *does* support it's own concept of [workspace](#creating-a-workspace) and despite having an [instruction set](tspace.md#operations) of its own, it supports raw SQL like the <a id="sqlite-workspaces"></a>[sqlite engine](sqlite.md#sqlite-workspaces) that it extends.
 
 <p class="img_container" align="center"><a href="img/data-engines.png"><img src="img/data-engines.png" width="444" alt="The data engines as a tree: petri under jq, with fsm, kahn and workflow under petri, tuple spaces under sqlite, and trilog"></a></p>
 
@@ -23,24 +23,13 @@ sqlite. It lives in the make process for the whole run, so a makefile, every gue
 every recipe reach the same one, each change lands in turn, and each moves its
 [version](#version-and-wait). It is created empty or seeded:
 
-```Makefile
-# empty, in memory or with a backing
-$(jq.ns.create jobs)
-$(sqlite.ns.create edges, owned=edges.db)
+{{ embed("demos/workspace-create.amk") }}
 
-# the same create, through the engine's namespace function
-$(jq.ns queue, create)
-
-# seeded from text, as a callform or above a define
-$(jq.import config, {"retries": 3})
-
-@jq.import
-define limits
-  {"max": 10}
-endef
-
-# each form also makes the workspace's handles
-$(info $(config.get .retries) $(limits.get .max))   # 3 10
+```bash {.cli_example}
+$ ./demos/workspace-create.amk
+```
+```text {.cli_output}
+["build","test"] {"retries":3} {"max":10}
 ```
 
 Any data engine takes the place of `jq` or `sqlite`. A create takes an optional
@@ -190,91 +179,11 @@ $(sqlite.ns.create edges, owned=edges.db)
 $(edges.update CREATE TABLE IF NOT EXISTS e(a, b))
 ```
 
-<a id="jq-workspaces"></a>
-
-## jq
-
-The workspace is one JSON value. Each call below is on a workspace named `w`; `dump` has
-no handle, so a recipe asks for it.
-
-| Call | Runs | Stores | Prints |
-| --- | --- | --- | --- |
-| `$(w.get prog)` | `prog` over the value | nothing | Every output |
-| `$(w.update prog)` | `prog` over the value | The first output | The rest |
-| `$(w.load text)` | | The one JSON text, once it parses | nothing |
-| `amk.ask 'dump w'` | `.` | nothing | The value |
-
-A stack, and a string output printed bare:
-
-```Makefile
-# a stack in a workspace: push, then pop the top and keep the rest
-$(jq.ns.create stack)
-seed  := $(stack.update [1] + [2])
-push  := $(stack.update --argjson v 3 . + [$$v])
-pop   := $(stack.update .[:-1], .[-1])
-depth := $(stack.get length)
-# a string output printed bare
-$(jq.ns.create who)
-name := $(who.update {"name": "a b"})
-who  := $(who.get -r .name)
-```
-
-<a id="sqlite-workspaces"></a>
-
-## sqlite
-
-The workspace is one in-memory database. A program is one or more statements, and each
-result row prints as a JSON object on a line. `--arg name value` binds `:name` as text;
-`--argjson name json` binds the value its JSON names.
-
-| Call | Runs | Prints |
-| --- | --- | --- |
-| `$(w.get prog)` | The statements; one that writes is refused | Each row |
-| `$(w.update prog)` | The statements, writes included | Each row |
-| `$(w.load text)` | Drops every table, view and trigger, then replays the text, in one transaction | nothing |
-| `amk.ask 'dump w'` | | Schema and rows, as statements |
-
-A table seeded by import, a recursive query over it, and a bound insert:
-
-```Makefile
-@sqlite.import
-define edges
-  CREATE TABLE e(a INTEGER, b INTEGER);
-  INSERT INTO e VALUES(1,2),(2,3),(3,1);
-endef
-
-seen := $(edges.get WITH RECURSIVE r(x) AS \
-  (SELECT 1 UNION SELECT b FROM e, r WHERE a = x) \
-  SELECT json_group_array(x) AS seen FROM r)
-$(edges.update --arg a 3 INSERT INTO e VALUES(:a, 4))
-```
-
-`load sqlite` adds a `select` handle to every namespace the engine makes, the get verb with
-its first word written:
-
-```Makefile
-load sqlite
-rows := $(edges.select count(*) AS n FROM e)
-```
-
-<a id="cypher-workspaces"></a>
-
-## cypher
-
-cypher is a [sqlite](sqlite.md) workspace that runs openCypher over a property graph kept
-in the database; it is on the [cypher page](cypher.md).
-
-A Cypher query over a workspace `org`:
-
-```Makefile
-known := $(org.get MATCH (:Person {name: "Ann"})-[:KNOWS]->(x) RETURN x.name AS name)
-```
-
 <a id="graph-workspaces"></a>
 
 ## graph
 
-graph is a [stacked engine](FFI.md#stacked-engines) of the data variety on [cypher](cypher.md): a
+graph is a [stacked engine](FFI.md#stacked-engines) of the data variety on <a id="cypher-workspaces"></a>[cypher](cypher.md#cypher-workspaces): a
 cypher workspace declared from a JSON document rather than from Cypher. `load graph`, then
 `@graph` above a define compiles the document and loads it. After that the workspace is
 cypher's, with its verbs and handles.
@@ -319,65 +228,14 @@ The functions `load graph` adds:
 
 ## trilog
 
-trilog is a Prolog engine. It answers to `prolog` and `pl` as well. The workspace is one clause database. A program is a goal,
-and each solution prints as one JSON object on a line, mapping each named variable to its
-value. A variable whose name starts with `_` is left out.
+trilog is a Prolog engine whose workspace is one clause database; it is on the
+[trilog page](trilog.md).
 
-| Call | Runs | Stores | Prints |
-| --- | --- | --- | --- |
-| `$(w.get goal)` | The goal | nothing; clauses it asserts or retracts are rolled back | Each solution |
-| `$(w.update goal)` | The goal | Every clause it asserts or retracts | Each solution |
-| `$(w.load text)` | | The clauses, replacing the ones a previous load made; nothing if a clause fails to parse | nothing |
-| `amk.ask 'dump w'` | | nothing | Every clause, quoted, one per line |
-
-Terms map to JSON this way:
-
-| Term | JSON |
-| --- | --- |
-| integer, float | number |
-| atom, double-quoted string | string |
-| proper list | array |
-| compound, such as `f(1, a)` | `{"functor":"f","args":[1,"a"]}` |
-| unbound variable | `null` |
-
-`load trilog`, or `load prolog`, adds three handles to every namespace the engine makes,
-shown here on a workspace named `w`. The same helpers under the engine's names take the
-namespace first, as in `$(prolog.findall w, pred, a1)`.
-
-| Call | Does | Prints |
-| --- | --- | --- |
-| `$(w.findall pred, a1, ...)` | Collects every last argument that `pred(a1, ..., X)` allows | One JSON list |
-| `$(w.assertz clause)` | Adds the clause after the others | nothing |
-| `$(w.retract clause)` | Removes the first clause that matches | nothing |
-
-A family database queried through the handles and through `get`:
+A goal over a workspace `family`:
 
 ```Makefile
-load trilog
-
-@trilog.import
-define family
-  parent(tom, bob).
-  parent(bob, ann).
-  parent(bob, pat).
-  grandparent(G, C) :- parent(G, P), parent(P, C).
-endef
-
-# ["ann","pat"]
-kids  := $(family.findall grandparent, tom)
-$(family.assertz parent(pat, jim))
-# one line per solution, such as {"G":"tom","C":"ann"}
 pairs := $(family.get grandparent(G, C))
-# the same helpers under the engine's names take the namespace first
-kids  := $(prolog.findall family, grandparent, tom)
 ```
-
-Limits of the engine:
-
-- Integers are 32 bits. There is no `inf`, no exponent syntax, and no `**`.
-- `catch/3` commits to the first solution of its goal.
-- A retracted clause's memory is not reclaimed for the life of the process.
-- `get` rolls back clauses, but not `dynamic` declarations.
 
 <a id="references"></a>
 

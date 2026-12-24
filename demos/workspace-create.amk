@@ -1,0 +1,22 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/workspace-create.amk: three ways to make a workspace, each with its handles.
+
+# empty, then filled
+$(jq.ns.create jobs)
+$(jobs.update ["build", "test"])
+
+# seeded by a call
+$(jq.import config, {"retries": 3})
+
+# seeded by a define
+@jq.import
+define limits
+  {"max": 10}
+endef
+
+__main__:
+	test $(jobs.get length) = 2
+	test $(config.get .retries) = 3
+	test $(limits.get .max) = 10
+	echo '$(jobs.get .) $(config.get .) $(limits.get .)'

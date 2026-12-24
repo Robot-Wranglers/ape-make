@@ -1,0 +1,144 @@
+---
+kind: engine
+name: Trilog
+---
+<!-- header # trilog "Trilog" | ^ overview.md#engines | Knowledge Bases #knowledge-bases | Event Calculus #event-calculus | Limits #limits -->
+<!-- /header -->
+
+<a id="trilog-workspaces"></a>
+
+trilog is a Prolog engine, both a [data engine](engines.md#data-engines) and a
+[language engine](engines.md#language-engines). It answers to `prolog` and `pl` as well. The workspace is one clause database. A program is a goal,
+and each solution prints as one JSON object on a line, mapping each named variable to its
+value. A variable whose name starts with `_` is left out. Its workspaces share the forms of
+every [data engine](data-engines.md).
+
+| Call | Runs | Stores | Prints |
+| --- | --- | --- | --- |
+| `$(w.get goal)` | The goal | nothing; clauses it asserts or retracts are rolled back | Each solution |
+| `$(w.update goal)` | The goal | Every clause it asserts or retracts | Each solution |
+| `$(w.load text)` | | The clauses, replacing the ones a previous load made; nothing if a clause fails to parse | nothing |
+| `amk.ask 'dump w'` | | nothing | Every clause, quoted, one per line |
+
+Terms map to JSON this way:
+
+| Term | JSON |
+| --- | --- |
+| integer, float | number |
+| atom, double-quoted string | string |
+| proper list | array |
+| compound, such as `f(1, a)` | `{"functor":"f","args":[1,"a"]}` |
+| unbound variable | `null` |
+
+`load trilog`, or `load prolog`, adds three handles to every namespace the engine makes,
+shown here on a workspace named `w`. The same helpers under the engine's names take the
+namespace first, as in `$(prolog.findall w, pred, a1)`.
+
+| Call | Does | Prints |
+| --- | --- | --- |
+| `$(w.findall pred, a1, ...)` | Collects every last argument that `pred(a1, ..., X)` allows | One JSON list |
+| `$(w.assertz clause)` | Adds the clause after the others | nothing |
+| `$(w.retract clause)` | Removes the first clause that matches | nothing |
+
+A family database queried through the handles and through `get`:
+
+```Makefile
+load trilog
+
+@trilog.import
+define family
+  parent(tom, bob).
+  parent(bob, ann).
+  parent(bob, pat).
+  grandparent(G, C) :- parent(G, P), parent(P, C).
+endef
+
+# ["ann","pat"]
+kids  := $(family.findall grandparent, tom)
+$(family.assertz parent(pat, jim))
+# one line per solution, such as {"G":"tom","C":"ann"}
+pairs := $(family.get grandparent(G, C))
+# the same helpers under the engine's names take the namespace first
+kids  := $(prolog.findall family, grandparent, tom)
+```
+
+As a language engine it runs targets, reads make's variables, and lifts values and functions
+into make. The engine's own import makes a workspace, so lifting goes through the
+[namespace](FFI.md#namespaces) form:
+
+```Makefile
+who := world
+
+@trilog.target
+define greet
+  :- amk_var(who, W), write(hello(W)), nl.
+endef
+
+define lib
+  amk_export(color, red).
+  amk_function(shout).
+  shout(S, R) :- atom_concat(S, '!', R).
+endef
+# answers the names of the exported values
+lifted := $(trilog.ns* main, import, lib)
+
+# hello(world), then red hey!
+show: greet
+	echo '$(color) $(shout hey)'
+```
+
+<a id="knowledge-bases"></a>
+
+## Knowledge Bases
+
+A workspace of facts and rules is a knowledge base[^kb]: queries derive what the facts imply,
+and an added fact counts from the next query on. A [backing](data-engines.md#backings) keeps
+it in a file.
+
+{{ embed("demos/trilog-kb.amk") }}
+
+```bash {.cli_example}
+$ ./demos/trilog-kb.amk
+```
+```text {.cli_output}
+app needs:            ["web","http","libc"]
+web, after the probe: ["http","libc"]
+app, after assertz:   ["web","log","http","libc","libc"]
+sorted, deduplicated: ["http","libc","log","web"]
+```
+
+<a id="event-calculus"></a>
+
+## Event Calculus
+
+The event calculus[^ec] derives what holds at a time from what happened before it.
+`@trilog.import.event_calculus` loads its axioms ahead of a define, which says what holds
+`initially`, what `happens` when, and what each event `initiates` and `terminates`.
+
+{{ embed("demos/trilog-eventcalculus.amk") }}
+
+```bash {.cli_example}
+$ ./demos/trilog-eventcalculus.amk
+```
+```text {.cli_output}
+the light, at 0 2 4 6:  0:{"F":"lightOff"} 2:{"F":"lightOn"} 4:{"F":"lightOff"} 6:{"F":"lightOn"}
+the kettle, at 1 2 3 4:  1:[{"F":"cold"}]  2:[{"F":"cold"} {"F":"full"}]  3:[{"F":"cold"} {"F":"full"}]  4:[{"F":"full"} {"F":"hot"}]
+```
+
+[Sims](dsys.md#sims) load the same axioms ahead of their rules.
+
+<a id="limits"></a>
+
+## Limits
+
+- A recursive rule over facts that form a cycle does not end, and trilog has no deadline.
+- `holdsAt` needs its time given; it cannot be asked when something holds.
+- Events count from after time 0; one at 0 does not end what holds `initially`.
+- `load` replaces every clause, the event calculus axioms included.
+- Integers are 32 bits. There is no `inf`, no exponent syntax, and no `**`.
+- `catch/3` commits to the first solution of its goal.
+- A retracted clause's memory is not reclaimed for the life of the process.
+- `get` rolls back clauses, but not `dynamic` declarations.
+
+[^kb]: [Knowledge base](https://en.wikipedia.org/wiki/Knowledge_base), on Wikipedia.
+[^ec]: Murray Shanahan, "The Event Calculus Explained", 1999; [event calculus](https://en.wikipedia.org/wiki/Event_calculus), on Wikipedia.

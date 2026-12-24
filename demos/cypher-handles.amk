@@ -1,6 +1,6 @@
 #!/usr/bin/env -S amk --silent -f
 
-# demos/cypher-handles.amk: the four handles that write a query's first clause.
+# demos/cypher-handles.amk: the four handles that write a query's first clause, called from Python.
 
 load cypher
 
@@ -9,17 +9,25 @@ define org
   SELECT cypher('CREATE (:Person {name: "Ann"})-[:KNOWS]->(:Person {name: "Bo"})');
 endef
 
-# updates: a create always adds, a merge adds only what is missing
-hired := $(org.create (:Person {name: "Di"}))
-again := $(org.merge (:Person {name: "Di"}))
+@micropy.target
+define __main__
+  from amk.engines import cypher
+  org = cypher["org"]
 
-# gets: a match is Cypher, a select is SQL over the same store
-bosses := $(org.match (p:Person)-[:KNOWS]->(m:Person) RETURN m.name AS boss, count(p) AS n)
-people := $(org.select count(*) AS n FROM nodes)
+  # updates: a create always adds, a merge adds only what is missing
+  [hired] = org.create('(:Person {name: "Di"})')
+  [again] = org.merge('(:Person {name: "Di"})')
+  assert hired["nodes_created"] == 1
+  assert again["nodes_created"] == 0
 
-__main__:
-	test "$$(jq .nodes_created <<< '$(hired)')" = 1
-	test "$$(jq .nodes_created <<< '$(again)')" = 0
-	test '$(people)' = '{"n":3}'
-	echo 'bosses $(bosses)'
-	echo 'people $(people)'
+  # gets: a match is Cypher, a select is SQL over the same store
+  bosses = org.match('''
+    (p:Person)-[:KNOWS]->(m:Person)
+    RETURN m.name AS boss, count(p) AS n''')
+  people = org.select('count(*) AS n FROM nodes')
+  assert bosses == [{"boss": "Bo", "n": 1}]
+  assert people == [{"n": 3}]
+
+  print("bosses", bosses)
+  print("people", people)
+endef

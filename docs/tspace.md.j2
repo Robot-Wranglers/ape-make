@@ -14,7 +14,7 @@ For a *specific* type of job you can probably do better with a more specific cho
 
 ---------
 
-For `amk`, tuplespaces are implemented on top of an in-process [sqlite workspace](data-engines.md#sqlite-workspaces), describing a [stacked engine](FFI.md#stacked-engines) built on a [data-engine](data-engines.md).  Indirectly tuplespaces are also the backbone of the [reactor model](runtime.md#tuplespace-reactor) that's available as a runtime [concurrency flavor](runtime.md).  Like the backing store, [in-memory](#usage-basic) is default but [filesystem-backed](#usage-filesystem) is another option.
+For `amk`, tuplespaces are implemented on top of an in-process [sqlite workspace](sqlite.md#sqlite-workspaces), describing a [stacked engine](FFI.md#stacked-engines) built on a [data-engine](data-engines.md).  Indirectly tuplespaces are also the backbone of the [reactor model](runtime.md#tuplespace-reactor) that's available as a runtime [concurrency flavor](runtime.md).  Like the backing store, [in-memory](#usage-basic) is default but [filesystem-backed](#usage-filesystem) is another option.
 
 Tuplespaces in `amk` support a standard instruction set of [CRUD and other operations](#verbs), including things like uniform random sampling, but also [pattern-matching dispatch](#routed-bound-workers) with guest-handlers bound to the space.  Besides turning any space into an event-loop / reactor pattern, tuplespaces can be used with other concurrency models.  See the [actors example here](#usage-actors).
 
@@ -68,7 +68,7 @@ The terms this page uses:
 | Actual | A concrete value in a field; every field `out` takes is one, see [actuals](#actuals) |
 | Formal | A typed placeholder, `?int` and the like, that only a pattern may hold, see [formals](#formals) |
 | Pattern | A tuple of actuals and formals; it matches tuples of the same length whose fields it matches |
-| Space | An sqlite [workspace](data-engines.md#sqlite-workspaces) holding the tuple schema, made by `@tspace` or `tspace.create`, see [declaring a space](#syntax) |
+| Space | An sqlite [workspace](sqlite.md#sqlite-workspaces) holding the tuple schema, made by `@tspace` or `tspace.create`, see [declaring a space](#syntax) |
 | `tuplespace` | The default space, made when the library loads, whose verbs are `tspace`, see [`@tspace.target`](#syntax) |
 | Owner | The process that parsed the makefile; it holds every space |
 | Forwarder | Any process that inherited a live up-call channel from the owner, and sends every request up, see [blocking verbs](#blocking) |
@@ -224,7 +224,7 @@ is missing.
 ### make
 
 Under the decorators is the low-level API, plain make functions. Every space is also an
-sqlite [workspace](data-engines.md#sqlite-workspaces), so it answers the workspace handles as well
+sqlite [workspace](sqlite.md#sqlite-workspaces), so it answers the workspace handles as well
 as the tuple verbs:
 
 | # | Form | Does |
@@ -560,7 +560,7 @@ The tuple-space demos under `demos/`:
 
 ## References
 
-- [Data engines](data-engines.md#sqlite-workspaces), the sqlite workspace a space is.
+- [Data engines](sqlite.md#sqlite-workspaces), the sqlite workspace a space is.
 - [The runtime](runtime.md#tuplespace-reactor), where the reactor sits among the concurrency flavors.
 - [Pool](pool.md), the other way to hold tokens, and [workspace pools](data-engines.md#workspace-pools) for when a space is one.
 - [Tuple space](https://en.wikipedia.org/wiki/Tuple_space), [Linda](https://en.wikipedia.org/wiki/Linda_(coordination_language)) and the [Reactor pattern](https://en.wikipedia.org/wiki/Reactor_pattern), on Wikipedia.

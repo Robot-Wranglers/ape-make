@@ -7,9 +7,23 @@ name: SQLite
 
 One of the [data-engines](data-engines.md): an in-memory database held by the host process, with JSON functions and recursive CTEs[^cte]. The [cypher](cypher.md) engine is built on it.
 
-A program is one or more SQL statements; each result row comes back as a JSON object on a line.
-`@sqlite.import` loads a define as the schema, and `--arg name value` binds `:name` as text,
-which a typed column converts. See [data engines](data-engines.md#sqlite-workspaces) for sqlite workspaces.
+<a id="sqlite-workspaces"></a>
+
+The workspace is one in-memory database. A program is one or more SQL statements, and each
+result row prints as a JSON object on a line. `@sqlite.import` loads a define as the schema.
+`--arg name value` binds `:name` as text, which a typed column converts; `--argjson name json`
+binds the value its JSON names. Its workspaces share the forms of every
+[data engine](data-engines.md). Each call below is on a workspace named `w`; `dump` has
+no handle, so a recipe asks for it.
+
+| Call | Runs | Prints |
+| --- | --- | --- |
+| `$(w.get prog)` | The statements; one that writes is refused | Each row |
+| `$(w.update prog)` | The statements, writes included | Each row |
+| `$(w.load text)` | Drops every table, view and trigger, then replays the text, in one transaction | nothing |
+| `amk.ask 'dump w'` | | Schema and rows, as statements |
+
+A table seeded by import, a recursive query over it, and a bound insert:
 
 {{ embed("demos/sqlite-edges.amk") }}
 
@@ -18,6 +32,14 @@ $ ./demos/sqlite-edges.amk
 ```
 ```text {.cli_output}
 seen {"seen":[1,2,3]}, n {"n":2}
+```
+
+`load sqlite` adds a `select` handle to every namespace the engine makes, the get verb with
+its first word written:
+
+```Makefile
+load sqlite
+rows := $(edges.select count(*) AS n FROM e)
 ```
 
 A recipe reaches the same database over the call channel, so shell stages and engine

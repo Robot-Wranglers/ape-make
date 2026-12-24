@@ -5,7 +5,7 @@ name: JQ
 <!-- header # jq "JQ" | ^ overview.md#engines -->
 <!-- /header -->
 
-Complex datastructures, fast and no tools required.  Make helpers and you're well on your way to stacks and other fun.  See [data engines](data-engines.md#jq-workspaces) for jq workspaces.
+Complex datastructures, fast and no tools required.  Make helpers and you're well on your way to stacks and other fun.
 
 ```Makefile
 pkg := {"name": "cmk", "version": "1.2.3"}
@@ -17,4 +17,29 @@ Quoting or commas in calls may need a variable in the middle.
 ```Makefile
 opts = -n -r --arg alts 'k/a k/b' --arg none ""
 frame := $(jq.argv ${opts}, $$alts + "|" + $$none)
+```
+
+<a id="jq-workspaces"></a>
+
+The workspace is one JSON value. Its workspaces share the forms of every
+[data engine](data-engines.md). Each call below is on a workspace named `w`; `dump` has
+no handle, so a recipe asks for it.
+
+| Call | Runs | Stores | Prints |
+| --- | --- | --- | --- |
+| `$(w.get prog)` | `prog` over the value | nothing | Every output |
+| `$(w.update prog)` | `prog` over the value | The first output | The rest |
+| `$(w.load text)` | | The one JSON text, once it parses | nothing |
+| `amk.ask 'dump w'` | `.` | nothing | The value |
+
+A stack, and a string output printed bare:
+
+{{ embed("demos/jq-workspace.amk") }}
+
+```bash {.cli_example}
+$ ./demos/jq-workspace.amk
+```
+```text {.cli_output}
+popped 3, left [1,2]
+json "ann", bare ann
 ```

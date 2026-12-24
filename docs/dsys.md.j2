@@ -146,7 +146,7 @@ Most of the [runtime flavors](runtime.md) have need of a kind of budget for boun
 `load dsys/sim`, then `@sim` above a JSON define makes three workspaces under the define's
 name. The `graph` key seeds `name.graph`, a [graph](data-engines.md#graph-workspaces). The
 `rules` key, one text or a list of texts, loads `name.rules`, a
-[trilog workspace](data-engines.md#trilog-workspaces). The `events` key makes
+[trilog workspace](trilog.md#trilog-workspaces). The `events` key makes
 `name.events`, a [tuple space](tspace.md), with the seed, strategy and backing `@tspace`
 takes. A key left out makes its workspace empty. The decorator adds nothing to the three,
 and afterward each answers its own engine's verbs and handles under its dotted name.

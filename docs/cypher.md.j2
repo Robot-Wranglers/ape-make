@@ -44,8 +44,8 @@ first clause written: `match` and `select` are gets, `create` and `merge` are up
 $ ./demos/cypher-handles.amk
 ```
 ```text {.cli_output}
-bosses {"boss":"Bo","n":1}
-people {"n":3}
+bosses [{'boss': 'Bo', 'n': 1}]
+people [{'n': 3}]
 ```
 
 [demos/cypher-org.amk](../demos/cypher-org.amk) is the same shape over an org chart, with a path query, an aggregate, and SQL over the same store. The command line `amk --cypher` is sqlite's shell.
