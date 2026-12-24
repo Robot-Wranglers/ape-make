@@ -10,7 +10,7 @@ bound them, here, and the [mode](runtime-modes.md) a whole run is in.
 
 Pools is a basic coordination primitive in `amk`.  They are a counting semaphore[^semaphore] initialized with a *(name, max_size)*, plus operators for *increment, decrement*.
 
-Pools generalize the classic jobserver for `make`<sup><a href="runtime.md#ref-jobserver">1</a></sup>, which is *already* an approach for handling bounded-concurrency with a token-pool, but which is also effectively singleton.
+Pools generalize the classic jobserver for `make`[^jobserver], which is *already* an approach for handling bounded-concurrency with a token-pool, but which is also effectively singleton.
 
 You can have as many pools as you want.  Think of them more like building material than *solutions*, but they are concurrency-safe, and robust enough to use from the `amk` host, or from a guest runtime, or from a [forked zygote](zygote.md#fork-and-the-fresh-copy), etc.
 
@@ -42,3 +42,4 @@ Other flavors bound nothing unless a caller takes tokens itself. [dsys](dsys.md#
 - [Runtime modes](runtime-modes.md), `default` and `dataflow`, and how to set one.
 
 [^semaphore]: Edsger W. Dijkstra, "Cooperating Sequential Processes", EWD123, 1965, where the semaphore is introduced, [transcription](https://www.cs.utexas.edu/~EWD/transcriptions/EWD01xx/EWD123.html).
+[^jobserver]: How make's own jobserver shares `-j` slots between recipes and sub-makes is in the GNU make manual, "Job Slots", [gnu.org](https://www.gnu.org/software/make/manual/html_node/Job-Slots.html).

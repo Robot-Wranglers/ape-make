@@ -11,15 +11,29 @@ As with [engine kinds](overview.md#engines), concurrency splits into flavors.  F
 
 <p class="img_container" align="center"><a href="img/runtime.png"><img src="img/runtime.png" width="640" alt="The runtime's concurrency flavors, each with its unit and scheduler, and how they build on each other"></a></p>
 
+Important concepts:
+
+**Targets**
+:   make's native concurrency (nothing extra from guests).
+
+**Jobs**
+:   The host handle's `amk.spawn`, `amk.wait` and the rest of job control; a guest's `amk.acall` is one job that is one call.
+
+**Actors**
+:   Tasks a backend schedules inside one guest process, with a supervisor's policy for restarts.
+
+**Workspaces**
+:   Coordination through shared data instead of through a scheduler: a worker blocks on `in` or `wait`, or a bound handler runs when a matching tuple lands, so guests talk to each other without the host in the middle.
+
 <a id="flavors"></a><a id="pools"></a><a id="bounded-concurrency"></a><a id="modes"></a><a id="setting-a-mode"></a><a id="concurrency-models"></a><a id="multiprocessing"></a><a id="jobs"></a><a id="job-pools"></a><a id="tuplespace-reactor"></a><a id="owner"></a><a id="reactions"></a><a id="reactor-workers"></a><a id="automata"></a><a id="multiplexed-automata"></a><a id="control-multiplexer"></a><a id="plex"></a><a id="layers"></a><a id="actor-model"></a><a id="backends"></a><a id="deadlines"></a>
 
 ## Flavors
 
-<dl>
+<dl markdown="1">
 <dt><strong><a href="dataflow.md">Task Graph</a></strong> (Default)</dt>
-<dd>
+<dd markdown="block">
 <p><strong>Unit:</strong> Targets / Goals<br/></p>
-<p><strong>Scheduler:</strong> Classical <code>make</code> dependency graph, classic jobserver<sup><a href="#ref-jobserver">1</a></sup> optional.</p>
+<p markdown="span"><strong>Scheduler:</strong> Classical <code>make</code> dependency graph, classic jobserver[^jobserver] optional.</p>
 <p><strong>Model:</strong> Bounded concurrency with a counting semaphore.  Fork-join over the graph; guests may contribute tasks, but are not leveraged in scheduling. Classic rule-form, i.e. <code>target: prereqs</code>, or amk's <a href="grammar.md#goal-substitution">goal substitution</a>, or decorator syntax for <a href="FFI.md#defining-a-target-in-an-engine">guest-as-target</a>.</p>
 <p><strong>Parameters:</strong> Classic arguments passed to <code>-j ..</code>, or amk's <a href="runtime-modes.md">mode setting</a>.  <code>Dataflow style</code> has prerequisite as <a href="dataflow.md#values">values that change</a>, so that the same graph runs as incremental dataflow.</p>
 </dd>
@@ -33,10 +47,10 @@ As with [engine kinds](overview.md#engines), concurrency splits into flavors.  F
 </dd>
 
 <dt><strong><a href="concurrency.md#control-multiplexer">Control Multiplexer</a></strong></dt>
-<dd>
+<dd markdown="block">
 <p><strong>Unit:</strong> Coroutine, generator, or continuation.  Often written in a guest language and executing on a guest runtime, but by <a href="FFI.md#guest-handle">FFI with call or acall</a> and the <a href="FFI.md#host-handle">host handle</a> the units from <a href="concurrency.md#multiprocessing">Multiprocessing</a> and <a href="dataflow.md">Task Graph</a> paradigms are accessible too.  Tasks, goals, DAGs, or forks are fair game too.</p>
 <p><strong>Scheduler:</strong> One interface at <a href="plex.md"><code>amk.plex</code></a> with different backends but shared primitives <em>(deadline, fork, yield, ..)</em> and strategies <em>(race, any, all..)</em>.  See also: <a href="concurrency.md#layers">layers</a>.</p>
-<p><strong>Model:</strong> Control Multiplexing broadly, where many coroutines on one thread of the engine are handed over at yield, and building custom supervisors is easy with existing primitives.  For javascript, structured concurrency via Effection<sup><a href="#ref-effection">2</a></sup> provides scopes, cancellation, resources, timers, awaited futures.  For lisp, delimited and undelimited first-class continuations are available, shift, McCarthy's <code>amb</code> operator and backtracking, etc.  The <a href="concurrency.md#actor-model">Actor Model</a> below is this plus a charter. The library is <a href="plex.md">the plex module</a>.</p>
+<p markdown="span"><strong>Model:</strong> Control Multiplexing broadly, where many coroutines on one thread of the engine are handed over at yield, and building custom supervisors is easy with existing primitives.  For javascript, structured concurrency via Effection[^effection] provides scopes, cancellation, resources, timers, awaited futures.  For lisp, delimited and undelimited first-class continuations are available, shift, McCarthy's <code>amb</code> operator and backtracking, etc.  The <a href="concurrency.md#actor-model">Actor Model</a> below is this plus a charter. The library is <a href="plex.md">the plex module</a>.</p>
 <p><strong>Parameters:</strong> Choice of backends with different capabilities.</p>
 </dd>
 
@@ -63,20 +77,14 @@ As with [engine kinds](overview.md#engines), concurrency splits into flavors.  F
 </dd>
 </dl>
 
-| Flavor | Unit | Scheduler | Coordination | Model | Notation | Where |
-| ---             | ---  | ---       | ---          | ---   | ---      | ---   |
-| [Task-Graph](dataflow.md) | A target | make's graph under `-j` and the jobserver | Prerequisites; in dataflow mode, a value that changed | Task-graph parallelism, fork-join; incremental dataflow | Rules, `target: prereqs`; `@<engine>.target` above a define; `$(amk.mode dataflow)` | `demos/dataflow-1.amk` |
-| [Multiprocessing](concurrency.md#multiprocessing) | A process forked from the [zygote](zygote.md#fork-and-the-fresh-copy) | OS kernel, driven by a guest | Signals, exit status, and mail | Preemptive multiprocessing; Message passing over pipes; Futures (`amk.acall`, `amk.exited`) | None; calls on the guest handle, and `$$AMK_MAIL` in a recipe | [the host handle](FFI.md#host-handle), [the zygote](zygote.md) |
-| [Actor Model](concurrency.md#actor-model) | A program in a guest runtime | A backend, under a group's charter | The group handle, events, and restarts | Actor model with supervision trees; cooperative multitasking; structured concurrency | `@actor.group` above a JSON charter; `@<group>.actor (<engine>) {opts}` above a define; `<group>.run` | [actor](actor.md) |
-| [Workspaces](concurrency.md#tuplespace-reactor) | A tuple or row held by a data engine | The engine's owner: blocking verbs, versions, and triggers | The data itself | Generative communication (Linda), blackboard; bound handlers make it a programmable tuple centre; `wait` is a condition variable on a version | `$(<space>.<verb> ...)` callforms; `@<space>.reflex <engine> (pattern)` above a define; `${tspace.sh}` verbs in a recipe | [version and wait](data-engines.md#version-and-wait), [the tuple space](tspace.md) |
-| [Automata & DEDS](concurrency.md#automata) | An event, a transition's firing | The model's run, `<name>.__main__` | Tokens in pools | Discrete-event dynamic systems; automata lowered to a backend, today Petri nets | `@petri`, `@workflow.dag`, `@kahn` or `@fsm` above a JSON define | [dsys](dsys.md), [petri](petri.md) |
-
-More important concepts:
-
-* **Targets:** make's native concurrency (nothing extra from guests)
-* **Jobs:** are the host handle's `amk.spawn`, `amk.wait` and the rest of job control, and a guest's `amk.acall` is one job that is one call.
-* **Actors:** are tasks a backend schedules inside one guest process, with a supervisor's policy for restarts.
-* **Workspaces:** coordinate through shared data instead of through a scheduler: a worker blocks on `in` or `wait`, or a bound handler runs when a matching tuple lands, so guests talk to each other without the host in the middle.
+| Flavor | Unit | Scheduler | Coordination | Model | Notation |
+| ---             | ---  | ---       | ---          | ---   | ---      |
+| [Task-Graph](dataflow.md)[^task-graph] | A target | make's graph under `-j` and the jobserver | Prerequisites; in dataflow mode, a value that changed | Task-graph parallelism, fork-join; incremental dataflow | Rules, `target: prereqs`; `@<engine>.target` above a define; `$(amk.mode dataflow)` |
+| [Multiprocessing](concurrency.md#multiprocessing)[^multiprocessing] | A process forked from the [zygote](zygote.md#fork-and-the-fresh-copy) | OS kernel, driven by a guest | Signals, exit status, and mail | Preemptive multiprocessing; Message passing over pipes; Futures (`amk.acall`, `amk.exited`) | None; calls on the guest handle, and `$$AMK_MAIL` in a recipe |
+| [Control Multiplexer](concurrency.md#control-multiplexer)[^control-multiplexer] | A coroutine, generator, or continuation in a guest | The plex, `amk.plex`: cooperative, on one thread of the engine | Yields; in js, scopes and channels too | Cooperative multitasking; structured concurrency in js, first-class continuations in s7 | None; calls on `amk.plex` in js, `amk-plex-run` in s7 |
+| [Actor Model](concurrency.md#actor-model)[^actor-model] | A program in a guest runtime | A backend, under a group's charter | The group handle, events, and restarts | Actor model with supervision trees; cooperative multitasking; structured concurrency | `@actor.group` above a JSON charter; `@<group>.actor (<engine>) {opts}` above a define; `<group>.run` |
+| [Workspaces](concurrency.md#tuplespace-reactor)[^workspaces] | A tuple or row held by a data engine | The engine's owner: blocking verbs, versions, and triggers | The data itself | Generative communication (Linda), blackboard; bound handlers make it a programmable tuple centre; `wait` is a condition variable on a version | `$(<space>.<verb> ...)` callforms; `@<space>.reflex <engine> (pattern)` above a define; `${tspace.sh}` verbs in a recipe |
+| [Automata & DEDS](concurrency.md#automata)[^automata] | An event, a transition's firing | The model's run, `<name>.__main__` | Tokens in pools | Discrete-event dynamic systems; automata lowered to a backend, today Petri nets | `@petri`, `@workflow.dag`, `@kahn` or `@fsm` above a JSON define |
 
 Flavors can nest. A target under `-j` may spawn jobs; an actor of kind `goal` is a job the backend awaits; a tuple-space worker is a target or an actor, and the space is what it waits on; an automaton is a target through `<name>.__main__`, so every flavor that runs a target runs one. [Deadlines](concurrency.md#deadlines) are cross-cutting where supported (an engine-property that's not restricted to targets, jobs, or actors).
 
@@ -108,9 +116,6 @@ Runnable examples under `demos/`:
 
 ## References
 
-1. <a id="ref-jobserver"></a>The GNU make manual, "Job Slots", [gnu.org](https://www.gnu.org/software/make/manual/html_node/Job-Slots.html).
-2. <a id="ref-effection"></a>Effection, structured concurrency and effects for JavaScript, [frontside.com/effection](https://frontside.com/effection).
-
 - [Runtime concepts](runtime-concepts.md), the pools every flavor shares, and [runtime modes](runtime-modes.md).
 - [Concurrency models](concurrency.md), each flavor's model, backends and deadlines.
 - [Pool](pool.md) and [dsys](dsys.md), [jobman](jobman.md), [plex](plex.md), [actor](actor.md) and [tspace](tspace.md), one page per flavor's module.
@@ -118,3 +123,12 @@ Runnable examples under `demos/`:
 - [Engines](overview.md#engines), the guests each flavor runs.
 - [The Effection documentation](https://frontside.com/effection/docs).
 - [Actor model](https://en.wikipedia.org/wiki/Actor_model), [coroutines](https://en.wikipedia.org/wiki/Coroutine) and [tuple spaces](https://en.wikipedia.org/wiki/Tuple_space), on Wikipedia.
+
+[^jobserver]: How make's own jobserver shares `-j` slots between recipes and sub-makes is in the GNU make manual, "Job Slots", [gnu.org](https://www.gnu.org/software/make/manual/html_node/Job-Slots.html).
+[^effection]: The library that `amk.plex` republishes in js is Effection, structured concurrency and effects for JavaScript, [frontside.com/effection](https://frontside.com/effection).
+[^task-graph]: For a task graph run as incremental dataflow, with targets in five languages, see the demo [`dataflow-1.amk`](../demos/dataflow-1.amk).
+[^multiprocessing]: A guest spawns, signals and waits on these processes through [the host handle](FFI.md#host-handle); how each one is forked is in [the zygote](zygote.md#fork-and-the-fresh-copy).
+[^control-multiplexer]: The library for this flavor is `amk.plex`; its verbs in js and s7 are in [the plex module](plex.md).
+[^actor-model]: How to declare a group, write its charter and add members is in [the actor module](actor.md).
+[^workspaces]: Waiting for a workspace to change is in [version and wait](data-engines.md#version-and-wait); the verbs and handlers for tuples are in [the tuple space module](tspace.md).
+[^automata]: The module behind each notation is listed in [dsys](dsys.md), and the net a model is lowered to is in [the petri module](petri.md).
