@@ -1,0 +1,23 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/cypher-knows.amk: a graph as a workspace, a path query with a bound value, and an update.
+
+@cypher.import
+define org
+  SELECT cypher('CREATE (:Person {name: "Ann", age: 30})-[:KNOWS]->(:Person {name: "Bo", age: 41})');
+endef
+
+# everyone Ann reaches in up to three steps, over a bound age
+known := $(org.get --argjson min 35 \
+  MATCH (:Person {name: "Ann"})-[:KNOWS*1..3]->(x) \
+  WHERE x.age > $$min RETURN x.name AS name)
+
+# a write answers with its counts
+hired := $(org.update MATCH (b:Person {name: "Bo"}) \
+  CREATE (:Person {name: "Cy"})-[:KNOWS]->(b))
+
+__main__:
+	test '$(known)' = '{"name":"Bo"}'
+	test "$$(jq .nodes_created <<< '$(hired)')" = 1
+	echo 'known $(known)'
+	echo 'hired $(hired)'

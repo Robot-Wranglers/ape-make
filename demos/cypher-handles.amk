@@ -1,0 +1,25 @@
+#!/usr/bin/env -S amk --silent -f
+
+# demos/cypher-handles.amk: the four handles that write a query's first clause.
+
+load cypher
+
+@cypher.import
+define org
+  SELECT cypher('CREATE (:Person {name: "Ann"})-[:KNOWS]->(:Person {name: "Bo"})');
+endef
+
+# updates: a create always adds, a merge adds only what is missing
+hired := $(org.create (:Person {name: "Di"}))
+again := $(org.merge (:Person {name: "Di"}))
+
+# gets: a match is Cypher, a select is SQL over the same store
+bosses := $(org.match (p:Person)-[:KNOWS]->(m:Person) RETURN m.name AS boss, count(p) AS n)
+people := $(org.select count(*) AS n FROM nodes)
+
+__main__:
+	test "$$(jq .nodes_created <<< '$(hired)')" = 1
+	test "$$(jq .nodes_created <<< '$(again)')" = 0
+	test '$(people)' = '{"n":3}'
+	echo 'bosses $(bosses)'
+	echo 'people $(people)'
