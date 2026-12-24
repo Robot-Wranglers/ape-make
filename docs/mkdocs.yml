@@ -44,7 +44,8 @@ nav:
   - Runtime:
     - Overview: runtime.md
     - Concepts:
-      - Pools and Modes: runtime-concepts.md
+      - Pools: runtime-concepts.md
+      - Modes: runtime-modes.md
       - Zygote: zygote.md
     - Models: concurrency.md
     - Modules:

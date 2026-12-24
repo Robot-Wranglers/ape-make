@@ -1,0 +1,35 @@
+<!-- header # runtime-modes "Runtime Modes" | ^ runtime.md | Setting #setting-a-mode | Refs #references -->
+<!-- /header -->
+
+The runtime is always in one mode, and `default` holds unless another is set. A mode
+changes runtime and storage, never parsing, so a makefile means the same thing under any
+mode.
+
+| Mode | Behaves as |
+| --- | --- |
+| `default` | Classic make: a failed target keeps what it wrote, unless the makefile sets `.DELETE_ON_ERROR` |
+| `dataflow` | Kept values, early cutoff and body freshness, see [dataflow mode](dataflow.md#dataflow-mode) |
+
+<a id="setting-a-mode"></a>
+
+## Setting a Mode
+
+| Setter | Form |
+| --- | --- |
+| makefile     | `$(amk.mode dataflow)`, before any file target is defined |
+| command line | `amk.mode=dataflow` |
+| environment  | `AMK_MODE=dataflow` |
+
+The command line wins over the makefile, and the makefile over the environment. A mode
+covers the whole make process, whoever sets it and in whichever included file. Setting one
+after a file target is defined is fatal, naming that target, so a mode always precedes the
+rules it governs; a build that wants a mode for one part runs that part as its own
+sub-make. `$(amk.mode)` with no argument answers the active mode's name, and an unknown
+name is fatal and lists the modes.
+
+<a id="references"></a>
+
+## References
+
+- [Runtime](runtime.md), the flavors a mode applies to.
+- [Dataflow](dataflow.md), the mode besides `default`.

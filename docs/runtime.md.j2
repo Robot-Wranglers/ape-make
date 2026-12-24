@@ -21,7 +21,7 @@ As with [engine kinds](overview.md#engines), concurrency splits into flavors.  F
 <p><strong>Unit:</strong> Targets / Goals<br/></p>
 <p><strong>Scheduler:</strong> Classical <code>make</code> dependency graph, classic jobserver<sup><a href="#ref-jobserver">1</a></sup> optional.</p>
 <p><strong>Model:</strong> Bounded concurrency with a counting semaphore.  Fork-join over the graph; guests may contribute tasks, but are not leveraged in scheduling. Classic rule-form, i.e. <code>target: prereqs</code>, or amk's <a href="grammar.md#goal-substitution">goal substitution</a>, or decorator syntax for <a href="FFI.md#defining-a-target-in-an-engine">guest-as-target</a>.</p>
-<p><strong>Parameters:</strong> Classic arguments passed to <code>-j ..</code>, or amk's <a href="runtime-concepts.md#modes">mode setting</a>.  <code>Dataflow style</code> has prerequisite as <a href="dataflow.md#values">values that change</a>, so that the same graph runs as incremental dataflow.</p>
+<p><strong>Parameters:</strong> Classic arguments passed to <code>-j ..</code>, or amk's <a href="runtime-modes.md">mode setting</a>.  <code>Dataflow style</code> has prerequisite as <a href="dataflow.md#values">values that change</a>, so that the same graph runs as incremental dataflow.</p>
 </dd>
 
 <dt><strong><a href="concurrency.md#multiprocessing">Multiprocessing</a></strong></dt>
@@ -80,7 +80,7 @@ More important concepts:
 
 Flavors can nest. A target under `-j` may spawn jobs; an actor of kind `goal` is a job the backend awaits; a tuple-space worker is a target or an actor, and the space is what it waits on; an automaton is a target through `<name>.__main__`, so every flavor that runs a target runs one. [Deadlines](concurrency.md#deadlines) are cross-cutting where supported (an engine-property that's not restricted to targets, jobs, or actors).
 
-The [pools](runtime-concepts.md#pools) every flavor draws on and the run's [modes](runtime-concepts.md#modes) are in [runtime concepts](runtime-concepts.md); each model in full, its [backends](concurrency.md#backends), and the [deadlines](concurrency.md#deadlines) that cut across them, are in [concurrency models](concurrency.md). See also [dataflow docs](dataflow.md) and the [reactor docs](tspace.md).
+The [pools](runtime-concepts.md#pools) every flavor draws on are in [runtime concepts](runtime-concepts.md), and the run's modes in [runtime modes](runtime-modes.md); each model in full, its [backends](concurrency.md#backends), and the [deadlines](concurrency.md#deadlines) that cut across them, are in [concurrency models](concurrency.md). See also [dataflow docs](dataflow.md) and the [reactor docs](tspace.md).
 
 <a id="demos"></a>
 
@@ -111,7 +111,7 @@ Runnable examples under `demos/`:
 1. <a id="ref-jobserver"></a>The GNU make manual, "Job Slots", [gnu.org](https://www.gnu.org/software/make/manual/html_node/Job-Slots.html).
 2. <a id="ref-effection"></a>Effection, structured concurrency and effects for JavaScript, [frontside.com/effection](https://frontside.com/effection).
 
-- [Runtime concepts](runtime-concepts.md), the pools and modes every flavor shares.
+- [Runtime concepts](runtime-concepts.md), the pools every flavor shares, and [runtime modes](runtime-modes.md).
 - [Concurrency models](concurrency.md), each flavor's model, backends and deadlines.
 - [Pool](pool.md) and [dsys](dsys.md), [jobman](jobman.md), [plex](plex.md), [actor](actor.md) and [tspace](tspace.md), one page per flavor's module.
 - [Dataflow](dataflow.md), the task graph's incremental mode.

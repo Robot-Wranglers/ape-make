@@ -180,7 +180,7 @@ A backend is the implementation that schedules a flavor's units. Each [flavor](r
 
 | # | Backend | Flavor | Description | Model | Docs |
 | --- | --- | --- | --- | --- | --- |
-| K1 | The jobserver | [Task Graph](dataflow.md) | make's own: `-j` slots handed down a pipe, recipes as child shells, recursion sharing the slots | Fork-join over a dependency graph; a counting semaphore for the slots | [modes](runtime-concepts.md#modes), [pools](runtime-concepts.md#pools) |
+| K1 | The jobserver | [Task Graph](dataflow.md) | make's own: `-j` slots handed down a pipe, recipes as child shells, recursion sharing the slots | Fork-join over a dependency graph; a counting semaphore for the slots | [modes](runtime-modes.md),[pools](runtime-concepts.md#pools) |
 | K2 | The host | [Multiprocessing](#multiprocessing) | A fork of the parsed image per spawn, the zygote per served request; the kernel schedules, the guest reaps | Preemptive multiprocessing; process groups and signals | [jobs](#jobs), [the zygote](zygote.md#fork-and-the-fresh-copy), [the multiprocessing module](job.md#api) |
 | K3 | Effection, js | [Control Multiplexer](#control-multiplexer) | `amk.plex` over the vendored Effection: tasks with scopes, cancellation and timers on the engine's loop | Structured concurrency; asymmetric coroutines | [plex js](plex.md#api-js), [layers](#layers) |
 | K4 | Ready list, s7 | [Control Multiplexer](#control-multiplexer) | `amk.plex` as a cooperative ready list of continuations, no clock | Deterministic cooperative scheduling over first-class continuations | [plex s7](plex.md#api-s7), [layers](#layers) |
