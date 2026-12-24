@@ -16,6 +16,8 @@ Broadly, `amk` transforms what is already your default choice for a *coordinatio
 
 One consequence of this is that Makefile *(and a small, [optional extension](engines.md#extended-grammar) of the baseline grammar)* remains an incremental computing toolkit suitable for DAGs and builds, but also turns into a more powerful **polyglot [data-flow language](dataflow/)**.  Huh? Ok.. Think of it as something like a notebook where downstream cells can update when the prerequisites change.  But there's more!  Is it ready for concurrent guests?  [Yes.](runtime.md) Collaborative datastructures and ways to build more?  [Yes.](data-engines.md)
 
+<p class="img_container" align="center"><a href="img/data-engines.png"><img src="img/data-engines.png" width="444" alt="The data engines as a tree: petri under jq, with fsm, kahn and workflow under petri, tuple spaces under sqlite, and trilog"></a></p><br/>
+
 Hater who thinks `make` is only a build tool?  Now it's definitely not.  Enthusiast who loves `make`, but sort of wishes it was a Real Language(tm)?  Now it definitely is.  Or rather.. `amk` is several languages + the new one that coordinates.  AMK-Lang is a <a href=https://esolangs.org/wiki/Matrioshka_language>Matrioshka Language</a> that's actually useful.
 
 <a id="just-show-me"></a><br/>
